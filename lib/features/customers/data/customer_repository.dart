@@ -22,6 +22,7 @@ class CustomerRepository implements ICustomerRepository {
         .select()
         .eq('business_id', businessId)
         .eq('id', customerId)
+        .eq('is_active', true)
         .maybeSingle();
     return d == null ? null : CustomerX.fromMap(d);
   }
@@ -32,6 +33,7 @@ class CustomerRepository implements ICustomerRepository {
         .from(SupabaseTables.customers)
         .stream(primaryKey: ['id'])
         .eq('business_id', businessId)
+        .eq('is_active', true)
         .map((rows) => rows.map(CustomerX.fromMap).toList());
   }
 
@@ -54,6 +56,8 @@ class CustomerRepository implements ICustomerRepository {
   Future<void> archiveCustomer(String businessId, String customerId) async {
     await supabase
         .from(SupabaseTables.customers)
-        .update({'is_active': false}).eq('id', customerId);
+        .update({'is_active': false})
+        .eq('id', customerId)
+        .eq('business_id', businessId);
   }
 }

@@ -85,6 +85,8 @@ extension ProductX on Product {
         'track_inventory': trackInventory,
         'created_at': createdAt?.toIso8601String(),
         'created_by': createdBy,
+        'hsn_sac_code': hsnSacCode,
+        'commodity_code': commodityCode,
       };
 
   // ── Price formatters ────────────────────────────────────────────────────────

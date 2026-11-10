@@ -29,11 +29,19 @@ import 'widgets/product_picker_sheet.dart';
 import '../../../core/di/repository_providers.dart';
 import 'invoice_scan_mode_screen.dart';
 
+class CreateInvoiceArgs {
+  final String? docType;
+  final Customer? customer;
+  const CreateInvoiceArgs({this.docType, this.customer});
+}
+
 class CreateInvoiceScreen extends ConsumerStatefulWidget {
   // Lets a future "New Quotation" quick action preset the type;
   // defaults to a normal invoice for the existing FAB/dashboard entry points.
   final String initialDocType;
-  const CreateInvoiceScreen({super.key, this.initialDocType = kDocTypeInvoice});
+  final Customer? initialCustomer;
+  const CreateInvoiceScreen(
+      {super.key, this.initialDocType = kDocTypeInvoice, this.initialCustomer});
 
   @override
   ConsumerState<CreateInvoiceScreen> createState() =>
@@ -63,6 +71,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
   void initState() {
     super.initState();
     _docType = widget.initialDocType;
+    _customer = widget.initialCustomer;
   }
 
   @override
@@ -396,7 +405,9 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
             alignedDropdown: true,
             child: DropdownButtonFormField<String>(
                 initialValue: _docType,
-                borderRadius: const BorderRadius.all(Radius.circular(12)),
+                // borderRadius: const BorderRadius.all(Radius.circular(12)),
+                borderRadius: BorderRadius.circular(12.0),
+                isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Document Type',
                 ),

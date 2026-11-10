@@ -12,6 +12,7 @@ import '../../features/auth/application/auth_providers.dart';
 import '../../features/business/application/business_providers.dart';
 import '../../features/admin/application/permission_providers.dart';
 import '../../features/help/presentation/help_chat_screen.dart';
+import '../utils/helper.dart';
 
 // ── NAVIGATION LAYOUT PREFERENCE ─────────────────────────────────────────────
 // Remembers whether user prefers drawer or bottom tabs on mobile
@@ -124,21 +125,21 @@ class AppShell extends ConsumerWidget {
     if (showDrawer) {
       // ── WEB / DRAWER LAYOUT ─────────────────────────────────────────
       return _DrawerLayout(
-        child: child,
         bizName: bizName,
         visibleTabs: visibleTabs,
         selectedIndex: selected,
         isWideScreen: isWideScreen,
         ref: ref,
+        child: child,
       );
     } else {
       // ── MOBILE BOTTOM TAB LAYOUT ────────────────────────────────────
       return _BottomTabLayout(
-        child: child,
         bizName: bizName,
         visibleTabs: visibleTabs,
         selectedIndex: selected,
         ref: ref,
+        child: child,
       );
     }
   }
@@ -220,11 +221,14 @@ class _DrawerLayout extends ConsumerWidget {
                 // Show toggle button only on mobile — switches back to bottom tabs
                 if (!isWideScreen)
                   IconButton(
-                    icon: const Icon(Icons.tab_outlined),
-                    tooltip: 'Switch to Bottom Tabs',
-                    onPressed: () =>
-                        ref.read(navLayoutProvider.notifier).state = false,
-                  ),
+                      icon: const Icon(Icons.tab_outlined),
+                      tooltip: 'Switch to Bottom Tabs',
+                      onPressed: () {
+                        visibleTabs.length < 2
+                            ? null
+                            : ref.read(navLayoutProvider.notifier).state =
+                                false;
+                      }),
                 IconButton(
                     icon: const Icon(Icons.switch_access_shortcut),
                     tooltip: 'Switch Business account',
@@ -235,7 +239,13 @@ class _DrawerLayout extends ConsumerWidget {
                 IconButton(
                     icon: const Icon(Icons.logout),
                     tooltip: 'Log out',
-                    onPressed: () => _logout(context, ref)),
+                    onPressed: () async {
+                      final confirmLogout = await onWillPop(context,
+                          'Logging out', 'Are you sure you want to log out?');
+                      if (confirmLogout == true) {
+                        _logout(context, ref);
+                      }
+                    }),
                 IconButton(
                     icon: const Icon(Icons.help_outline),
                     tooltip: 'Help',
@@ -440,13 +450,13 @@ class _DrawerLayout extends ConsumerWidget {
                       )),
               actions: [
                 // Show toggle button only on mobile — switches back to bottom tabs
-                if (!isWideScreen)
-                  IconButton(
-                    icon: const Icon(Icons.tab_outlined),
-                    tooltip: 'Switch to Bottom Tabs',
-                    onPressed: () =>
-                        ref.read(navLayoutProvider.notifier).state = false,
-                  ),
+                // if (!isWideScreen)
+                IconButton(
+                  icon: const Icon(Icons.tab_outlined),
+                  tooltip: 'Switch to Bottom Tabs',
+                  onPressed: () =>
+                      ref.read(navLayoutProvider.notifier).state = false,
+                ),
                 IconButton(
                     icon: const Icon(Icons.switch_access_shortcut),
                     tooltip: 'Switch Business account',

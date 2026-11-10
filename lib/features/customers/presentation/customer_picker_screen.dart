@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/models/customer.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../application/customer_providers.dart';
 
 class CustomerPickerScreen extends ConsumerStatefulWidget {
@@ -40,11 +41,12 @@ class _CustomerPickerScreenState extends ConsumerState<CustomerPickerScreen> {
             .toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Select Customer'),
-        leading: IconButton(
-            icon: const Icon(Icons.close), onPressed: () => context.pop(null)),
-      ),
+      appBar: const CustomAppBar(title: 'Select Customer'),
+      // AppBar(
+      //   title: const Text('Select Customer'),
+      //   leading: IconButton(
+      //       icon: const Icon(Icons.close), onPressed: () => context.pop(null)),
+      // ),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.all(12),

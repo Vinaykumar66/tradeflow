@@ -5,6 +5,7 @@ import '../../../core/supabase/supabase_client.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../shared/models/invoice.dart';
 import '../../../features/auth/application/auth_providers.dart';
+import '../../../shared/utils/appbar_helper.dart';
 
 class RecordPaymentScreen extends ConsumerStatefulWidget {
   final Invoice invoice;
@@ -72,7 +73,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     final fmt = (int v) => CurrencyFormatter.format(v,
         sym: inv.currencySymbol, lakh: inv.useLakhFormat);
     return Scaffold(
-      appBar: AppBar(title: const Text('Record Payment')),
+      appBar: const CustomAppBar(title: 'Record Payment'),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         // Balance info
         Card(
@@ -114,17 +115,21 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                 prefixText: '${inv.currencySymbol} ')),
         const SizedBox(height: 16),
         // Payment method
-        DropdownButtonFormField<String>(
-            value: _method,
-            decoration: const InputDecoration(labelText: 'Payment Method'),
-            items: const [
-              DropdownMenuItem(value: 'cash', child: Text('Cash')),
-              DropdownMenuItem(value: 'upi', child: Text('UPI')),
-              DropdownMenuItem(value: 'bank', child: Text('Bank Transfer')),
-              DropdownMenuItem(value: 'card', child: Text('Card')),
-              DropdownMenuItem(value: 'cheque', child: Text('Cheque')),
-            ],
-            onChanged: (v) => setState(() => _method = v ?? _method)),
+        ButtonTheme(
+          alignedDropdown: true,
+          child: DropdownButtonFormField<String>(
+              initialValue: _method,
+              decoration: const InputDecoration(labelText: 'Payment Method'),
+              borderRadius: BorderRadius.circular(12.0),
+              items: const [
+                DropdownMenuItem(value: 'cash', child: Text('Cash')),
+                DropdownMenuItem(value: 'upi', child: Text('UPI')),
+                DropdownMenuItem(value: 'bank', child: Text('Bank Transfer')),
+                DropdownMenuItem(value: 'card', child: Text('Card')),
+                DropdownMenuItem(value: 'cheque', child: Text('Cheque')),
+              ],
+              onChanged: (v) => setState(() => _method = v ?? _method)),
+        ),
         const SizedBox(height: 16),
         TextFormField(
             controller: _noteCtrl,

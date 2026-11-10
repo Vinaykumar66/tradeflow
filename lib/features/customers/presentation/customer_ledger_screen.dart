@@ -6,6 +6,7 @@ import '../../../core/supabase/supabase_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../shared/models/customer.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../../business/application/business_providers.dart';
 
 // Unified ledger entry (invoice or payment)
@@ -85,7 +86,7 @@ class CustomerLedgerScreen extends ConsumerWidget {
     // Pre-formatted WhatsApp payment reminder message
     final message = 'Dear ${customer.name},\n\n'
         'This is a gentle reminder that you have an outstanding '
-        'balance of ${customer.formattedOutstanding}.\n\n'
+        'balance of ${customer.formattedOutstanding} to be paid.\n\n'
         '${customer.paymentTerms > 0 ? 'Payment terms: Net ${customer.paymentTerms} days.\n\n' : ''}'
         'Please arrange payment at your earliest convenience.\n\n'
         'Thank you for your business!';
@@ -102,8 +103,8 @@ class CustomerLedgerScreen extends ConsumerWidget {
     final sym =
         ref.watch(activeBusinessProvider).asData?.value?.currencySymbol ?? '';
     return Scaffold(
-      appBar: AppBar(
-        title: Text('${customer.name} - Ledger'),
+      appBar: CustomAppBar(
+        title: '${customer.name} - Ledger',
         actions: [
           // WhatsApp reminder
           IconButton(

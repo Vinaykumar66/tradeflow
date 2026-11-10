@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import '../../../core/router/app_router.dart';
 import '../application/vendor_providers.dart';
 import '../../../core/router/app_router.dart';
@@ -13,10 +14,11 @@ class VendorsScreen extends ConsumerWidget {
     final vendorsAsync = ref.watch(vendorListProvider);
 
     return Scaffold(
-      appBar: AppBar(
-          iconTheme: const IconThemeData(color: Color(0xFFA9A9A9)),
-          title: const Text(
-              style: TextStyle(color: Color(0xFFA9A9A9)), 'Vendors')),
+      appBar: CustomAppBar(title: 'Vendors'),
+      // AppBar(
+      //     iconTheme: const IconThemeData(color: Color(0xFFA9A9A9)),
+      //     title: const Text(
+      //         style: TextStyle(color: Color(0xFFA9A9A9)), 'Vendors')),
       body: vendorsAsync.when(
         loading: () => const Center(
           child: CircularProgressIndicator(),

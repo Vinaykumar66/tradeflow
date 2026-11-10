@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../shared/models/invoice.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../application/gst_report_providers.dart';
 import '../data/csv_export_service.dart';
 import '../presentation/widget/gst_period_picker.dart';
@@ -17,7 +18,8 @@ class Gstr1ReportScreen extends ConsumerWidget {
     final notesAsync = ref.watch(creditNotesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('GSTR-1 - Outward Supplies')),
+      appBar: const CustomAppBar(title: 'GSTR-1 - Outward Supplies'),
+      // AppBar(title: const Text('GSTR-1 - Outward Supplies')),
       body: invoicesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),

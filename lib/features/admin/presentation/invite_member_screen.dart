@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/supabase/supabase_client.dart';
 import '../../../features/auth/application/auth_providers.dart';
 import '../../../features/business/application/business_providers.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../data/invite_repository.dart';
 
 class InviteMemberScreen extends ConsumerStatefulWidget {
@@ -39,7 +40,7 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
         'body': 'You have been invited to join ${biz.name}.<br><br>'
             'Download TradeFlow, create and account then enter this invite code: <br><br>'
             '<b>${invite.inviteCode}</b><br><br>'
-            'This code expired in 7 days.',
+            'This code expires in 7 days.',
       });
 
       if (mounted) {
@@ -64,7 +65,9 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(title: const Text('Invite Team Member')),
+        appBar:
+            // AppBar(title: const Text('Invite Team Member')),
+            const CustomAppBar(title: 'Invite Team Member'),
         body: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(children: [
@@ -73,19 +76,24 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(labelText: 'Email')),
               const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: _role,
-                decoration: const InputDecoration(labelText: 'Role'),
-                items: const [
-                  DropdownMenuItem(value: 'admin', child: Text('Admin')),
-                  DropdownMenuItem(
-                      value: 'salesperson', child: Text('Salesperson')),
-                  DropdownMenuItem(
-                      value: 'accountant', child: Text('Accountant')),
-                ],
-                onChanged: (v) => setState(() {
-                  _role = v ?? _role;
-                }),
+              ButtonTheme(
+                alignedDropdown: true,
+                child: DropdownButtonFormField<String>(
+                  borderRadius: BorderRadius.circular(12.0),
+                  isExpanded: true,
+                  initialValue: _role,
+                  decoration: const InputDecoration(labelText: 'Role'),
+                  items: const [
+                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                    DropdownMenuItem(
+                        value: 'salesperson', child: Text('Salesperson')),
+                    DropdownMenuItem(
+                        value: 'accountant', child: Text('Accountant')),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _role = v ?? _role;
+                  }),
+                ),
               ),
               const SizedBox(height: 24),
               SizedBox(

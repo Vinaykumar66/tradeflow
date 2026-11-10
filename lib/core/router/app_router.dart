@@ -12,6 +12,7 @@ import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/signup_screen.dart';
 import '../../features/auth/presentation/terms_acceptance_screen.dart';
+import '../../features/auth/presentation/terms_gate.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/business/presentation/business_gate.dart';
 import '../../features/business/presentation/join_business_screen.dart';
@@ -167,7 +168,8 @@ GoRouter appRouter(Ref ref) {
           builder: (_, __) => const JoinBusinessScreen()),
       ShellRoute(
         builder: (context, state, child) =>
-            BusinessGate(child: AppShell(child: child)),
+            // BusinessGate(child: AppShell(child: child)),
+            TermsGate(child: BusinessGate(child: AppShell(child: child))),
         routes: [
           GoRoute(
               path: AppRoutes.dashboard,
@@ -223,9 +225,22 @@ GoRouter appRouter(Ref ref) {
               path: AppRoutes.invoices,
               builder: (_, __) => const InvoicesScreen(),
               routes: [
+                //commented on 11/11/2026 to select customer from customer screen
+                // GoRoute(
+                //     path: 'create',
+                //     builder: (_, __) => const CreateInvoiceScreen()),
                 GoRoute(
                     path: 'create',
-                    builder: (_, __) => const CreateInvoiceScreen()),
+                    builder: (_, s) {
+                      final a = s.extra;
+                      if (a is CreateInvoiceArgs) {
+                        return CreateInvoiceScreen(
+                            initialDocType: a.docType ?? kDocTypeInvoice,
+                            initialCustomer: a.customer);
+                      }
+                      return CreateInvoiceScreen(
+                          initialDocType: a is String ? a : kDocTypeInvoice);
+                    }),
                 GoRoute(
                     path: 'detail',
                     builder: (_, s) =>

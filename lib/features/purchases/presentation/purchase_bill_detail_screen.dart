@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../shared/models/purchase_bill.dart';
+import '../../../shared/utils/appbar_helper.dart';
 
 class PurchaseBillDetailScreen extends StatelessWidget {
   final PurchaseBill bill;
@@ -8,7 +9,8 @@ class PurchaseBillDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(bill.billNumber)),
+      appBar: CustomAppBar(title: 'Purchase Bill - ${bill.billNumber}'),
+      // AppBar(title: Text(bill.billNumber)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(
             'Bill Date: ${bill.billDate.day}/${bill.billDate.month}/${bill.billDate.year}'),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../features/business/application/business_providers.dart';
@@ -30,14 +31,23 @@ class _PurchaseBillsScreenState extends ConsumerState<PurchaseBillsScreen> {
     final bizId = ref.watch(activeBusinessProvider).asData?.value?.id;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Purchase Bills'),
+      appBar: CustomAppBar(
+        title: 'Purchase Bills',
+        showBackButton: false,
         actions: [
           IconButton(
               icon: const Icon(Icons.local_shipping_outlined),
               tooltip: 'Manage Vendors',
               onPressed: () => context.push(AppRoutes.vendors)),
         ],
+        // AppBar(
+        //   title: const Text('Purchase Bills'),
+        //   actions: [
+        //     IconButton(
+        //         icon: const Icon(Icons.local_shipping_outlined),
+        //         tooltip: 'Manage Vendors',
+        //         onPressed: () => context.push(AppRoutes.vendors)),
+        //   ],
       ),
       body: bizId == null
           ? const SizedBox.shrink()

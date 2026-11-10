@@ -2,8 +2,8 @@ import '../../shared/models/business.dart';
 import '../../shared/models/invoice.dart';
 
 class UpiQrBuilder {
-  static final _vpaPatter = RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$');
-  static bool isValidVpa(String vpa) => _vpaPatter.hasMatch(vpa.trim());
+  static final _vpaPattern = RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$');
+  static bool isValidVpa(String vpa) => _vpaPattern.hasMatch(vpa.trim());
   static bool shouldShow(Business biz, Invoice inv) =>
       biz.countryCode == 'IN' &&
       inv.currencyCode == 'INR' &&

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import '../../../core/supabase/supabase_client.dart';
 import '../../../shared/models/vendor.dart';
 
@@ -43,7 +44,8 @@ class VendorLedgerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('${vendor.name} - Ledger')),
+      appBar: CustomAppBar(title: ('${vendor.name} - Ledger')),
+      // AppBar(title: Text('${vendor.name} - Ledger')),
       body: Column(children: [
         Container(
             width: double.infinity,

@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../features/auth/application/auth_providers.dart';
 import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/product.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../../../shared/widgets/stock_badge.dart';
 import '../application/catalog_providers.dart';
 
@@ -47,7 +48,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     // Business not found
     if (bizId == null) {
       return Scaffold(
-          appBar: AppBar(title: const Text('Products')),
+          appBar:
+              // AppBar(title: const Text('Products')),
+              CustomAppBar(title: 'Products', showBackButton: false),
           body: Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.business_outlined, size: 48, color: Colors.grey),
@@ -89,11 +92,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title:
-            const Text(style: TextStyle(color: Color(0xFFA9A9A9)), 'Products'),
-        backgroundColor: Color(0xF0FFFFFF),
-      ),
+      appBar: const CustomAppBar(title: 'Products', showBackButton: false),
+
       body: Column(children: [
         // ── SEARCH BAR ────────────────────────────────────────────────────
         Padding(

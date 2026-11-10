@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import '../../../core/constants/permission_keys.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/theme/app_colors.dart';
@@ -63,6 +64,7 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
       _gstinCtrl,
       _creditCtrl
     ]) c.dispose();
+    super.dispose();
   }
 
   Future<void> _onSubmit() async {
@@ -98,8 +100,8 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
     final taxConfig = CountryTaxRegistry.forCountry(biz?.countryCode);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Customer' : 'Add Customer'),
+      appBar: CustomAppBar(
+        title: _isEditing ? 'Edit Customer' : 'Add Customer',
         actions: [
           TextButton(
             onPressed: isSaving ? null : _onSubmit,
@@ -108,22 +110,49 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
                     height: 18,
                     width: 18,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
+                      strokeWidth: 2,
+                    ))
                 : const Text('SAVE',
-                    style: TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontWeight: FontWeight.bold)),
           )
         ],
       ),
+      // AppBar(
+      //   title: Text(_isEditing ? 'Edit Customer' : 'Add Customer'),
+      //   actions: [
+      //     TextButton(
+      //       onPressed: isSaving ? null : _onSubmit,
+      //       child: isSaving
+      //           ? const SizedBox(
+      //               height: 18,
+      //               width: 18,
+      //               child: CircularProgressIndicator(
+      //                   strokeWidth: 2, color: Colors.white))
+      //           : const Text('SAVE',
+      //               style: TextStyle(
+      //                   color: Colors.white, fontWeight: FontWeight.bold)),
+      //     )
+      //   ],
+      // ),
       body: Form(
         key: _formKey,
         child: ListView(padding: const EdgeInsets.all(16), children: [
           //Basic details
-          Text(
+          const Text(
             'Customer Details',
             style: AppTextStyles.h3,
           ),
           const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text('Fields marked with * are required',
+                  style: AppTextStyles.bodySmall
+                      .copyWith(color: AppColors.textSecondary)),
+            ],
+          ),
+          const SizedBox(height: 20),
+
           _f(_nameCtrl, 'Customer Name *',
               validator: (v) => v!.trim().isEmpty ? 'Name required' : null),
           _f(_phoneCtrl, 'Phone Number', type: TextInputType.phone),
@@ -215,17 +244,22 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
           // Payment terms
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: DropdownButtonFormField<int>(
-              value: _paymentTerms,
-              decoration: const InputDecoration(labelText: 'Payment Terms'),
-              items: const [
-                DropdownMenuItem(value: 0, child: Text('Cash on Delivery')),
-                DropdownMenuItem(value: 7, child: Text('Net 7 days')),
-                DropdownMenuItem(value: 15, child: Text('Net 15 days')),
-                DropdownMenuItem(value: 30, child: Text('Net 30 days')),
-                DropdownMenuItem(value: 60, child: Text('Net 60 days')),
-              ],
-              onChanged: (v) => setState(() => _paymentTerms = v ?? 0),
+            child: ButtonTheme(
+              alignedDropdown: true,
+              child: DropdownButtonFormField<int>(
+                borderRadius: BorderRadius.circular(12.0),
+                isExpanded: true,
+                value: _paymentTerms,
+                decoration: const InputDecoration(labelText: 'Payment Terms'),
+                items: const [
+                  DropdownMenuItem(value: 0, child: Text('Cash on Delivery')),
+                  DropdownMenuItem(value: 7, child: Text('Net 7 days')),
+                  DropdownMenuItem(value: 15, child: Text('Net 15 days')),
+                  DropdownMenuItem(value: 30, child: Text('Net 30 days')),
+                  DropdownMenuItem(value: 60, child: Text('Net 60 days')),
+                ],
+                onChanged: (v) => setState(() => _paymentTerms = v ?? 0),
+              ),
             ),
           ),
           const SizedBox(height: 32),

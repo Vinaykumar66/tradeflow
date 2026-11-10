@@ -17,6 +17,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/eway_bill.dart';
 import '../../../shared/models/invoice.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../application/invoice_providers.dart';
 // import '../data/invoice_pdf_generators.dart';
 import 'widgets/invoice_status_badge.dart';
@@ -55,8 +56,8 @@ class InvoiceDetailScreen extends ConsumerWidget {
     //   },
     // child:
     return Scaffold(
-      appBar: AppBar(
-        title: Text(invoice.invoiceNumber),
+      appBar: CustomAppBar(
+        title: 'Display Document - ${invoice.invoiceNumber}',
         actions: [
           if (invoice.documentType != kDocTypeInvoice &&
               invoice.status != kStatusConverted)
@@ -180,7 +181,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                 const SizedBox(width: 12),
               ],
               Expanded(
-                child: ElevatedButton.icon(
+                child: OutlinedButton.icon(
                     icon: const Icon(Icons.payments_outlined),
                     label: const Text('Record Payment'),
                     onPressed: () =>

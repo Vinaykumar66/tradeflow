@@ -140,7 +140,7 @@ class _InvoiceTile extends StatelessWidget {
         subtitle:
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-              'Due' +
+              'Due: ' +
                   (inv.dueDate == null
                       ? '--'
                       : inv.dueDate!.day.toString() +

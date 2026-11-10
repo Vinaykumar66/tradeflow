@@ -5,6 +5,7 @@ import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/product.dart';
 import '../../../shared/models/purchase_bill.dart';
 import '../../../shared/models/vendor.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../../invoices/presentation/widgets/product_picker_sheet.dart';
 import '../data/purchase_bill_repository.dart';
 import '../../vendors/application/vendor_providers.dart';
@@ -126,13 +127,20 @@ class _CreatePurchaseBillScreenState
     final biz = ref.watch(activeBusinessProvider).asData?.value;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('New Purchase Bill'), actions: [
+      appBar: CustomAppBar(title: 'New Purchase Bill', actions: [
         TextButton(
             onPressed: _saving ? null : _save,
             child: const Text('SAVE',
-                style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold))),
+                style: TextStyle(fontWeight: FontWeight.bold))),
       ]),
+
+      // AppBar(title: const Text('New Purchase Bill'), actions: [
+      //   TextButton(
+      //       onPressed: _saving ? null : _save,
+      //       child: const Text('SAVE',
+      //           style: TextStyle(
+      //               color: Colors.white, fontWeight: FontWeight.bold))),
+      // ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         TextField(
             controller: _billNumberCtrl,

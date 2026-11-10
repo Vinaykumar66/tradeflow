@@ -7,6 +7,7 @@ import '../../../features/auth/application/auth_providers.dart';
 import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/business.dart';
 import '../../../shared/models/invoice.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../application/invoice_providers.dart';
 
 const _kCreditReasons = [
@@ -215,7 +216,8 @@ class _CreateCreditNoteScreenState
         sym: orig.currencySymbol, lakh: orig.useLakhFormat);
 
     return Scaffold(
-      appBar: AppBar(title: Text('Credit Note - ${orig.invoiceNumber}')),
+      appBar: CustomAppBar(title: 'Credit Note - ${orig.invoiceNumber}'),
+      // AppBar(title: Text('Credit Note - ${orig.invoiceNumber}')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text('Items to credit', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/country_tax_config.dart';
 import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/vendor.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../application/vendor_providers.dart';
 
 class AddEditVendorScreen extends ConsumerStatefulWidget {
@@ -65,8 +66,8 @@ class _AddEditVendorScreenState extends ConsumerState<AddEditVendorScreen> {
     final taxConfig = CountryTaxRegistry.forCountry(biz?.countryCode);
 
     return Scaffold(
-      appBar: AppBar(
-          title: Text(_isEditing ? 'Edit Vendor' : 'Add. Vendor'),
+      appBar: CustomAppBar(
+          title: _isEditing ? 'Edit Vendor' : 'Add Vendor',
           actions: [
             TextButton(
                 onPressed: _save,
@@ -74,6 +75,15 @@ class _AddEditVendorScreenState extends ConsumerState<AddEditVendorScreen> {
                     style: TextStyle(
                         color: Colors.white, fontWeight: FontWeight.bold))),
           ]),
+      // AppBar(
+      //     title: Text(_isEditing ? 'Edit Vendor' : 'Add. Vendor'),
+      //     actions: [
+      //       TextButton(
+      //           onPressed: _save,
+      //           child: const Text('SAVE',
+      //               style: TextStyle(
+      //                   color: Colors.white, fontWeight: FontWeight.bold))),
+      //     ]),
       body: Form(
           key: _formKey,
           child: ListView(padding: const EdgeInsets.all(16), children: [

@@ -17,6 +17,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../features/auth/application/auth_providers.dart' as AuthProvider;
 import '../../../shared/models/product.dart';
 import '../../../shared/models/tax_code.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../../../shared/widgets/field_guard.dart';
 import '../../../shared/widgets/storage_guard.dart';
 import '../application/catalog_providers.dart';
@@ -325,19 +326,8 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
     final biz =
         ref.watch(activeBusinessProvider.activeBusinessProvider).asData?.value;
     return Scaffold(
-      appBar: AppBar(
-        iconTheme: const IconThemeData(
-          color: Color(0xFF0E4375), // Changes only the back button color
-        ),
-        // foregroundColor:  ,
-        backgroundColor: Theme.of(context).appBarTheme.foregroundColor,
-        title: Text(
-            // style: TextStyle(color: Color(0xFF0E4375)),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-            _isEditing ? 'Edit Product' : 'Add Product'),
+      appBar: CustomAppBar(
+        title: _isEditing ? 'Edit Product' : 'Add Product',
         actions: [
           Padding(
             padding: const EdgeInsets.all(8.0),
@@ -364,6 +354,45 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
           )
         ],
       ),
+      // AppBar(
+      //   iconTheme: const IconThemeData(
+      //     color: Color(0xFF0E4375), // Changes only the back button color
+      //   ),
+      //   // foregroundColor:  ,
+      //   backgroundColor: Theme.of(context).appBarTheme.foregroundColor,
+      //   title: Text(
+      //       // style: TextStyle(color: Color(0xFF0E4375)),
+      //       style: Theme.of(context).textTheme.titleMedium?.copyWith(
+      //             color: AppColors.textPrimary,
+      //             fontWeight: FontWeight.bold,
+      //           ),
+      //       _isEditing ? 'Edit Product' : 'Add Product'),
+      //   actions: [
+      //     Padding(
+      //       padding: const EdgeInsets.all(8.0),
+      //       child: TextButton(
+      //           onPressed: (isSaving || _uploading) ? null : _onSubmit,
+      //           child: (isSaving || _uploading)
+      //               ? const SizedBox(
+      //                   height: 18,
+      //                   width: 18,
+      //                   child: CircularProgressIndicator(
+      //                       strokeWidth: 2, color: Colors.white))
+      //               : Text(
+      //                   'SAVE',
+      //                   style: Theme.of(context)
+      //                       .textTheme
+      //                       .titleMedium
+      //                       ?.copyWith(
+      //                           color: AppColors.textPrimary,
+      //                           fontWeight: FontWeight.bold),
+      //                 )
+      //           // style: TextStyle(
+      //           //     color: ., fontWeight: FontWeight.bold)),
+      //           ),
+      //     )
+      //   ],
+      // ),
       body: Form(
         key: _formKey,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -490,7 +519,9 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                   v!.trim().isEmpty ? 'Selling price required' : null),
           _f(_mrpCtrl, 'MRP ($sym.)', type: TextInputType.number),
           const SizedBox(height: 8),
-
+          biz?.countryCode == 'IN'
+              ? _f(_hsnSacCtrl, 'HSN/SAC Code', validator: null)
+              : _f(_commodityCtrl, 'Commodity Code', validator: null),
           // Tax
           //commenting to fetch the available tax code in the data base configured by the admin
           //if there is no tax code found it falls back to free field
@@ -513,33 +544,39 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
               //No tax codes configured - keep the original manual field
               return Padding(
                 padding: const EdgeInsets.only(left: 12.0, right: 12.0),
-                child: DropdownButtonFormField<String>(
-                    initialValue: _selectedTaxCodeId,
-                    decoration: const InputDecoration(labelText: 'Tax Code'),
-                    items: codes
-                        .map((c) => DropdownMenuItem(
-                            value: c.id, child: Text(c.displayLabel)))
-                        .toList(),
-                    onChanged: (id) {
-                      final c = codes.firstWhere((c) => c.id == id);
-                      setState(() {
-                        _selectedTaxCodeId = id;
-                        _taxCtrl.text = c.rate.toString();
-                        _taxInclusive = c.isInclusive;
-                      });
-                    }),
+                child: ButtonTheme(
+                  alignedDropdown: true,
+                  child: DropdownButtonFormField<String>(
+                      borderRadius: BorderRadius.circular(12.0),
+                      isExpanded: true,
+                      initialValue: _selectedTaxCodeId,
+                      decoration: const InputDecoration(labelText: 'Tax Code'),
+                      items: codes
+                          .map((c) => DropdownMenuItem(
+                              value: c.id, child: Text(c.displayLabel)))
+                          .toList(),
+                      onChanged: (id) {
+                        final c = codes.firstWhere((c) => c.id == id);
+                        setState(() {
+                          _selectedTaxCodeId = id;
+                          _taxCtrl.text = c.rate.toString();
+                          _taxInclusive = c.isInclusive;
+                        });
+                      }),
+                ),
               );
             } else if (codes.isEmpty) {
               return _f(_taxCtrl, 'Tax Rate % (0/5/12/18/28)',
                   type: TextInputType.number);
+            } else {
+              return const SizedBox.shrink();
             }
-
-            if (biz?.countryCode == 'IN') {
-              return _f(_hsnSacCtrl, 'HSN/SAC Code', validator: null);
-            } else //(biz?.countryCode != 'IN') {
-            {
-              return _f(_commodityCtrl, 'Commodity Code', validator: null);
-            }
+            // if (biz?.countryCode == 'IN') {
+            //   return _f(_hsnSacCtrl, 'HSN/SAC Code', validator: null);
+            // } else //(biz?.countryCode != 'IN') {
+            // {
+            //   return _f(_commodityCtrl, 'Commodity Code', validator: null);
+            // }
           }),
 
           const SizedBox(height: 20),

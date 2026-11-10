@@ -10,7 +10,11 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../features/auth/application/auth_providers.dart';
 import '../../../shared/models/customer.dart';
+import '../../../shared/utils/appbar_helper.dart';
+import '../../../shared/utils/helper.dart';
 import '../../../shared/widgets/permission_guard.dart';
+import '../../business/application/business_providers.dart'
+    as activeBusinessProvider;
 import '../application/customer_providers.dart';
 import '../data/customer_repository.dart';
 
@@ -38,16 +42,19 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
     // debugPrint('customersAsync: $customersAsync');
     final overdueList = ref.watch(overdueCustomersProvider).valueOrNull ?? [];
     final showOverdue = ref.watch(showOverdueOnlyProvider);
-    final bizId = ref.watch(activeBusinessIdProvider) ?? '';
+    final bizId =
+        ref.read(activeBusinessProvider.activeBusinessProvider).asData?.value;
 
     return Scaffold(
-      appBar: AppBar(
-        actions: [
-          IconButton(
-              icon: const Icon(Icons.bug_report_outlined),
-              onPressed: () => debugPermissions(
-                  ref, AppScreenKeys.customers, PermissionAction.create)),
-        ],
+      appBar: const CustomAppBar(
+        // actions: [
+        //   IconButton(
+        //       icon: const Icon(Icons.bug_report_outlined),
+        //       onPressed: () => debugPermissions(
+        //           ref, AppScreenKeys.customers, PermissionAction.create)),
+        // ],
+        title: 'Customers',
+        showBackButton: false,
       ),
       body: Column(children: [
         // Overdue alert banner
@@ -135,7 +142,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
 
 class _CustomerTile extends StatelessWidget {
   final Customer customer;
-  final String bizId;
+  final bizId;
   final WidgetRef ref;
   const _CustomerTile(
       {required this.customer, required this.bizId, required this.ref});
@@ -147,7 +154,17 @@ class _CustomerTile extends StatelessWidget {
           screenKey: AppScreenKeys.customers,
           action: PermissionAction.delete,
           child: SlidableAction(
-              onPressed: (_) => _archive(context),
+              onPressed:
+                  // (_) => _archive(context),
+                  (_) async {
+                final ok = await onWillPop(context, 'Archive Customer?',
+                    '${customer.name} will be hidden from the list.');
+                if (ok) {
+                  await ref
+                      .read(customerRepositoryProvider)
+                      .archiveCustomer(bizId.id, customer.id);
+                }
+              },
               backgroundColor: AppColors.error,
               foregroundColor: Colors.white,
               icon: Icons.archive_outlined,
@@ -176,7 +193,7 @@ class _CustomerTile extends StatelessWidget {
               Text(customer.phone!,
                   style: const TextStyle(fontSize: 12, color: Colors.grey)),
             if (customer.hasOutstanding)
-              Text('Outstanding: ${customer.formattedOutstanding}',
+              Text('Outstanding: ${customer.formattedOutstanding('₹')}',
                   style: TextStyle(
                       fontSize: 12,
                       color: customer.isOverCreditLimit
@@ -193,26 +210,26 @@ class _CustomerTile extends StatelessWidget {
     );
   }
 
-  Future<void> _archive(BuildContext context) async {
-    final ok = await showDialog<bool>(
-        context: context,
-        builder: (_) => AlertDialog(
-                title: const Text('Archive Customer?'),
-                content: Text('${customer.name} will be hidden from the list.'),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancel')),
-                  TextButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Archive',
-                          style: TextStyle(color: Colors.red))),
-                ]));
-    if (ok == true)
-      await ref
-          .read(customerRepositoryProvider)
-          .archiveCustomer(bizId, customer.id);
-  }
+  // Future<void> _archive(BuildContext context) async {
+  //   final ok = await showDialog<bool>(
+  //       context: context,
+  //       builder: (_) => AlertDialog(
+  //               title: const Text('Archive Customer?'),
+  //               content: Text('${customer.name} will be hidden from the list.'),
+  //               actions: [
+  //                 TextButton(
+  //                     onPressed: () => Navigator.pop(context, false),
+  //                     child: const Text('Cancel')),
+  //                 TextButton(
+  //                     onPressed: () => Navigator.pop(context, true),
+  //                     child: const Text('Archive',
+  //                         style: TextStyle(color: Colors.red))),
+  //               ]));
+  //   if (ok == true)
+  //     await ref
+  //         .read(customerRepositoryProvider)
+  //         .archiveCustomer(bizId, customer.id);
+  // }
 }
 
 // import 'package:flutter/material.dart';

@@ -8,9 +8,12 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../features/auth/application/auth_providers.dart';
 import '../../../shared/models/customer.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../../../shared/widgets/field_guard.dart';
 import '../../../shared/widgets/permission_guard.dart';
 import '../../business/application/business_providers.dart';
+import '../application/customer_providers.dart';
+import 'widgets/customer_invoice_actions.dart';
 
 class CustomerDetailScreen extends ConsumerWidget {
   final Customer customer;
@@ -20,9 +23,16 @@ class CustomerDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sym =
         ref.watch(activeBusinessProvider).asData?.value?.currencySymbol ?? '';
+    final live = ref
+            .watch(customerListProvider)
+            .asData
+            ?.value
+            ?.where((c) => c.id == customer.id)
+            .firstOrNull ??
+        customer;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(customer.name),
+      appBar: CustomAppBar(
+        title: customer.name,
         actions: [
           PermissionGuard(
             screenKey: AppScreenKeys.customers,
@@ -34,6 +44,19 @@ class CustomerDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
+      // AppBar(
+      //   title: Text(customer.name),
+      //   actions: [
+      //     PermissionGuard(
+      //       screenKey: AppScreenKeys.customers,
+      //       action: PermissionAction.edit,
+      //       child: IconButton(
+      //           icon: const Icon(Icons.edit_outlined),
+      //           onPressed: () =>
+      //               context.push(AppRoutes.editCustomer, extra: customer)),
+      //     ),
+      //   ],
+      // ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         // Over credit limit warning
         if (customer.isOverCreditLimit)
@@ -76,9 +99,10 @@ class CustomerDetailScreen extends ConsumerWidget {
                     Text('Outstanding Balance',
                         style: AppTextStyles.labelLarge),
                     const SizedBox(height: 8),
-                    Text(customer.formattedOutstanding(sym),
+                    // Text(customer.formattedOutstanding(sym), //changed to live outstanding on 11.11.2026
+                    Text(live.formattedOutstanding(sym),
                         style: AppTextStyles.amountLarge.copyWith(
-                            color: customer.hasOutstanding
+                            color: live.hasOutstanding
                                 ? AppColors.alertRed
                                 : AppColors.success)),
                     // Credit limit progress - hidden from Salesperson
@@ -119,37 +143,42 @@ class CustomerDetailScreen extends ConsumerWidget {
                   ])),
         ),
         const SizedBox(height: 16),
+// Quick actions
+        CustomerInvoiceActions(customer: customer),
 
-        // Quick actions
-        Row(children: [
-          Expanded(
-              child: PermissionGuard(
-            screenKey: AppScreenKeys.invoices,
-            action: PermissionAction.create,
-            child: OutlinedButton.icon(
-                onPressed: () {
-                  // Navigate to new invoice with customer pre-filled (Day 31+)
-                  ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Invoices coming Day 31')));
-                },
-                icon: const Icon(Icons.receipt_outlined),
-                label: const Text('New Invoice')),
-          )),
-          const SizedBox(width: 8),
-          Expanded(
-              child: PermissionGuard(
-            screenKey: AppScreenKeys.payments,
-            action: PermissionAction.create,
-            child: OutlinedButton.icon(
-                onPressed: () {
-                  // Navigate to record payment (Day 41+)
-                  ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Payments coming Day 41')));
-                },
-                icon: const Icon(Icons.payments_outlined),
-                label: const Text('Payment')),
-          )),
-        ]),
+        //commented on 11.11.2026 to add new quick actions row with new invoice and record payment buttons
+
+        // Row(children: [
+        //   Expanded(
+        //       child: PermissionGuard(
+        //     screenKey: AppScreenKeys.invoices,
+        //     action: PermissionAction.create,
+        //     child: OutlinedButton.icon(
+        //         onPressed: () {
+        //           // Navigate to new invoice with customer pre-filled (Day 31+)
+        //           ScaffoldMessenger.of(context).showSnackBar(
+        //               const SnackBar(content: Text('Invoices coming Day 31')));
+        //         },
+        //         icon: const Icon(Icons.receipt_outlined),
+        //         label: const Text('New Invoice')),
+        //   )),
+        //   const SizedBox(width: 8),
+        //   Expanded(
+        //       child: PermissionGuard(
+        //     screenKey: AppScreenKeys.payments,
+        //     action: PermissionAction.create,
+        //     child: OutlinedButton.icon(
+        //         onPressed: () {
+        //           // Navigate to record payment (Day 41+)
+        //           ScaffoldMessenger.of(context).showSnackBar(
+        //               const SnackBar(content: Text('Payments coming Day 41')));
+        //         },
+        //         icon: const Icon(Icons.payments_outlined),
+        //         label: const Text('Payment')),
+        //   )),
+        // ]),
+
+        //commented on 11.11.2026 to add new quick actions row with new invoice and record payment buttons
         const SizedBox(height: 8),
         OutlinedButton.icon(
             onPressed: () =>

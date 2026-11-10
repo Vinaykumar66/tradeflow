@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/models/product.dart';
+import '../../../shared/utils/appbar_helper.dart';
 import '../../../shared/widgets/barcode_handler.dart';
 import '../../../shared/widgets/stock_badge.dart';
 import '../application/inventory_providers.dart';
@@ -16,6 +17,7 @@ class InventoryScreen extends ConsumerWidget {
     final lowStock = ref.watch(lowStockProductsProvider).valueOrNull ?? [];
     final expiring = ref.watch(expiringProductsProvider).valueOrNull ?? [];
     return Scaffold(
+      appBar: const CustomAppBar(title: 'Inventory', showBackButton: false),
       body: Column(children: [
         //alert banners
         if (lowStock.isNotEmpty)

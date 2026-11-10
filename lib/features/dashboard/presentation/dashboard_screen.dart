@@ -92,14 +92,16 @@ class DashboardScreen extends ConsumerWidget {
                           label: 'Outstanding',
                           value: fmt(stats.totalOutstanding),
                           icon: Icons.account_balance_wallet_outlined,
-                          color: Colors.orange)),
+                          color: Colors.orange,
+                          onTap: () => context.go(AppRoutes.invoices))),
                   const SizedBox(width: 8),
                   Expanded(
                       child: _statCard(
                           label: 'Overdue',
                           value: fmt(stats.overdueAmount),
                           icon: Icons.warning_amber_outlined,
-                          color: Colors.red)),
+                          color: Colors.red,
+                          onTap: () => context.go(AppRoutes.invoices))),
                   const SizedBox(width: 8),
                   Expanded(
                       child: _statCard(
@@ -107,7 +109,8 @@ class DashboardScreen extends ConsumerWidget {
                           value: stats.draftInvoiceCount.toString(),
                           icon: Icons.drafts_outlined,
                           color: Colors.grey,
-                          isCurrency: false)),
+                          isCurrency: false,
+                          onTap: () => context.go(AppRoutes.invoices))),
                 ]),
                 const SizedBox(height: 16),
                 _sectionLabel('Payables'),

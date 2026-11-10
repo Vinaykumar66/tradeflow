@@ -226,7 +226,10 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen>
     if (!_permissionChecked) {
       return Scaffold(
           appBar: AppBar(
-              title: Text(widget.title),
+              backgroundColor: const Color(0xF0FFFFFF),
+              title: Text(
+                  style: const TextStyle(color: Color(0xFF2F4F4F)),
+                  widget.title),
               leading: IconButton(
                   icon: const Icon(Icons.close), onPressed: _onClose)),
           body: const Center(child: CircularProgressIndicator()));
@@ -255,7 +258,10 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen>
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.title),
+          iconTheme: const IconThemeData(color: Color(0xFF2F4F4F)),
+          backgroundColor: const Color(0xF0FFFFFF),
+          title: Text(
+              style: const TextStyle(color: Color(0xFF2F4F4F)), widget.title),
           leading:
               IconButton(icon: const Icon(Icons.close), onPressed: _onClose),
           actions: kIsWeb

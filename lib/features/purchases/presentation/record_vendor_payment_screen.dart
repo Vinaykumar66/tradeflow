@@ -5,6 +5,7 @@ import '../../../core/supabase/supabase_client.dart';
 import '../../../features/auth/application/auth_providers.dart';
 import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/vendor.dart';
+import '../../../shared/utils/appbar_helper.dart';
 
 class RecordVendorPaymentScreen extends ConsumerStatefulWidget {
   final Vendor vendor;
@@ -76,7 +77,8 @@ class _RecordVendorPaymentScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pay Vendor')),
+      appBar: CustomAppBar(title: 'Pay Vendor - ${widget.vendor.name}'),
+      // AppBar(title: const Text('Pay Vendor')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(
             child: Padding(

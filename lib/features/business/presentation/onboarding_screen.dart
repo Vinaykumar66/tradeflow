@@ -401,47 +401,51 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               // This is the most important field - drives all i18n settings
               Text('Country & Currency', style: AppTextStyles.labelMedium),
               const SizedBox(height: 8),
-              DropdownButtonFormField<CountryData>(
-                // Current selected country from _selectedCountry state
-                value: _selectedCountry,
-                decoration: InputDecoration(
-                  // Border and fill from app theme
-                  prefixIcon: const Icon(Icons.public_outlined),
-                  helperText:
-                      'Sets currency: ${_selectedCountry.currencySymbol}  '
-                      '|  Tax: ${_selectedCountry.taxLabel} ${_selectedCountry.defaultTaxRate}%',
-                  helperMaxLines: 2,
-                ),
-                // Build one item per supported country from kSupportedCountries list
-                items: kSupportedCountries.map((country) {
-                  return DropdownMenuItem<CountryData>(
-                    value: country, // CountryData object as value
-                    child: Row(
-                      children: [
-                        // Country name
-                        Text(country.countryName),
-                        const SizedBox(width: 8),
-                        // Currency symbol in grey so user knows what they are picking
-                        Text(
-                          '(${country.currencySymbol})',
-                          style: const TextStyle(
-                            color: Colors.grey,
-                            fontSize: 13,
+
+              ButtonTheme(
+                alignedDropdown: true,
+                child: DropdownButtonFormField<CountryData>(
+                  // Current selected country from _selectedCountry state
+                  value: _selectedCountry,
+                  decoration: InputDecoration(
+                    // Border and fill from app theme
+                    prefixIcon: const Icon(Icons.public_outlined),
+                    helperText:
+                        'Sets currency: ${_selectedCountry.currencySymbol}  '
+                        '|  Tax: ${_selectedCountry.taxLabel} ${_selectedCountry.defaultTaxRate}%',
+                    helperMaxLines: 2,
+                  ),
+                  // Build one item per supported country from kSupportedCountries list
+                  items: kSupportedCountries.map((country) {
+                    return DropdownMenuItem<CountryData>(
+                      value: country, // CountryData object as value
+                      child: Row(
+                        children: [
+                          // Country name
+                          Text(country.countryName),
+                          const SizedBox(width: 8),
+                          // Currency symbol in grey so user knows what they are picking
+                          Text(
+                            '(${country.currencySymbol})',
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 13,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-                onChanged: (CountryData? selected) {
-                  // When user picks a country, update _selectedCountry
-                  // setState triggers rebuild which updates:
-                  //   - _taxIdLabel and _taxIdHint for the tax field below
-                  //   - helperText showing the currency and tax rate
-                  if (selected != null) {
-                    setState(() => _selectedCountry = selected);
-                  }
-                },
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (CountryData? selected) {
+                    // When user picks a country, update _selectedCountry
+                    // setState triggers rebuild which updates:
+                    //   - _taxIdLabel and _taxIdHint for the tax field below
+                    //   - helperText showing the currency and tax rate
+                    if (selected != null) {
+                      setState(() => _selectedCountry = selected);
+                    }
+                  },
+                ),
               ),
               const SizedBox(height: 20),
 
