@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tradeflow/core/di/repository_providers.dart';
 import 'package:tradeflow/core/supabase/supabase_client.dart';
+import 'package:tradeflow/features/invoices/application/print_service.dart';
+import 'package:tradeflow/features/invoices/presentation/widgets/edit_invoice_details.dart';
 import 'package:tradeflow/shared/models/business.dart';
 import '../../../core/interfaces/i_invoice_printer.dart';
 import '../../../core/router/app_router.dart';
@@ -59,6 +61,10 @@ class InvoiceDetailScreen extends ConsumerWidget {
       appBar: CustomAppBar(
         title: 'Display Document - ${invoice.invoiceNumber}',
         actions: [
+          IconButton(
+              icon: const Icon(Icons.edit_note_outlined),
+              tooltip: 'Edit dispatch details',
+              onPressed: () => showEditInvoiceDetails(context, ref, invoice)),
           if (invoice.documentType != kDocTypeInvoice &&
               invoice.status != kStatusConverted)
             IconButton(
@@ -126,8 +132,8 @@ class InvoiceDetailScreen extends ConsumerWidget {
                   //commented on 25Sep 2026 as li\ne item det was not being printed on invoice
                   fullAsync.asData?.value == null
                       ? null
-                      : () => _print(context, ref, fullAsync.asData!.value!,
-                          override: null),
+                      : () => PrintService.printInvoice(context, ref,
+                          invoice), //_print(context, ref, fullAsync.asData!.value!, override: null),
               onLongPress: () async {
                 final biz = ref.read(activeBusinessProvider).asData?.value;
                 final chosen = await PrintFormatPickerSheet.show(
@@ -135,6 +141,10 @@ class InvoiceDetailScreen extends ConsumerWidget {
                 if (chosen != null)
                   _print(context, ref, invoice, override: chosen);
               }),
+          IconButton(
+              icon: const Icon(Icons.share_outlined),
+              tooltip: 'Share PDF',
+              onPressed: () => PrintService.sharePdf(context, ref, invoice)),
           //Add this method to the screen:
         ],
       ),

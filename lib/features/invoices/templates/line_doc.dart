@@ -1,0 +1,320 @@
+import 'dart:math';
+import 'invoice_view.dart';
+import 'print_utils.dart';
+import 'template_config.dart';
+import 'print_prefs.dart';
+
+class PrintLine {
+  final String text;
+  final bool bold, big;
+  final String? qr;
+  const PrintLine(this.text, {this.bold = false, this.big = false, this.qr});
+}
+
+class LineDocBuilder {
+  final InvoiceView v;
+  final TemplateConfig cfg;
+  final int chars;
+  final bool allowBig;
+  final List<PrintLine> out = [];
+  LineDocBuilder(this.v, this.cfg, {required this.chars, this.allowBig = true});
+
+  List<PrintLine> build() {
+    final sections = [
+      ...cfg.strings('sections')
+    ]; // the essentials can never be configured away
+    if (!sections.contains('header')) sections.insert(0, 'header');
+    if (!sections.contains('items')) sections.add('items');
+    if (!sections.contains('totals')) sections.add('totals');
+    for (final s in sections) {
+      switch (s) {
+        case 'header':
+          _header();
+        case 'title':
+          _text(v.title, bold: true, center: true);
+        case 'rule':
+          out.add(PrintLine('-' * chars));
+        case 'meta':
+          for (final l in cfg.specLines('meta_lines')) {
+            out.addAll(_row(l, v.values));
+          }
+        case 'items':
+          _items();
+        case 'totals':
+          _totals();
+        case 'footer':
+          _footer();
+        case 'qr':
+          _qrs();
+      }
+    }
+    return out;
+  }
+
+  // ── helpers ──
+  String _align(String s, int w, String a) {
+    final t = s.length > w ? s.substring(0, w) : s;
+    if (a == 'r') return t.padLeft(w);
+    if (a == 'c') return ' ' * ((w - t.length) ~/ 2) + t;
+    return t.padRight(w);
+  }
+
+  List<String> _wrap(String s, int w) {
+    if (s.isEmpty) return [''];
+    final lines = <String>[];
+    var cur = '';
+    for (final word in s.split(RegExp(r'\s+'))) {
+      var wd = word;
+      while (wd.length > w) {
+        if (cur.isNotEmpty) {
+          lines.add(cur);
+          cur = '';
+        }
+        lines.add(wd.substring(0, w));
+        wd = wd.substring(w);
+      }
+      if (cur.isEmpty) {
+        cur = wd;
+      } else if (cur.length + 1 + wd.length <= w) {
+        cur = '$cur $wd';
+      } else {
+        lines.add(cur);
+        cur = wd;
+      }
+    }
+    if (cur.isNotEmpty) lines.add(cur);
+    return lines;
+  }
+
+  void _text(String s,
+      {bool bold = false, bool center = false, bool big = false}) {
+    if (s.trim().isEmpty) return;
+    final w = big ? chars ~/ 2 : chars;
+    for (final l in _wrap(s, w)) {
+      out.add(PrintLine(center ? _align(l, w, 'c') : l, bold: bold, big: big));
+    }
+  }
+
+  void _kv(String label, String value, {bool bold = false, bool big = false}) {
+    final w = big ? chars ~/ 2 : chars;
+    final room = w - value.length - 1;
+    final l = room < 1
+        ? ''
+        : (label.length > room ? label.substring(0, room) : label)
+            .padRight(room);
+    out.add(PrintLine(room < 1 ? value : '$l $value', bold: bold, big: big));
+  }
+
+  String _cellText(Map<String, dynamic> s, Map<String, String> vals) {
+    final raw = (s['lit'] as String?) ?? (vals[s['k']] ?? '');
+    if (raw.isEmpty) return '';
+    final f = s['f'] as String?;
+    return f == null ? raw : f.replaceAll('{v}', raw);
+  }
+
+  List<int> _widths(List<Map<String, dynamic>> specs) {
+    int w(Map<String, dynamic> s) => (s['w'] as num?)?.toInt() ?? 0;
+    final fixed = specs.fold<int>(0, (a, s) => a + w(s));
+    final flexN = specs.where((s) => w(s) == 0).length;
+    final free = max(4, chars - fixed - (specs.length - 1));
+    return [for (final s in specs) w(s) > 0 ? w(s) : free ~/ max(1, flexN)];
+  }
+
+  // One row of columns. The flexible column wraps onto extra lines.
+  List<PrintLine> _row(
+      List<Map<String, dynamic>> specs, Map<String, String> vals,
+      {bool header = false, bool bold = false}) {
+    final texts = [
+      for (final s in specs)
+        header ? ((s['h'] as String?) ?? '') : _cellText(s, vals)
+    ];
+    if (texts.every((t) => t.isEmpty)) return const [];
+    final ws = _widths(specs);
+    final flex = specs.indexWhere((s) => ((s['w'] as num?)?.toInt() ?? 0) == 0);
+    final parts = flex >= 0 ? _wrap(texts[flex], ws[flex]) : <String>[''];
+    final lines = <PrintLine>[];
+    for (var li = 0; li < parts.length; li++) {
+      final cells = <String>[];
+      for (var i = 0; i < specs.length; i++) {
+        final t = i == flex ? parts[li] : (li == 0 ? texts[i] : '');
+        cells.add(_align(t, ws[i], (specs[i]['a'] as String?) ?? 'l'));
+      }
+      lines.add(PrintLine(cells.join(' ').trimRight(), bold: bold));
+    }
+    return lines;
+  }
+
+  // ── sections ──
+  void _header() {
+    final center = cfg.str('header_align') != 'left';
+    _text(v.values['seller_name'] ?? '',
+        bold: true,
+        center: center,
+        big: allowBig && cfg.flag('header_big_name'));
+    for (final l in v.sellerAddressLines) {
+      _text(l, center: center);
+    }
+    for (final k in ['seller_phone', 'seller_email']) {
+      _text(v.values[k] ?? '', center: center);
+    }
+    final g = v.values['seller_gstin'] ?? '';
+    if (g.isNotEmpty)
+      _text(
+          '${cfg.str('gstin_label').isEmpty ? 'GSTIN' : cfg.str('gstin_label')}: $g',
+          center: center);
+    if (cfg.flag('header_ids')) {
+      for (final e in v.extraIds) {
+        _text('${e.$1}: ${e.$2}', center: center);
+      }
+    }
+    _blocks(kPositionTop);
+  }
+
+  void _items() {
+    final lines = cfg.specLines('item_lines');
+    if (lines.isEmpty) return;
+    final hdr = cfg.strings('item_header_lines');
+    if (hdr.isNotEmpty) {
+      for (final h in hdr) {
+        out.add(PrintLine(_align(h, chars, 'l').trimRight()));
+      }
+      out.add(PrintLine('-' * chars));
+    } else if (cfg.flag('item_header')) {
+      out.addAll(_row(lines.first, const {}, header: true, bold: true));
+      out.add(PrintLine('-' * chars));
+    }
+    for (final it in v.items) {
+      for (final l in lines) {
+        out.addAll(_row(l, it));
+      }
+    }
+  }
+
+  void _taxLines() {
+    for (final r in v.taxRows) {
+      final h = fmtRate(r.rate / 2), f = fmtRate(r.rate);
+      if (r.cgst > 0) _kv('CGST @$h%', v.m(r.cgst));
+      if (r.sgst > 0) _kv('SGST @$h%', v.m(r.sgst));
+      if (r.ugst > 0) _kv('UGST @$h%', v.m(r.ugst));
+      if (r.igst > 0) _kv('IGST @$f%', v.m(r.igst));
+      if (r.other > 0) _kv('TAX @$f%', v.m(r.other));
+    }
+  }
+
+  void _taxCompact() {
+    for (final r in v.taxRows) {
+      final p = <String>['GST: ${r.rate.toStringAsFixed(2)}%'];
+      if (r.cgst > 0) p.add('CGST: ${v.m(r.cgst)}');
+      if (r.sgst > 0) p.add('SGST: ${v.m(r.sgst)}');
+      if (r.ugst > 0) p.add('UGST: ${v.m(r.ugst)}');
+      if (r.igst > 0) p.add('IGST: ${v.m(r.igst)}');
+      if (r.other > 0) p.add('TAX: ${v.m(r.other)}');
+      _text(p.join('  '));
+    }
+  }
+
+  void _totals() {
+    final keys = cfg.strings('totals');
+    final ks = keys.contains('total') ? keys : [...keys, 'total'];
+    final labels = cfg.map('labels');
+    final bigKeys = cfg.strings('big_keys');
+    String lb(String k, String d) => labels[k] ?? d;
+    for (final k in ks) {
+      switch (k) {
+        case 'rule':
+          out.add(PrintLine('-' * chars));
+        case 'counts':
+          _kv('Items:${v.itemCount}',
+              'Qty:${v.qtyTotal.toStringAsFixed(cfg.integer('qty_decimals'))}');
+        case 'subtotal':
+          _kv(lb(k, 'Subtotal'), v.m(v.taxable));
+        case 'taxable':
+          _kv(lb(k, 'Taxable Value'), v.m(v.taxable));
+        case 'tax_lines':
+          _taxLines();
+        case 'tax_compact':
+          _taxCompact();
+        case 'round_off':
+          if (v.roundOff != 0)
+            _kv(lb(k, 'Round Off'), Money.signed(v.roundOff, lakh: v.lakh));
+        case 'exact_total':
+          if (v.roundOff != 0)
+            _kv(lb(k, 'Total (before round off)'), v.m(v.exact));
+        case 'mrp_value':
+          if (v.mrpValue > 0) _kv(lb(k, 'MRP Value'), v.m(v.mrpValue));
+        case 'savings':
+          if (v.savings > 0) _kv(lb(k, 'Savings'), v.m(v.savings));
+        case 'total':
+          _kv(lb(k, 'TOTAL'), '${cfg.str('currency_prefix')}${v.m(v.grand)}',
+              bold: true, big: allowBig && bigKeys.contains(k));
+        case 'tendered':
+          if (v.tendered > 0) _kv(lb(k, 'Cash'), v.m(v.tendered));
+        case 'change':
+          if (v.change > 0) _kv(lb(k, 'Change'), v.m(v.change));
+        case 'amount_words':
+          _text(v.words);
+        case 'payment_mode':
+          if ((v.values['payment_mode'] ?? '').isNotEmpty)
+            _text('Payment Mode : ${v.values['payment_mode']}');
+      }
+    }
+  }
+
+  // void _footer() {
+  //   final center = cfg.str('footer_align') != 'left';
+  //   for (final l in cfg.strings('footer_lines')) {
+  //     _text(l, center: center);
+  //   }
+  //   final i = v.inv;
+  //   if (i.irn != null) {
+  //     // an e-invoiced bill must carry its IRN and QR on every print format
+  //     out.add(PrintLine('-' * chars));
+  //     _text('IRN: ${i.irn}');
+  //     if (i.ackNumber != null) _text('Ack No: ${i.ackNumber}');
+  //     if (i.signedQrCode != null) out.add(PrintLine('', qr: i.signedQrCode));
+  //   }
+  // }
+
+  void _footer() {
+    final center = cfg.str('footer_align') != 'left';
+
+    // 1. Shop rules (no exchange, exchange terms...) between two lines
+    if (v.blocksAt(kPositionTerms).isNotEmpty) {
+      out.add(PrintLine('-' * chars));
+      _blocks(kPositionTerms);
+      out.add(PrintLine('-' * chars));
+    }
+    // 2. The fixed footer lines of the design
+    for (final l in cfg.strings('footer_lines')) {
+      _text(l, center: center);
+    }
+    // 3. Greetings
+    _blocks(kPositionFooter);
+    // 4. An e-invoiced bill must carry its IRN and QR on every print format
+    final i = v.inv;
+    if (i.irn != null) {
+      out.add(PrintLine('-' * chars));
+      _text('IRN: ${i.irn}');
+      if (i.ackNumber != null) _text('Ack No: ${i.ackNumber}');
+      if (i.signedQrCode != null) out.add(PrintLine('', qr: i.signedQrCode));
+    }
+  }
+
+  /// Prints the business's messages for one position. A message may contain several lines.
+  void _blocks(String position) {
+    for (final b in v.blocksAt(position)) {
+      for (final line in b.text.split('\n')) {
+        _text(line, bold: b.bold, center: b.center);
+      }
+    }
+  }
+
+  void _qrs() {
+    if (v.upiData != null)
+      out.add(PrintLine('Scan to pay via UPI', qr: v.upiData));
+    for (final q in cfg.specs('footer_qrs')) {
+      final d = '${q['data'] ?? ''}';
+      if (d.isNotEmpty) out.add(PrintLine('${q['label'] ?? ''}', qr: d));
+    }
+  }
+}

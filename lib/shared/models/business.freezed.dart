@@ -105,6 +105,24 @@ mixin _$Business {
   String? get upiId => throw _privateConstructorUsedError;
   @JsonKey(name: 'show_upi_qr')
   bool get showUpiQr => throw _privateConstructorUsedError;
+  @JsonKey(name: 'print_prefs')
+  Map<String, dynamic> get printPrefs => throw _privateConstructorUsedError;
+  @JsonKey(name: 'fiscal_year_start_month')
+  int get fiscalYearStartMonth => throw _privateConstructorUsedError;
+  @JsonKey(name: 'numbering_reset')
+  String get numberingReset => throw _privateConstructorUsedError;
+  @JsonKey(name: 'round_off_step')
+  int get roundOffStep => throw _privateConstructorUsedError;
+  @JsonKey(name: 'bank_name')
+  String? get bankName => throw _privateConstructorUsedError;
+  @JsonKey(name: 'bank_account_no')
+  String? get bankAccountNo => throw _privateConstructorUsedError;
+  @JsonKey(name: 'bank_ifsc')
+  String? get bankIfsc => throw _privateConstructorUsedError;
+  @JsonKey(name: 'bank_branch')
+  String? get bankBranch => throw _privateConstructorUsedError;
+  @JsonKey(name: 'extra_ids')
+  List<Map<String, dynamic>> get extraIds => throw _privateConstructorUsedError;
 
   /// Serializes this Business to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -164,7 +182,16 @@ abstract class $BusinessCopyWith<$Res> {
       @JsonKey(name: 'eway_bill_enabled') bool ewayBillEnabled,
       @JsonKey(name: 'eway_bill_threshold') int ewayBillThreshold,
       @JsonKey(name: 'upi_id') String? upiId,
-      @JsonKey(name: 'show_upi_qr') bool showUpiQr});
+      @JsonKey(name: 'show_upi_qr') bool showUpiQr,
+      @JsonKey(name: 'print_prefs') Map<String, dynamic> printPrefs,
+      @JsonKey(name: 'fiscal_year_start_month') int fiscalYearStartMonth,
+      @JsonKey(name: 'numbering_reset') String numberingReset,
+      @JsonKey(name: 'round_off_step') int roundOffStep,
+      @JsonKey(name: 'bank_name') String? bankName,
+      @JsonKey(name: 'bank_account_no') String? bankAccountNo,
+      @JsonKey(name: 'bank_ifsc') String? bankIfsc,
+      @JsonKey(name: 'bank_branch') String? bankBranch,
+      @JsonKey(name: 'extra_ids') List<Map<String, dynamic>> extraIds});
 }
 
 /// @nodoc
@@ -224,6 +251,15 @@ class _$BusinessCopyWithImpl<$Res, $Val extends Business>
     Object? ewayBillThreshold = null,
     Object? upiId = freezed,
     Object? showUpiQr = null,
+    Object? printPrefs = null,
+    Object? fiscalYearStartMonth = null,
+    Object? numberingReset = null,
+    Object? roundOffStep = null,
+    Object? bankName = freezed,
+    Object? bankAccountNo = freezed,
+    Object? bankIfsc = freezed,
+    Object? bankBranch = freezed,
+    Object? extraIds = null,
   }) {
     return _then(_value.copyWith(
       id: null == id
@@ -394,6 +430,42 @@ class _$BusinessCopyWithImpl<$Res, $Val extends Business>
           ? _value.showUpiQr
           : showUpiQr // ignore: cast_nullable_to_non_nullable
               as bool,
+      printPrefs: null == printPrefs
+          ? _value.printPrefs
+          : printPrefs // ignore: cast_nullable_to_non_nullable
+              as Map<String, dynamic>,
+      fiscalYearStartMonth: null == fiscalYearStartMonth
+          ? _value.fiscalYearStartMonth
+          : fiscalYearStartMonth // ignore: cast_nullable_to_non_nullable
+              as int,
+      numberingReset: null == numberingReset
+          ? _value.numberingReset
+          : numberingReset // ignore: cast_nullable_to_non_nullable
+              as String,
+      roundOffStep: null == roundOffStep
+          ? _value.roundOffStep
+          : roundOffStep // ignore: cast_nullable_to_non_nullable
+              as int,
+      bankName: freezed == bankName
+          ? _value.bankName
+          : bankName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      bankAccountNo: freezed == bankAccountNo
+          ? _value.bankAccountNo
+          : bankAccountNo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      bankIfsc: freezed == bankIfsc
+          ? _value.bankIfsc
+          : bankIfsc // ignore: cast_nullable_to_non_nullable
+              as String?,
+      bankBranch: freezed == bankBranch
+          ? _value.bankBranch
+          : bankBranch // ignore: cast_nullable_to_non_nullable
+              as String?,
+      extraIds: null == extraIds
+          ? _value.extraIds
+          : extraIds // ignore: cast_nullable_to_non_nullable
+              as List<Map<String, dynamic>>,
     ) as $Val);
   }
 }
@@ -449,7 +521,16 @@ abstract class _$$BusinessImplCopyWith<$Res>
       @JsonKey(name: 'eway_bill_enabled') bool ewayBillEnabled,
       @JsonKey(name: 'eway_bill_threshold') int ewayBillThreshold,
       @JsonKey(name: 'upi_id') String? upiId,
-      @JsonKey(name: 'show_upi_qr') bool showUpiQr});
+      @JsonKey(name: 'show_upi_qr') bool showUpiQr,
+      @JsonKey(name: 'print_prefs') Map<String, dynamic> printPrefs,
+      @JsonKey(name: 'fiscal_year_start_month') int fiscalYearStartMonth,
+      @JsonKey(name: 'numbering_reset') String numberingReset,
+      @JsonKey(name: 'round_off_step') int roundOffStep,
+      @JsonKey(name: 'bank_name') String? bankName,
+      @JsonKey(name: 'bank_account_no') String? bankAccountNo,
+      @JsonKey(name: 'bank_ifsc') String? bankIfsc,
+      @JsonKey(name: 'bank_branch') String? bankBranch,
+      @JsonKey(name: 'extra_ids') List<Map<String, dynamic>> extraIds});
 }
 
 /// @nodoc
@@ -507,6 +588,15 @@ class __$$BusinessImplCopyWithImpl<$Res>
     Object? ewayBillThreshold = null,
     Object? upiId = freezed,
     Object? showUpiQr = null,
+    Object? printPrefs = null,
+    Object? fiscalYearStartMonth = null,
+    Object? numberingReset = null,
+    Object? roundOffStep = null,
+    Object? bankName = freezed,
+    Object? bankAccountNo = freezed,
+    Object? bankIfsc = freezed,
+    Object? bankBranch = freezed,
+    Object? extraIds = null,
   }) {
     return _then(_$BusinessImpl(
       id: null == id
@@ -677,6 +767,42 @@ class __$$BusinessImplCopyWithImpl<$Res>
           ? _value.showUpiQr
           : showUpiQr // ignore: cast_nullable_to_non_nullable
               as bool,
+      printPrefs: null == printPrefs
+          ? _value._printPrefs
+          : printPrefs // ignore: cast_nullable_to_non_nullable
+              as Map<String, dynamic>,
+      fiscalYearStartMonth: null == fiscalYearStartMonth
+          ? _value.fiscalYearStartMonth
+          : fiscalYearStartMonth // ignore: cast_nullable_to_non_nullable
+              as int,
+      numberingReset: null == numberingReset
+          ? _value.numberingReset
+          : numberingReset // ignore: cast_nullable_to_non_nullable
+              as String,
+      roundOffStep: null == roundOffStep
+          ? _value.roundOffStep
+          : roundOffStep // ignore: cast_nullable_to_non_nullable
+              as int,
+      bankName: freezed == bankName
+          ? _value.bankName
+          : bankName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      bankAccountNo: freezed == bankAccountNo
+          ? _value.bankAccountNo
+          : bankAccountNo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      bankIfsc: freezed == bankIfsc
+          ? _value.bankIfsc
+          : bankIfsc // ignore: cast_nullable_to_non_nullable
+              as String?,
+      bankBranch: freezed == bankBranch
+          ? _value.bankBranch
+          : bankBranch // ignore: cast_nullable_to_non_nullable
+              as String?,
+      extraIds: null == extraIds
+          ? _value._extraIds
+          : extraIds // ignore: cast_nullable_to_non_nullable
+              as List<Map<String, dynamic>>,
     ));
   }
 }
@@ -729,7 +855,20 @@ class _$BusinessImpl implements _Business {
       @JsonKey(name: 'eway_bill_enabled') this.ewayBillEnabled = false,
       @JsonKey(name: 'eway_bill_threshold') this.ewayBillThreshold = 5000000,
       @JsonKey(name: 'upi_id') this.upiId,
-      @JsonKey(name: 'show_upi_qr') this.showUpiQr = true});
+      @JsonKey(name: 'show_upi_qr') this.showUpiQr = true,
+      @JsonKey(name: 'print_prefs')
+      final Map<String, dynamic> printPrefs = const <String, dynamic>{},
+      @JsonKey(name: 'fiscal_year_start_month') this.fiscalYearStartMonth = 1,
+      @JsonKey(name: 'numbering_reset') this.numberingReset = 'fiscal_year',
+      @JsonKey(name: 'round_off_step') this.roundOffStep = 0,
+      @JsonKey(name: 'bank_name') this.bankName,
+      @JsonKey(name: 'bank_account_no') this.bankAccountNo,
+      @JsonKey(name: 'bank_ifsc') this.bankIfsc,
+      @JsonKey(name: 'bank_branch') this.bankBranch,
+      @JsonKey(name: 'extra_ids') final List<Map<String, dynamic>> extraIds =
+          const <Map<String, dynamic>>[]})
+      : _printPrefs = printPrefs,
+        _extraIds = extraIds;
 
   factory _$BusinessImpl.fromJson(Map<String, dynamic> json) =>
       _$$BusinessImplFromJson(json);
@@ -866,10 +1005,48 @@ class _$BusinessImpl implements _Business {
   @override
   @JsonKey(name: 'show_upi_qr')
   final bool showUpiQr;
+  final Map<String, dynamic> _printPrefs;
+  @override
+  @JsonKey(name: 'print_prefs')
+  Map<String, dynamic> get printPrefs {
+    if (_printPrefs is EqualUnmodifiableMapView) return _printPrefs;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(_printPrefs);
+  }
+
+  @override
+  @JsonKey(name: 'fiscal_year_start_month')
+  final int fiscalYearStartMonth;
+  @override
+  @JsonKey(name: 'numbering_reset')
+  final String numberingReset;
+  @override
+  @JsonKey(name: 'round_off_step')
+  final int roundOffStep;
+  @override
+  @JsonKey(name: 'bank_name')
+  final String? bankName;
+  @override
+  @JsonKey(name: 'bank_account_no')
+  final String? bankAccountNo;
+  @override
+  @JsonKey(name: 'bank_ifsc')
+  final String? bankIfsc;
+  @override
+  @JsonKey(name: 'bank_branch')
+  final String? bankBranch;
+  final List<Map<String, dynamic>> _extraIds;
+  @override
+  @JsonKey(name: 'extra_ids')
+  List<Map<String, dynamic>> get extraIds {
+    if (_extraIds is EqualUnmodifiableListView) return _extraIds;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_extraIds);
+  }
 
   @override
   String toString() {
-    return 'Business(id: $id, name: $name, ownerUid: $ownerUid, email: $email, phone: $phone, address: $address, city: $city, state: $state, country: $country, pincode: $pincode, gstin: $gstin, taxNumber: $taxNumber, logoUrl: $logoUrl, currencyCode: $currencyCode, currency: $currency, currencySymbol: $currencySymbol, countryCode: $countryCode, taxLabel: $taxLabel, defaultTaxRate: $defaultTaxRate, dateFormat: $dateFormat, useLakhFormat: $useLakhFormat, invoicePrefix: $invoicePrefix, nextInvoiceNumber: $nextInvoiceNumber, licenseTierValue: $licenseTierValue, tierExpiresAt: $tierExpiresAt, emailOverride: $emailOverride, cronReminderOverride: $cronReminderOverride, invoiceLimitOverride: $invoiceLimitOverride, userLimitOverride: $userLimitOverride, storageLimitOverride: $storageLimitOverride, operatorNote: $operatorNote, isActive: $isActive, createdAt: $createdAt, updatedAt: $updatedAt, defaultPrintFormat: $defaultPrintFormat, dotMatrixTopMarginLines: $dotMatrixTopMarginLines, dotMatrixLeftMarginChars: $dotMatrixLeftMarginChars, einvoiceEnabled: $einvoiceEnabled, ewayBillEnabled: $ewayBillEnabled, ewayBillThreshold: $ewayBillThreshold, upiId: $upiId, showUpiQr: $showUpiQr)';
+    return 'Business(id: $id, name: $name, ownerUid: $ownerUid, email: $email, phone: $phone, address: $address, city: $city, state: $state, country: $country, pincode: $pincode, gstin: $gstin, taxNumber: $taxNumber, logoUrl: $logoUrl, currencyCode: $currencyCode, currency: $currency, currencySymbol: $currencySymbol, countryCode: $countryCode, taxLabel: $taxLabel, defaultTaxRate: $defaultTaxRate, dateFormat: $dateFormat, useLakhFormat: $useLakhFormat, invoicePrefix: $invoicePrefix, nextInvoiceNumber: $nextInvoiceNumber, licenseTierValue: $licenseTierValue, tierExpiresAt: $tierExpiresAt, emailOverride: $emailOverride, cronReminderOverride: $cronReminderOverride, invoiceLimitOverride: $invoiceLimitOverride, userLimitOverride: $userLimitOverride, storageLimitOverride: $storageLimitOverride, operatorNote: $operatorNote, isActive: $isActive, createdAt: $createdAt, updatedAt: $updatedAt, defaultPrintFormat: $defaultPrintFormat, dotMatrixTopMarginLines: $dotMatrixTopMarginLines, dotMatrixLeftMarginChars: $dotMatrixLeftMarginChars, einvoiceEnabled: $einvoiceEnabled, ewayBillEnabled: $ewayBillEnabled, ewayBillThreshold: $ewayBillThreshold, upiId: $upiId, showUpiQr: $showUpiQr, printPrefs: $printPrefs, fiscalYearStartMonth: $fiscalYearStartMonth, numberingReset: $numberingReset, roundOffStep: $roundOffStep, bankName: $bankName, bankAccountNo: $bankAccountNo, bankIfsc: $bankIfsc, bankBranch: $bankBranch, extraIds: $extraIds)';
   }
 
   @override
@@ -936,11 +1113,9 @@ class _$BusinessImpl implements _Business {
                 other.updatedAt == updatedAt) &&
             (identical(other.defaultPrintFormat, defaultPrintFormat) ||
                 other.defaultPrintFormat == defaultPrintFormat) &&
-            (identical(
-                    other.dotMatrixTopMarginLines, dotMatrixTopMarginLines) ||
+            (identical(other.dotMatrixTopMarginLines, dotMatrixTopMarginLines) ||
                 other.dotMatrixTopMarginLines == dotMatrixTopMarginLines) &&
-            (identical(
-                    other.dotMatrixLeftMarginChars, dotMatrixLeftMarginChars) ||
+            (identical(other.dotMatrixLeftMarginChars, dotMatrixLeftMarginChars) ||
                 other.dotMatrixLeftMarginChars == dotMatrixLeftMarginChars) &&
             (identical(other.einvoiceEnabled, einvoiceEnabled) ||
                 other.einvoiceEnabled == einvoiceEnabled) &&
@@ -950,7 +1125,24 @@ class _$BusinessImpl implements _Business {
                 other.ewayBillThreshold == ewayBillThreshold) &&
             (identical(other.upiId, upiId) || other.upiId == upiId) &&
             (identical(other.showUpiQr, showUpiQr) ||
-                other.showUpiQr == showUpiQr));
+                other.showUpiQr == showUpiQr) &&
+            const DeepCollectionEquality()
+                .equals(other._printPrefs, _printPrefs) &&
+            (identical(other.fiscalYearStartMonth, fiscalYearStartMonth) ||
+                other.fiscalYearStartMonth == fiscalYearStartMonth) &&
+            (identical(other.numberingReset, numberingReset) ||
+                other.numberingReset == numberingReset) &&
+            (identical(other.roundOffStep, roundOffStep) ||
+                other.roundOffStep == roundOffStep) &&
+            (identical(other.bankName, bankName) ||
+                other.bankName == bankName) &&
+            (identical(other.bankAccountNo, bankAccountNo) ||
+                other.bankAccountNo == bankAccountNo) &&
+            (identical(other.bankIfsc, bankIfsc) ||
+                other.bankIfsc == bankIfsc) &&
+            (identical(other.bankBranch, bankBranch) ||
+                other.bankBranch == bankBranch) &&
+            const DeepCollectionEquality().equals(other._extraIds, _extraIds));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -998,7 +1190,16 @@ class _$BusinessImpl implements _Business {
         ewayBillEnabled,
         ewayBillThreshold,
         upiId,
-        showUpiQr
+        showUpiQr,
+        const DeepCollectionEquality().hash(_printPrefs),
+        fiscalYearStartMonth,
+        numberingReset,
+        roundOffStep,
+        bankName,
+        bankAccountNo,
+        bankIfsc,
+        bankBranch,
+        const DeepCollectionEquality().hash(_extraIds)
       ]);
 
   /// Create a copy of Business
@@ -1062,7 +1263,17 @@ abstract class _Business implements Business {
       @JsonKey(name: 'eway_bill_enabled') final bool ewayBillEnabled,
       @JsonKey(name: 'eway_bill_threshold') final int ewayBillThreshold,
       @JsonKey(name: 'upi_id') final String? upiId,
-      @JsonKey(name: 'show_upi_qr') final bool showUpiQr}) = _$BusinessImpl;
+      @JsonKey(name: 'show_upi_qr') final bool showUpiQr,
+      @JsonKey(name: 'print_prefs') final Map<String, dynamic> printPrefs,
+      @JsonKey(name: 'fiscal_year_start_month') final int fiscalYearStartMonth,
+      @JsonKey(name: 'numbering_reset') final String numberingReset,
+      @JsonKey(name: 'round_off_step') final int roundOffStep,
+      @JsonKey(name: 'bank_name') final String? bankName,
+      @JsonKey(name: 'bank_account_no') final String? bankAccountNo,
+      @JsonKey(name: 'bank_ifsc') final String? bankIfsc,
+      @JsonKey(name: 'bank_branch') final String? bankBranch,
+      @JsonKey(name: 'extra_ids')
+      final List<Map<String, dynamic>> extraIds}) = _$BusinessImpl;
 
   factory _Business.fromJson(Map<String, dynamic> json) =
       _$BusinessImpl.fromJson;
@@ -1188,6 +1399,33 @@ abstract class _Business implements Business {
   @override
   @JsonKey(name: 'show_upi_qr')
   bool get showUpiQr;
+  @override
+  @JsonKey(name: 'print_prefs')
+  Map<String, dynamic> get printPrefs;
+  @override
+  @JsonKey(name: 'fiscal_year_start_month')
+  int get fiscalYearStartMonth;
+  @override
+  @JsonKey(name: 'numbering_reset')
+  String get numberingReset;
+  @override
+  @JsonKey(name: 'round_off_step')
+  int get roundOffStep;
+  @override
+  @JsonKey(name: 'bank_name')
+  String? get bankName;
+  @override
+  @JsonKey(name: 'bank_account_no')
+  String? get bankAccountNo;
+  @override
+  @JsonKey(name: 'bank_ifsc')
+  String? get bankIfsc;
+  @override
+  @JsonKey(name: 'bank_branch')
+  String? get bankBranch;
+  @override
+  @JsonKey(name: 'extra_ids')
+  List<Map<String, dynamic>> get extraIds;
 
   /// Create a copy of Business
   /// with the given fields replaced by the non-null parameter values.

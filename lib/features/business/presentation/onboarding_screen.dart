@@ -513,7 +513,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
                         labelText: 'City',
-                        hintText: 'Mumbai',
+                        hintText: 'Bengaluru',
                       ),
                     ),
                   ),
@@ -531,7 +531,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             ? 'Emirate / Region' // UAE and Saudi use Emirate
                             : 'State / Province', // everyone else
                         hintText: _selectedCountry.countryCode == 'IN'
-                            ? 'Maharashtra' // India hint
+                            ? 'Karnataka' // India hint
                             : _selectedCountry.countryCode == 'AE'
                                 ? 'Dubai' // UAE hint
                                 : 'State', // fallback hint

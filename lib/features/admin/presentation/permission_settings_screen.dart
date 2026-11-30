@@ -115,17 +115,22 @@ class _RolesSetupBanner extends ConsumerWidget {
             title: const Text('Roles are not set up yet'),
             subtitle: const Text(
                 'Create the default Admin, Salesperson and Accountant permissions. You can edit them afterwards.'),
-            trailing: ElevatedButton(
-                child: const Text('Create'),
-                onPressed: () async {
-                  await ref
-                      .read(permissionRepositoryProvider)
-                      .seedDefaultPermissions(bizId);
-                  for (final r in ['admin', 'salesperson', 'accountant']) {
-                    ref.invalidate(rolePermissionsProvider(bizId, r));
-                  }
-                  onCreated();
-                })));
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ElevatedButton(
+                    child: const Text('Create'),
+                    onPressed: () async {
+                      await ref
+                          .read(permissionRepositoryProvider)
+                          .seedDefaultPermissions(bizId);
+                      for (final r in ['admin', 'salesperson', 'accountant']) {
+                        ref.invalidate(rolePermissionsProvider(bizId, r));
+                      }
+                      onCreated();
+                    }),
+              ],
+            )));
   }
 }
 
@@ -219,7 +224,9 @@ class _RolePermissionTabState extends ConsumerState<_RolePermissionTab> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+          child: SizedBox(
+              width: 20, height: 20, child: CircularProgressIndicator()));
     }
 
     return ListView(

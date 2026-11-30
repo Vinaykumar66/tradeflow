@@ -197,7 +197,7 @@ final currentRolePermissionsProvider =
 typedef CurrentRolePermissionsRef
     = AutoDisposeStreamProviderRef<RolePermissionSet?>;
 String _$hasScreenPermissionHash() =>
-    r'c131262610ec6bdce0da2d64db4b089611f9d7e8';
+    r'eb91b4d04056b887fad18e7d785f451ebaa39adc';
 
 /// See also [hasScreenPermission].
 @ProviderFor(hasScreenPermission)
@@ -344,7 +344,7 @@ class _HasScreenPermissionProviderElement
   PermissionAction get action => (origin as HasScreenPermissionProvider).action;
 }
 
-String _$canViewFieldHash() => r'ce326c8e23dd95cbcd4942cd9b2b1251a329c43f';
+String _$canViewFieldHash() => r'729d101f8ffe977aff41b1d1780459bc3448d8d9';
 
 /// See also [canViewField].
 @ProviderFor(canViewField)
@@ -474,7 +474,7 @@ class _CanViewFieldProviderElement extends AutoDisposeProviderElement<bool>
   String get fieldKey => (origin as CanViewFieldProvider).fieldKey;
 }
 
-String _$canEditFieldHash() => r'010138839043e477613738fc548a4d54829c0161';
+String _$canEditFieldHash() => r'5f860f846554f529874d549bc82817c2c7677e87';
 
 /// See also [canEditField].
 @ProviderFor(canEditField)

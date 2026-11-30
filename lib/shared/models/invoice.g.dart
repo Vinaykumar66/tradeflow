@@ -44,7 +44,9 @@ _$InvoiceImpl _$$InvoiceImplFromJson(Map<String, dynamic> json) =>
       placeOfSupply: json['place_of_supply'] as String?,
       originalInvoiceId: json['original_invoice_id'] as String?,
       originalInvoiceNumber: json['original_invoice_number'] as String?,
-      originalInvoiceDate: json['original_invoice_date'] as String?,
+      originalInvoiceDate: json['original_invoice_date'] == null
+          ? null
+          : DateTime.parse(json['original_invoice_date'] as String),
       creditReason: json['credit_reason'] as String?,
       restockItems: json['restock_items'] as bool?,
       einvoiceStatus: json['einvoice_status'] as String? ?? 'not_generated',
@@ -54,6 +56,10 @@ _$InvoiceImpl _$$InvoiceImplFromJson(Map<String, dynamic> json) =>
           ? null
           : DateTime.parse(json['ack_date'] as String),
       signedQrCode: json['signed_qr_code'] as String?,
+      roundOff: (json['round_off'] as num?)?.toInt() ?? 0,
+      extraFields: json['extra_fields'] as Map<String, dynamic>? ??
+          const <String, dynamic>{},
+      templateSnapshot: json['template_snapshot'] as Map<String, dynamic>?,
       items: (json['items'] as List<dynamic>?)
               ?.map((e) => InvoiceItem.fromJson(e as Map<String, dynamic>))
               .toList() ??
@@ -92,7 +98,7 @@ Map<String, dynamic> _$$InvoiceImplToJson(_$InvoiceImpl instance) =>
       'place_of_supply': instance.placeOfSupply,
       'original_invoice_id': instance.originalInvoiceId,
       'original_invoice_number': instance.originalInvoiceNumber,
-      'original_invoice_date': instance.originalInvoiceDate,
+      'original_invoice_date': instance.originalInvoiceDate?.toIso8601String(),
       'credit_reason': instance.creditReason,
       'restock_items': instance.restockItems,
       'einvoice_status': instance.einvoiceStatus,
@@ -100,6 +106,9 @@ Map<String, dynamic> _$$InvoiceImplToJson(_$InvoiceImpl instance) =>
       'ack_number': instance.ackNumber,
       'ack_date': instance.ackDate?.toIso8601String(),
       'signed_qr_code': instance.signedQrCode,
+      'round_off': instance.roundOff,
+      'extra_fields': instance.extraFields,
+      'template_snapshot': instance.templateSnapshot,
       'items': instance.items,
     };
 
@@ -114,12 +123,19 @@ _$InvoiceItemImpl _$$InvoiceItemImplFromJson(Map<String, dynamic> json) =>
       quantity: (json['quantity'] as num?)?.toDouble() ?? 1.0,
       unit: json['unit'] as String? ?? 'pcs',
       unitPrice: (json['unit_price'] as num?)?.toInt() ?? 0,
+      mrp: (json['mrp'] as num?)?.toInt() ?? 0,
       discountPct: (json['discount_pct'] as num?)?.toDouble() ?? 0.0,
       taxRate: (json['tax_rate'] as num?)?.toDouble() ?? 0.0,
       taxInclusive: json['tax_inclusive'] as bool? ?? false,
       taxAmount: (json['tax_amount'] as num?)?.toInt() ?? 0,
       lineTotal: (json['line_total'] as num?)?.toInt() ?? 0,
       sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
+      batchNo: json['batch_no'] as String?,
+      mfr: json['mfr'] as String?,
+      drugSchedule: json['drug_schedule'] as String?,
+      expiryDate: json['expiry_date'] == null
+          ? null
+          : DateTime.parse(json['expiry_date'] as String),
       cgstAmount: (json['cgst_amount'] as num?)?.toInt() ?? 0,
       sgstAmount: (json['sgst_amount'] as num?)?.toInt() ?? 0,
       igstAmount: (json['igst_amount'] as num?)?.toInt() ?? 0,
@@ -144,12 +160,17 @@ Map<String, dynamic> _$$InvoiceItemImplToJson(_$InvoiceItemImpl instance) =>
       'quantity': instance.quantity,
       'unit': instance.unit,
       'unit_price': instance.unitPrice,
+      'mrp': instance.mrp,
       'discount_pct': instance.discountPct,
       'tax_rate': instance.taxRate,
       'tax_inclusive': instance.taxInclusive,
       'tax_amount': instance.taxAmount,
       'line_total': instance.lineTotal,
       'sort_order': instance.sortOrder,
+      'batch_no': instance.batchNo,
+      'mfr': instance.mfr,
+      'drug_schedule': instance.drugSchedule,
+      'expiry_date': instance.expiryDate?.toIso8601String(),
       'cgst_amount': instance.cgstAmount,
       'sgst_amount': instance.sgstAmount,
       'igst_amount': instance.igstAmount,

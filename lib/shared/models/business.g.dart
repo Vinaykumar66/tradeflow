@@ -60,6 +60,20 @@ _$BusinessImpl _$$BusinessImplFromJson(Map<String, dynamic> json) =>
           (json['eway_bill_threshold'] as num?)?.toInt() ?? 5000000,
       upiId: json['upi_id'] as String?,
       showUpiQr: json['show_upi_qr'] as bool? ?? true,
+      printPrefs: json['print_prefs'] as Map<String, dynamic>? ??
+          const <String, dynamic>{},
+      fiscalYearStartMonth:
+          (json['fiscal_year_start_month'] as num?)?.toInt() ?? 1,
+      numberingReset: json['numbering_reset'] as String? ?? 'fiscal_year',
+      roundOffStep: (json['round_off_step'] as num?)?.toInt() ?? 0,
+      bankName: json['bank_name'] as String?,
+      bankAccountNo: json['bank_account_no'] as String?,
+      bankIfsc: json['bank_ifsc'] as String?,
+      bankBranch: json['bank_branch'] as String?,
+      extraIds: (json['extra_ids'] as List<dynamic>?)
+              ?.map((e) => e as Map<String, dynamic>)
+              .toList() ??
+          const <Map<String, dynamic>>[],
     );
 
 Map<String, dynamic> _$$BusinessImplToJson(_$BusinessImpl instance) =>
@@ -106,4 +120,13 @@ Map<String, dynamic> _$$BusinessImplToJson(_$BusinessImpl instance) =>
       'eway_bill_threshold': instance.ewayBillThreshold,
       'upi_id': instance.upiId,
       'show_upi_qr': instance.showUpiQr,
+      'print_prefs': instance.printPrefs,
+      'fiscal_year_start_month': instance.fiscalYearStartMonth,
+      'numbering_reset': instance.numberingReset,
+      'round_off_step': instance.roundOffStep,
+      'bank_name': instance.bankName,
+      'bank_account_no': instance.bankAccountNo,
+      'bank_ifsc': instance.bankIfsc,
+      'bank_branch': instance.bankBranch,
+      'extra_ids': instance.extraIds,
     };

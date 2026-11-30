@@ -89,6 +89,23 @@ class Business with _$Business {
     int ewayBillThreshold,
     @JsonKey(name: 'upi_id') String? upiId,
     @JsonKey(name: 'show_upi_qr') @Default(true) bool showUpiQr,
+    @JsonKey(name: 'print_prefs')
+    @Default(<String, dynamic>{})
+    Map<String, dynamic> printPrefs,
+    @JsonKey(name: 'fiscal_year_start_month')
+    @Default(1)
+    int fiscalYearStartMonth,
+    @JsonKey(name: 'numbering_reset')
+    @Default('fiscal_year')
+    String numberingReset,
+    @JsonKey(name: 'round_off_step') @Default(0) int roundOffStep,
+    @JsonKey(name: 'bank_name') String? bankName,
+    @JsonKey(name: 'bank_account_no') String? bankAccountNo,
+    @JsonKey(name: 'bank_ifsc') String? bankIfsc,
+    @JsonKey(name: 'bank_branch') String? bankBranch,
+    @JsonKey(name: 'extra_ids')
+    @Default(<Map<String, dynamic>>[])
+    List<Map<String, dynamic>> extraIds,
   }) = _Business;
 
   factory Business.fromJson(Map<String, dynamic> json) =>
@@ -143,5 +160,14 @@ extension BusinessX on Business {
         'eway_bill_threshold': ewayBillThreshold,
         'upi_id': upiId,
         'show_upi_qr': showUpiQr,
+        'print_prefs': printPrefs,
+        'fiscal_year_start_month': fiscalYearStartMonth,
+        'numbering_reset': numberingReset,
+        'round_off_step': roundOffStep,
+        'bank_name': bankName,
+        'bank_account_no': bankAccountNo,
+        'bank_ifsc': bankIfsc,
+        'bank_branch': bankBranch,
+        'extra_ids': extraIds,
       };
 }

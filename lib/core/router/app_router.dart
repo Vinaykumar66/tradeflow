@@ -58,6 +58,7 @@ import '../../features/reports/presentation/gst_compliance_screen.dart';
 import '../../features/reports/presentation/gstr1_report_screen.dart';
 import '../../features/reports/presentation/hsn_summary_screen.dart';
 import '../../features/reports/presentation/gstr3b_summary_screen.dart';
+import '../../features/invoices/presentation/print_settings/print_settings_screen.dart';
 
 import 'router_notifier.dart';
 
@@ -104,11 +105,13 @@ abstract class AppRoutes {
   // static const String purchaseBillDetail = '/purchases/detail';
   static const String purchases = '/purchases';
   static const String createPurchaseBill = '/purchases/create';
+  static const String editPurchaseBill = '/purchases/edit';
   static const String vendorLedger = '/vendors/ledger';
   static const String paymentscreen = '/paymentscreen';
   static const String createCreditNote = '/invoices/credit-note';
   static const String termsAcceptance = '/terms-acceptance';
   static const String verifyEmail = '/verify-email';
+  static const String printSettings = '/settings/print';
 }
 
 // const _publicRoutes = [AppRoutes.login, AppRoutes.signup, AppRoutes.onboarding];
@@ -303,6 +306,10 @@ GoRouter appRouter(Ref ref) {
               path: AppRoutes.printerSettings,
               builder: (_, __) => const PrinterSettingsScreen()),
           GoRoute(
+              path: AppRoutes.printSettings,
+              builder: (_, __) => const PrintSettingsScreen()),
+
+          GoRoute(
               path: AppRoutes.thermalPairing,
               builder: (_, __) => const ThermalPrinterPairingScreen()),
           GoRoute(
@@ -340,10 +347,19 @@ GoRouter appRouter(Ref ref) {
                 GoRoute(
                     path: 'create',
                     builder: (_, __) => const CreatePurchaseBillScreen()),
+
                 GoRoute(
                     path: 'detail',
                     builder: (_, s) => PurchaseBillDetailScreen(
-                        bill: s.extra as PurchaseBill)),
+                        billId: (s.extra as PurchaseBill).id)),
+                GoRoute(
+                    path: 'edit',
+                    builder: (_, s) =>
+                        CreatePurchaseBillScreen(billId: s.extra as String)),
+                // GoRoute(
+                //     path: 'detail',
+                //     builder: (_, s) => PurchaseBillDetailScreen(
+                //         bill: s.extra as PurchaseBill)),
               ]),
           GoRoute(
             path: AppRoutes.vendorLedger,

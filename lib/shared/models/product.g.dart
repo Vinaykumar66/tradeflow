@@ -42,6 +42,13 @@ _$ProductImpl _$$ProductImplFromJson(Map<String, dynamic> json) =>
       createdBy: json['created_by'] as String?,
       hsnSacCode: json['hsn_sac_code'] as String?,
       commodityCode: json['commodity_code'] as String?,
+      batchNo: json['batch_no'] as String?,
+      mfr: json['mfr'] as String?,
+      drugSchedule: json['drug_schedule'] as String?,
+      roundOff: (json['round_off'] as num?)?.toInt() ?? 0,
+      extraFields: json['extra_fields'] as Map<String, dynamic>? ??
+          const <String, dynamic>{},
+      templateSnapshot: json['template_snapshot'] as Map<String, dynamic>?,
     );
 
 Map<String, dynamic> _$$ProductImplToJson(_$ProductImpl instance) =>
@@ -74,4 +81,10 @@ Map<String, dynamic> _$$ProductImplToJson(_$ProductImpl instance) =>
       'created_by': instance.createdBy,
       'hsn_sac_code': instance.hsnSacCode,
       'commodity_code': instance.commodityCode,
+      'batch_no': instance.batchNo,
+      'mfr': instance.mfr,
+      'drug_schedule': instance.drugSchedule,
+      'round_off': instance.roundOff,
+      'extra_fields': instance.extraFields,
+      'template_snapshot': instance.templateSnapshot,
     };

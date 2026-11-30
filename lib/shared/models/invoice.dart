@@ -60,7 +60,7 @@ abstract class Invoice with _$Invoice {
     @JsonKey(name: 'place_of_supply') String? placeOfSupply,
     @JsonKey(name: 'original_invoice_id') String? originalInvoiceId,
     @JsonKey(name: 'original_invoice_number') String? originalInvoiceNumber,
-    @JsonKey(name: 'original_invoice_date') String? originalInvoiceDate,
+    @JsonKey(name: 'original_invoice_date') DateTime? originalInvoiceDate,
     @JsonKey(name: 'credit_reason') String? creditReason,
     @JsonKey(name: 'restock_items') bool? restockItems,
     @JsonKey(name: 'einvoice_status')
@@ -70,6 +70,11 @@ abstract class Invoice with _$Invoice {
     @JsonKey(name: 'ack_number') String? ackNumber,
     @JsonKey(name: 'ack_date') DateTime? ackDate,
     @JsonKey(name: 'signed_qr_code') String? signedQrCode,
+    @JsonKey(name: 'round_off') @Default(0) int roundOff,
+    @JsonKey(name: 'extra_fields')
+    @Default(<String, dynamic>{})
+    Map<String, dynamic> extraFields,
+    @JsonKey(name: 'template_snapshot') Map<String, dynamic>? templateSnapshot,
     @Default([]) List<InvoiceItem> items,
   }) = _Invoice;
   factory Invoice.fromJson(Map<String, dynamic> json) =>
@@ -88,12 +93,22 @@ abstract class InvoiceItem with _$InvoiceItem {
     @Default(1.0) double quantity,
     @Default('pcs') String unit,
     @JsonKey(name: 'unit_price') @Default(0) int unitPrice,
+    @JsonKey(name: 'mrp') @Default(0) int mrp,
     @JsonKey(name: 'discount_pct') @Default(0.0) double discountPct,
     @JsonKey(name: 'tax_rate') @Default(0.0) double taxRate,
     @JsonKey(name: 'tax_inclusive') @Default(false) bool taxInclusive,
     @JsonKey(name: 'tax_amount') @Default(0) int taxAmount,
     @JsonKey(name: 'line_total') @Default(0) int lineTotal,
     @JsonKey(name: 'sort_order') @Default(0) int sortOrder,
+    @JsonKey(name: 'batch_no') String? batchNo,
+    @JsonKey(name: 'mfr') String? mfr,
+    @JsonKey(name: 'drug_schedule') String? drugSchedule,
+    @JsonKey(name: 'expiry_date') DateTime? expiryDate,
+    // @JsonKey(name: 'round_off') @Default(0) int roundOff,
+    // @JsonKey(name: 'extra_fields')
+    // @Default(<String, dynamic>{})
+    // Map<String, dynamic> extraFields,
+    // @JsonKey(name: 'template_snapshot') Map<String, dynamic>? templateSnapshot,
 //GST calc, tax amount
     @JsonKey(name: 'cgst_amount') @Default(0) int cgstAmount,
     @JsonKey(name: 'sgst_amount') @Default(0) int sgstAmount,
@@ -189,12 +204,17 @@ extension InvoiceItemX on InvoiceItem {
         'quantity': quantity,
         'unit': unit,
         'unit_price': unitPrice,
+        'mrp': mrp,
         'discount_pct': discountPct,
         'tax_rate': taxRate,
         'tax_inclusive': taxInclusive,
         'tax_amount': taxAmount,
         'line_total': lineTotal,
         'sort_order': sortOrder,
+        'batch_no': batchNo,
+        'mfr': mfr,
+        'drug_schedule': drugSchedule,
+        'expiry_date': expiryDate,
         'hsn_sac_code': hsnSacCode,
         'commodity_code': commodityCode,
         'cgst_amount': cgstAmount,
@@ -202,5 +222,8 @@ extension InvoiceItemX on InvoiceItem {
         'igst_amount': igstAmount,
         'ugst_amount': ugstAmount,
         'original_item_id': originalItemId,
+        // 'round_off': roundOff,
+        // 'extra_fields': extraFields,
+        // 'template_snapshot': templateSnapshot,
       };
 }

@@ -43,6 +43,14 @@ abstract class Product with _$Product {
     @JsonKey(name: 'created_by') String? createdBy,
     @JsonKey(name: 'hsn_sac_code') String? hsnSacCode,
     @JsonKey(name: 'commodity_code') String? commodityCode,
+    @JsonKey(name: 'batch_no') String? batchNo,
+    String? mfr,
+    @JsonKey(name: 'drug_schedule') String? drugSchedule,
+    @JsonKey(name: 'round_off') @Default(0) int roundOff,
+    @JsonKey(name: 'extra_fields')
+    @Default(<String, dynamic>{})
+    Map<String, dynamic> extraFields,
+    @JsonKey(name: 'template_snapshot') Map<String, dynamic>? templateSnapshot,
   }) = _Product;
 
   factory Product.fromJson(Map<String, dynamic> json) =>
@@ -87,6 +95,11 @@ extension ProductX on Product {
         'created_by': createdBy,
         'hsn_sac_code': hsnSacCode,
         'commodity_code': commodityCode,
+        'batch_no': batchNo,
+        'drug_schedule': drugSchedule,
+        'round_off': roundOff,
+        'extra_fields': extraFields,
+        'template_snapshot': templateSnapshot,
       };
 
   // ── Price formatters ────────────────────────────────────────────────────────

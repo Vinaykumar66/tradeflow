@@ -1,55 +1,181 @@
 import 'package:flutter/material.dart';
-import '../../../shared/models/purchase_bill.dart';
-import '../../../shared/utils/appbar_helper.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:tradeflow/core/constants/permission_keys.dart';
+import 'package:tradeflow/core/router/app_router.dart';
+import 'package:tradeflow/core/utils/currency_formatter.dart';
+import 'package:tradeflow/features/admin/application/permission_providers.dart';
+import 'package:tradeflow/features/business/application/business_providers.dart';
+import 'package:tradeflow/features/vendors/application/vendor_providers.dart';
+import 'package:tradeflow/shared/models/purchase_bill.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
+import '../data/purchase_bill_repository.dart';
+import 'purchase_bill_guards.dart';
 
-class PurchaseBillDetailScreen extends StatelessWidget {
-  final PurchaseBill bill;
-  const PurchaseBillDetailScreen({super.key, required this.bill});
+final purchaseBillProvider = FutureProvider.autoDispose
+    .family<PurchaseBill?, String>(
+        (ref, id) => PurchaseBillRepository().fetchWithItems(id));
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBar(title: 'Purchase Bill - ${bill.billNumber}'),
-      // AppBar(title: Text(bill.billNumber)),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(
-            'Bill Date: ${bill.billDate.day}/${bill.billDate.month}/${bill.billDate.year}'),
-        const Divider(height: 32),
-        Text('Items', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        ...bill.items.map((item) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
-              Expanded(flex: 3, child: Text(item.name)),
-              Expanded(
-                  flex: 1,
-                  child: Text(item.quantity.toStringAsFixed(0),
-                      textAlign: TextAlign.center)),
-              Expanded(
-                  flex: 2,
-                  child: Text('Rs.${(item.lineTotal / 100).toStringAsFixed(2)}',
-                      textAlign: TextAlign.right)),
-            ]))),
-        const Divider(height: 32),
-        if (bill.cgstTotal > 0) _row('CGST', bill.cgstTotal),
-        if (bill.cgstTotal > 0) _row('SGST', bill.sgstTotal),
-        if (bill.igstTotal > 0) _row('IGST', bill.igstTotal),
-        if (bill.ugstTotal > 0) _row('UGST', bill.ugstTotal),
-        const Divider(),
-        _row('Total', bill.total, bold: true),
-      ]),
-    );
+class PurchaseBillDetailScreen extends ConsumerWidget {
+  final String billId;
+  const PurchaseBillDetailScreen({super.key, required this.billId});
+
+  Future<void> _delete(BuildContext context, PurchaseBill bill) async {
+    final repo = PurchaseBillRepository();
+    try {
+      final negative =
+          await repo.productsGoingNegative(stockDelta(bill.items, const []));
+      if (!context.mounted) return;
+      if (!await confirmBillChange(context,
+          verb: 'delete', negative: negative, billDate: bill.billDate)) return;
+      await repo.delete(bill.id);
+      if (context.mounted) context.pop();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Could not delete: $e'),
+            backgroundColor: Colors.red));
+      }
+    }
   }
 
-  Widget _row(String label, int amountPaise, {bool bold = false}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(children: [
-        Text(label,
-            style: TextStyle(
-                fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
-        const Spacer(),
-        Text('₹. ${(amountPaise / 100).toStringAsFixed(2)}',
-            style: TextStyle(
-                fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
-      ]));
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final billAsync = ref.watch(purchaseBillProvider(billId));
+    final biz = ref.watch(activeBusinessProvider).asData?.value;
+    final vendors = ref.watch(vendorListProvider).asData?.value ?? const [];
+    final canEdit = ref.watch(hasScreenPermissionProvider(
+        AppScreenKeys.purchases, PermissionAction.edit));
+    final canDelete = ref.watch(hasScreenPermissionProvider(
+        AppScreenKeys.purchases, PermissionAction.delete));
+    String m(int p) => CurrencyFormatter.format(p,
+            sym: biz?.currencySymbol ?? '', lakh: biz?.useLakhFormat ?? true)
+        .trim();
+    Widget row(String l, int v, {bool bold = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          Text(l,
+              style: TextStyle(
+                  fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+          const Spacer(),
+          Text(m(v),
+              style: TextStyle(
+                  fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+        ]));
+
+    return billAsync.when(
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (e, _) => Scaffold(
+          appBar: CustomAppBar(title: 'Purchase Bill'),
+          body: Center(child: Text('Error: $e'))),
+      data: (bill) {
+        if (bill == null) {
+          return Scaffold(
+              appBar: CustomAppBar(title: 'Purchase Bill'),
+              body: const Center(child: Text('This bill no longer exists.')));
+        }
+        final vendorName =
+            vendors.where((v) => v.id == bill.vendorId).firstOrNull?.name;
+        return Scaffold(
+          appBar: CustomAppBar(title: bill.billNumber, actions: [
+            if (canEdit)
+              IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  tooltip: 'Edit',
+                  onPressed: () async {
+                    await context.push(AppRoutes.editPurchaseBill,
+                        extra: bill.id);
+                    ref.invalidate(purchaseBillProvider(billId));
+                  }),
+            if (canDelete)
+              IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: 'Delete',
+                  onPressed: () => _delete(context, bill)),
+          ]),
+          body: ListView(padding: const EdgeInsets.all(16), children: [
+            Text(
+                'Date: ${bill.billDate.day}/${bill.billDate.month}/${bill.billDate.year}'),
+            if (vendorName != null) Text('Vendor: $vendorName'),
+            const Divider(height: 32),
+            Text('Items', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            for (final i in bill.items)
+              ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(i.name),
+                  subtitle: Text(
+                      '${i.quantity == i.quantity.roundToDouble() ? i.quantity.toStringAsFixed(0) : i.quantity} x ${m(i.unitPrice)}   Tax ${i.taxRate}%'),
+                  trailing: Text(m(i.lineTotal),
+                      style: const TextStyle(fontWeight: FontWeight.w600))),
+            const Divider(height: 32),
+            row('Subtotal', bill.subtotal),
+            if (bill.cgstTotal > 0) row('CGST', bill.cgstTotal),
+            if (bill.sgstTotal > 0) row('SGST', bill.sgstTotal),
+            if (bill.igstTotal > 0) row('IGST', bill.igstTotal),
+            if (bill.ugstTotal > 0) row('UGST', bill.ugstTotal),
+            const Divider(),
+            row('Total', bill.total, bold: true),
+          ]),
+        );
+      },
+    );
+  }
 }
+
+// import 'package:flutter/material.dart';
+// import '../../../shared/models/purchase_bill.dart';
+// import '../../../shared/utils/appbar_helper.dart';
+
+// class PurchaseBillDetailScreen extends StatelessWidget {
+//   final PurchaseBill bill;
+//   const PurchaseBillDetailScreen({super.key, required this.bill});
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return Scaffold(
+//       appBar: CustomAppBar(title: 'Purchase Bill - ${bill.billNumber}'),
+//       // AppBar(title: Text(bill.billNumber)),
+//       body: ListView(padding: const EdgeInsets.all(16), children: [
+//         Text(
+//             'Bill Date: ${bill.billDate.day}/${bill.billDate.month}/${bill.billDate.year}'),
+//         const Divider(height: 32),
+//         Text('Items', style: Theme.of(context).textTheme.titleMedium),
+//         const SizedBox(height: 8),
+//         ...bill.items.map((item) => Padding(
+//             padding: const EdgeInsets.symmetric(vertical: 6),
+//             child: Row(children: [
+//               Expanded(flex: 3, child: Text(item.name)),
+//               Expanded(
+//                   flex: 1,
+//                   child: Text(item.quantity.toStringAsFixed(0),
+//                       textAlign: TextAlign.center)),
+//               Expanded(
+//                   flex: 2,
+//                   child: Text('Rs.${(item.lineTotal / 100).toStringAsFixed(2)}',
+//                       textAlign: TextAlign.right)),
+//             ]))),
+//         const Divider(height: 32),
+//         if (bill.cgstTotal > 0) _row('CGST', bill.cgstTotal),
+//         if (bill.cgstTotal > 0) _row('SGST', bill.sgstTotal),
+//         if (bill.igstTotal > 0) _row('IGST', bill.igstTotal),
+//         if (bill.ugstTotal > 0) _row('UGST', bill.ugstTotal),
+//         const Divider(),
+//         _row('Total', bill.total, bold: true),
+//       ]),
+//     );
+//   }
+
+//   Widget _row(String label, int amountPaise, {bool bold = false}) => Padding(
+//       padding: const EdgeInsets.symmetric(vertical: 4),
+//       child: Row(children: [
+//         Text(label,
+//             style: TextStyle(
+//                 fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+//         const Spacer(),
+//         Text('₹. ${(amountPaise / 100).toStringAsFixed(2)}',
+//             style: TextStyle(
+//                 fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+//       ]));
+// }

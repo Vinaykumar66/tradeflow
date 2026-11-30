@@ -36,7 +36,7 @@ class _PurchaseBillsScreenState extends ConsumerState<PurchaseBillsScreen> {
         showBackButton: false,
         actions: [
           IconButton(
-              icon: const Icon(Icons.local_shipping_outlined),
+              icon: const Icon(Icons.storefront_outlined),
               tooltip: 'Manage Vendors',
               onPressed: () => context.push(AppRoutes.vendors)),
         ],

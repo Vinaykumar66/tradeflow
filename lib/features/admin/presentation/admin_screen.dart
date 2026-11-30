@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tradeflow/core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
 import 'permission_config_screen.dart';
 
 class AdminScreen extends StatelessWidget {
@@ -31,7 +33,13 @@ class AdminScreen extends StatelessWidget {
             title: const Text('Permission Settings'),
             subtitle: const Text('Control what each role can access'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.permissionSettings),
+            onTap: () => !kIsWeb
+                ? ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text(
+                        'This feature is available only on web. Please use web app to access this feature.'),
+                    backgroundColor: AppColors.error,
+                    behavior: SnackBarBehavior.floating))
+                : context.push(AppRoutes.permissionSettings),
           ),
           const Divider(),
           ListTile(
@@ -65,6 +73,13 @@ class AdminScreen extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(AppRoutes.manageTeamMembers),
           ),
+          const Divider(),
+          ListTile(
+              leading: const Icon(Icons.print_outlined),
+              title: const Text('Printing & templates'),
+              subtitle: const Text('Printer, design, messages, bank details'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.printSettings)),
           const Divider(),
           // ListTile(
           //   leading: const Icon(Icons.add_business_outlined),

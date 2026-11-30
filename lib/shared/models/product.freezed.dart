@@ -70,6 +70,18 @@ mixin _$Product {
   String? get hsnSacCode => throw _privateConstructorUsedError;
   @JsonKey(name: 'commodity_code')
   String? get commodityCode => throw _privateConstructorUsedError;
+  @JsonKey(name: 'batch_no')
+  String? get batchNo => throw _privateConstructorUsedError;
+  String? get mfr => throw _privateConstructorUsedError;
+  @JsonKey(name: 'drug_schedule')
+  String? get drugSchedule => throw _privateConstructorUsedError;
+  @JsonKey(name: 'round_off')
+  int get roundOff => throw _privateConstructorUsedError;
+  @JsonKey(name: 'extra_fields')
+  Map<String, dynamic> get extraFields => throw _privateConstructorUsedError;
+  @JsonKey(name: 'template_snapshot')
+  Map<String, dynamic>? get templateSnapshot =>
+      throw _privateConstructorUsedError;
 
   /// Serializes this Product to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -113,7 +125,14 @@ abstract class $ProductCopyWith<$Res> {
       @JsonKey(name: 'updated_at') DateTime? updatedAt,
       @JsonKey(name: 'created_by') String? createdBy,
       @JsonKey(name: 'hsn_sac_code') String? hsnSacCode,
-      @JsonKey(name: 'commodity_code') String? commodityCode});
+      @JsonKey(name: 'commodity_code') String? commodityCode,
+      @JsonKey(name: 'batch_no') String? batchNo,
+      String? mfr,
+      @JsonKey(name: 'drug_schedule') String? drugSchedule,
+      @JsonKey(name: 'round_off') int roundOff,
+      @JsonKey(name: 'extra_fields') Map<String, dynamic> extraFields,
+      @JsonKey(name: 'template_snapshot')
+      Map<String, dynamic>? templateSnapshot});
 }
 
 /// @nodoc
@@ -159,6 +178,12 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
     Object? createdBy = freezed,
     Object? hsnSacCode = freezed,
     Object? commodityCode = freezed,
+    Object? batchNo = freezed,
+    Object? mfr = freezed,
+    Object? drugSchedule = freezed,
+    Object? roundOff = null,
+    Object? extraFields = null,
+    Object? templateSnapshot = freezed,
   }) {
     return _then(_value.copyWith(
       id: null == id
@@ -273,6 +298,30 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
           ? _value.commodityCode
           : commodityCode // ignore: cast_nullable_to_non_nullable
               as String?,
+      batchNo: freezed == batchNo
+          ? _value.batchNo
+          : batchNo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      mfr: freezed == mfr
+          ? _value.mfr
+          : mfr // ignore: cast_nullable_to_non_nullable
+              as String?,
+      drugSchedule: freezed == drugSchedule
+          ? _value.drugSchedule
+          : drugSchedule // ignore: cast_nullable_to_non_nullable
+              as String?,
+      roundOff: null == roundOff
+          ? _value.roundOff
+          : roundOff // ignore: cast_nullable_to_non_nullable
+              as int,
+      extraFields: null == extraFields
+          ? _value.extraFields
+          : extraFields // ignore: cast_nullable_to_non_nullable
+              as Map<String, dynamic>,
+      templateSnapshot: freezed == templateSnapshot
+          ? _value.templateSnapshot
+          : templateSnapshot // ignore: cast_nullable_to_non_nullable
+              as Map<String, dynamic>?,
     ) as $Val);
   }
 }
@@ -312,7 +361,14 @@ abstract class _$$ProductImplCopyWith<$Res> implements $ProductCopyWith<$Res> {
       @JsonKey(name: 'updated_at') DateTime? updatedAt,
       @JsonKey(name: 'created_by') String? createdBy,
       @JsonKey(name: 'hsn_sac_code') String? hsnSacCode,
-      @JsonKey(name: 'commodity_code') String? commodityCode});
+      @JsonKey(name: 'commodity_code') String? commodityCode,
+      @JsonKey(name: 'batch_no') String? batchNo,
+      String? mfr,
+      @JsonKey(name: 'drug_schedule') String? drugSchedule,
+      @JsonKey(name: 'round_off') int roundOff,
+      @JsonKey(name: 'extra_fields') Map<String, dynamic> extraFields,
+      @JsonKey(name: 'template_snapshot')
+      Map<String, dynamic>? templateSnapshot});
 }
 
 /// @nodoc
@@ -356,6 +412,12 @@ class __$$ProductImplCopyWithImpl<$Res>
     Object? createdBy = freezed,
     Object? hsnSacCode = freezed,
     Object? commodityCode = freezed,
+    Object? batchNo = freezed,
+    Object? mfr = freezed,
+    Object? drugSchedule = freezed,
+    Object? roundOff = null,
+    Object? extraFields = null,
+    Object? templateSnapshot = freezed,
   }) {
     return _then(_$ProductImpl(
       id: null == id
@@ -470,6 +532,30 @@ class __$$ProductImplCopyWithImpl<$Res>
           ? _value.commodityCode
           : commodityCode // ignore: cast_nullable_to_non_nullable
               as String?,
+      batchNo: freezed == batchNo
+          ? _value.batchNo
+          : batchNo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      mfr: freezed == mfr
+          ? _value.mfr
+          : mfr // ignore: cast_nullable_to_non_nullable
+              as String?,
+      drugSchedule: freezed == drugSchedule
+          ? _value.drugSchedule
+          : drugSchedule // ignore: cast_nullable_to_non_nullable
+              as String?,
+      roundOff: null == roundOff
+          ? _value.roundOff
+          : roundOff // ignore: cast_nullable_to_non_nullable
+              as int,
+      extraFields: null == extraFields
+          ? _value._extraFields
+          : extraFields // ignore: cast_nullable_to_non_nullable
+              as Map<String, dynamic>,
+      templateSnapshot: freezed == templateSnapshot
+          ? _value._templateSnapshot
+          : templateSnapshot // ignore: cast_nullable_to_non_nullable
+              as Map<String, dynamic>?,
     ));
   }
 }
@@ -505,7 +591,17 @@ class _$ProductImpl implements _Product {
       @JsonKey(name: 'updated_at') this.updatedAt,
       @JsonKey(name: 'created_by') this.createdBy,
       @JsonKey(name: 'hsn_sac_code') this.hsnSacCode,
-      @JsonKey(name: 'commodity_code') this.commodityCode});
+      @JsonKey(name: 'commodity_code') this.commodityCode,
+      @JsonKey(name: 'batch_no') this.batchNo,
+      this.mfr,
+      @JsonKey(name: 'drug_schedule') this.drugSchedule,
+      @JsonKey(name: 'round_off') this.roundOff = 0,
+      @JsonKey(name: 'extra_fields')
+      final Map<String, dynamic> extraFields = const <String, dynamic>{},
+      @JsonKey(name: 'template_snapshot')
+      final Map<String, dynamic>? templateSnapshot})
+      : _extraFields = extraFields,
+        _templateSnapshot = templateSnapshot;
 
   factory _$ProductImpl.fromJson(Map<String, dynamic> json) =>
       _$$ProductImplFromJson(json);
@@ -590,10 +686,40 @@ class _$ProductImpl implements _Product {
   @override
   @JsonKey(name: 'commodity_code')
   final String? commodityCode;
+  @override
+  @JsonKey(name: 'batch_no')
+  final String? batchNo;
+  @override
+  final String? mfr;
+  @override
+  @JsonKey(name: 'drug_schedule')
+  final String? drugSchedule;
+  @override
+  @JsonKey(name: 'round_off')
+  final int roundOff;
+  final Map<String, dynamic> _extraFields;
+  @override
+  @JsonKey(name: 'extra_fields')
+  Map<String, dynamic> get extraFields {
+    if (_extraFields is EqualUnmodifiableMapView) return _extraFields;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(_extraFields);
+  }
+
+  final Map<String, dynamic>? _templateSnapshot;
+  @override
+  @JsonKey(name: 'template_snapshot')
+  Map<String, dynamic>? get templateSnapshot {
+    final value = _templateSnapshot;
+    if (value == null) return null;
+    if (_templateSnapshot is EqualUnmodifiableMapView) return _templateSnapshot;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(value);
+  }
 
   @override
   String toString() {
-    return 'Product(id: $id, name: $name, businessId: $businessId, sku: $sku, category: $category, barcode: $barcode, brand: $brand, description: $description, imageUrl: $imageUrl, unit: $unit, costPrice: $costPrice, sellingPrice: $sellingPrice, mrp: $mrp, taxCodeId: $taxCodeId, taxRate: $taxRate, taxType: $taxType, taxInclusive: $taxInclusive, stockQty: $stockQty, reorderLevel: $reorderLevel, reorderQty: $reorderQty, expiryDate: $expiryDate, isActive: $isActive, trackInventory: $trackInventory, createdAt: $createdAt, updatedAt: $updatedAt, createdBy: $createdBy, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode)';
+    return 'Product(id: $id, name: $name, businessId: $businessId, sku: $sku, category: $category, barcode: $barcode, brand: $brand, description: $description, imageUrl: $imageUrl, unit: $unit, costPrice: $costPrice, sellingPrice: $sellingPrice, mrp: $mrp, taxCodeId: $taxCodeId, taxRate: $taxRate, taxType: $taxType, taxInclusive: $taxInclusive, stockQty: $stockQty, reorderLevel: $reorderLevel, reorderQty: $reorderQty, expiryDate: $expiryDate, isActive: $isActive, trackInventory: $trackInventory, createdAt: $createdAt, updatedAt: $updatedAt, createdBy: $createdBy, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode, batchNo: $batchNo, mfr: $mfr, drugSchedule: $drugSchedule, roundOff: $roundOff, extraFields: $extraFields, templateSnapshot: $templateSnapshot)';
   }
 
   @override
@@ -647,7 +773,17 @@ class _$ProductImpl implements _Product {
             (identical(other.hsnSacCode, hsnSacCode) ||
                 other.hsnSacCode == hsnSacCode) &&
             (identical(other.commodityCode, commodityCode) ||
-                other.commodityCode == commodityCode));
+                other.commodityCode == commodityCode) &&
+            (identical(other.batchNo, batchNo) || other.batchNo == batchNo) &&
+            (identical(other.mfr, mfr) || other.mfr == mfr) &&
+            (identical(other.drugSchedule, drugSchedule) ||
+                other.drugSchedule == drugSchedule) &&
+            (identical(other.roundOff, roundOff) ||
+                other.roundOff == roundOff) &&
+            const DeepCollectionEquality()
+                .equals(other._extraFields, _extraFields) &&
+            const DeepCollectionEquality()
+                .equals(other._templateSnapshot, _templateSnapshot));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -681,7 +817,13 @@ class _$ProductImpl implements _Product {
         updatedAt,
         createdBy,
         hsnSacCode,
-        commodityCode
+        commodityCode,
+        batchNo,
+        mfr,
+        drugSchedule,
+        roundOff,
+        const DeepCollectionEquality().hash(_extraFields),
+        const DeepCollectionEquality().hash(_templateSnapshot)
       ]);
 
   /// Create a copy of Product
@@ -702,35 +844,41 @@ class _$ProductImpl implements _Product {
 
 abstract class _Product implements Product {
   const factory _Product(
-          {required final String id,
-          required final String name,
-          @JsonKey(name: 'business_id') required final String businessId,
-          required final String sku,
-          final String? category,
-          final String? barcode,
-          final String? brand,
-          required final String description,
-          @JsonKey(name: 'image_url') final String? imageUrl,
-          final String? unit,
-          @JsonKey(name: 'cost_price') final int costPrice,
-          @JsonKey(name: 'selling_price') final int sellingPrice,
-          @JsonKey(name: 'mrp') final int mrp,
-          @JsonKey(name: 'tax_Id') final String taxCodeId,
-          @JsonKey(name: 'tax_rate') final double taxRate,
-          @JsonKey(name: 'tax_type') final String taxType,
-          @JsonKey(name: 'tax_inclusive') final bool taxInclusive,
-          @JsonKey(name: 'stock_qty') final int stockQty,
-          @JsonKey(name: 'reorder_level') final int reorderLevel,
-          @JsonKey(name: 'reorder_qty') final int reorderQty,
-          @JsonKey(name: 'expiry_date') final DateTime? expiryDate,
-          @JsonKey(name: 'is_active') final bool isActive,
-          @JsonKey(name: 'track_inventory') final bool trackInventory,
-          @JsonKey(name: 'created_at') required final DateTime? createdAt,
-          @JsonKey(name: 'updated_at') final DateTime? updatedAt,
-          @JsonKey(name: 'created_by') final String? createdBy,
-          @JsonKey(name: 'hsn_sac_code') final String? hsnSacCode,
-          @JsonKey(name: 'commodity_code') final String? commodityCode}) =
-      _$ProductImpl;
+      {required final String id,
+      required final String name,
+      @JsonKey(name: 'business_id') required final String businessId,
+      required final String sku,
+      final String? category,
+      final String? barcode,
+      final String? brand,
+      required final String description,
+      @JsonKey(name: 'image_url') final String? imageUrl,
+      final String? unit,
+      @JsonKey(name: 'cost_price') final int costPrice,
+      @JsonKey(name: 'selling_price') final int sellingPrice,
+      @JsonKey(name: 'mrp') final int mrp,
+      @JsonKey(name: 'tax_Id') final String taxCodeId,
+      @JsonKey(name: 'tax_rate') final double taxRate,
+      @JsonKey(name: 'tax_type') final String taxType,
+      @JsonKey(name: 'tax_inclusive') final bool taxInclusive,
+      @JsonKey(name: 'stock_qty') final int stockQty,
+      @JsonKey(name: 'reorder_level') final int reorderLevel,
+      @JsonKey(name: 'reorder_qty') final int reorderQty,
+      @JsonKey(name: 'expiry_date') final DateTime? expiryDate,
+      @JsonKey(name: 'is_active') final bool isActive,
+      @JsonKey(name: 'track_inventory') final bool trackInventory,
+      @JsonKey(name: 'created_at') required final DateTime? createdAt,
+      @JsonKey(name: 'updated_at') final DateTime? updatedAt,
+      @JsonKey(name: 'created_by') final String? createdBy,
+      @JsonKey(name: 'hsn_sac_code') final String? hsnSacCode,
+      @JsonKey(name: 'commodity_code') final String? commodityCode,
+      @JsonKey(name: 'batch_no') final String? batchNo,
+      final String? mfr,
+      @JsonKey(name: 'drug_schedule') final String? drugSchedule,
+      @JsonKey(name: 'round_off') final int roundOff,
+      @JsonKey(name: 'extra_fields') final Map<String, dynamic> extraFields,
+      @JsonKey(name: 'template_snapshot')
+      final Map<String, dynamic>? templateSnapshot}) = _$ProductImpl;
 
   factory _Product.fromJson(Map<String, dynamic> json) = _$ProductImpl.fromJson;
 
@@ -811,6 +959,23 @@ abstract class _Product implements Product {
   @override
   @JsonKey(name: 'commodity_code')
   String? get commodityCode;
+  @override
+  @JsonKey(name: 'batch_no')
+  String? get batchNo;
+  @override
+  String? get mfr;
+  @override
+  @JsonKey(name: 'drug_schedule')
+  String? get drugSchedule;
+  @override
+  @JsonKey(name: 'round_off')
+  int get roundOff;
+  @override
+  @JsonKey(name: 'extra_fields')
+  Map<String, dynamic> get extraFields;
+  @override
+  @JsonKey(name: 'template_snapshot')
+  Map<String, dynamic>? get templateSnapshot;
 
   /// Create a copy of Product
   /// with the given fields replaced by the non-null parameter values.

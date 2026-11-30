@@ -4,12 +4,14 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final List<Widget>? actions;
   final bool showBackButton;
+  final PreferredSizeWidget? bottom;
 
   const CustomAppBar({
     super.key,
     required this.title,
     this.actions,
     this.showBackButton = true,
+    this.bottom,
   });
 
   @override
@@ -28,6 +30,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
           : null,
       automaticallyImplyLeading:
           showBackButton, // Hides/shows back arrow automatically
+      bottom: bottom,
       elevation: 0,
       // centerTitle: true,
     );
@@ -35,5 +38,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   // This getter satisfies the PreferredSizeWidget requirement
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => Size.fromHeight(
+        kToolbarHeight + (bottom?.preferredSize.height ?? 0.0),
+      );
 }

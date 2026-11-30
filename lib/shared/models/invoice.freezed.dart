@@ -83,7 +83,7 @@ mixin _$Invoice {
   @JsonKey(name: 'original_invoice_number')
   String? get originalInvoiceNumber => throw _privateConstructorUsedError;
   @JsonKey(name: 'original_invoice_date')
-  String? get originalInvoiceDate => throw _privateConstructorUsedError;
+  DateTime? get originalInvoiceDate => throw _privateConstructorUsedError;
   @JsonKey(name: 'credit_reason')
   String? get creditReason => throw _privateConstructorUsedError;
   @JsonKey(name: 'restock_items')
@@ -98,6 +98,13 @@ mixin _$Invoice {
   DateTime? get ackDate => throw _privateConstructorUsedError;
   @JsonKey(name: 'signed_qr_code')
   String? get signedQrCode => throw _privateConstructorUsedError;
+  @JsonKey(name: 'round_off')
+  int get roundOff => throw _privateConstructorUsedError;
+  @JsonKey(name: 'extra_fields')
+  Map<String, dynamic> get extraFields => throw _privateConstructorUsedError;
+  @JsonKey(name: 'template_snapshot')
+  Map<String, dynamic>? get templateSnapshot =>
+      throw _privateConstructorUsedError;
   List<InvoiceItem> get items => throw _privateConstructorUsedError;
 
   /// Serializes this Invoice to a JSON map.
@@ -148,7 +155,7 @@ abstract class $InvoiceCopyWith<$Res> {
       @JsonKey(name: 'place_of_supply') String? placeOfSupply,
       @JsonKey(name: 'original_invoice_id') String? originalInvoiceId,
       @JsonKey(name: 'original_invoice_number') String? originalInvoiceNumber,
-      @JsonKey(name: 'original_invoice_date') String? originalInvoiceDate,
+      @JsonKey(name: 'original_invoice_date') DateTime? originalInvoiceDate,
       @JsonKey(name: 'credit_reason') String? creditReason,
       @JsonKey(name: 'restock_items') bool? restockItems,
       @JsonKey(name: 'einvoice_status') String einvoiceStatus,
@@ -156,6 +163,10 @@ abstract class $InvoiceCopyWith<$Res> {
       @JsonKey(name: 'ack_number') String? ackNumber,
       @JsonKey(name: 'ack_date') DateTime? ackDate,
       @JsonKey(name: 'signed_qr_code') String? signedQrCode,
+      @JsonKey(name: 'round_off') int roundOff,
+      @JsonKey(name: 'extra_fields') Map<String, dynamic> extraFields,
+      @JsonKey(name: 'template_snapshot')
+      Map<String, dynamic>? templateSnapshot,
       List<InvoiceItem> items});
 }
 
@@ -213,6 +224,9 @@ class _$InvoiceCopyWithImpl<$Res, $Val extends Invoice>
     Object? ackNumber = freezed,
     Object? ackDate = freezed,
     Object? signedQrCode = freezed,
+    Object? roundOff = null,
+    Object? extraFields = null,
+    Object? templateSnapshot = freezed,
     Object? items = null,
   }) {
     return _then(_value.copyWith(
@@ -343,7 +357,7 @@ class _$InvoiceCopyWithImpl<$Res, $Val extends Invoice>
       originalInvoiceDate: freezed == originalInvoiceDate
           ? _value.originalInvoiceDate
           : originalInvoiceDate // ignore: cast_nullable_to_non_nullable
-              as String?,
+              as DateTime?,
       creditReason: freezed == creditReason
           ? _value.creditReason
           : creditReason // ignore: cast_nullable_to_non_nullable
@@ -372,6 +386,18 @@ class _$InvoiceCopyWithImpl<$Res, $Val extends Invoice>
           ? _value.signedQrCode
           : signedQrCode // ignore: cast_nullable_to_non_nullable
               as String?,
+      roundOff: null == roundOff
+          ? _value.roundOff
+          : roundOff // ignore: cast_nullable_to_non_nullable
+              as int,
+      extraFields: null == extraFields
+          ? _value.extraFields
+          : extraFields // ignore: cast_nullable_to_non_nullable
+              as Map<String, dynamic>,
+      templateSnapshot: freezed == templateSnapshot
+          ? _value.templateSnapshot
+          : templateSnapshot // ignore: cast_nullable_to_non_nullable
+              as Map<String, dynamic>?,
       items: null == items
           ? _value.items
           : items // ignore: cast_nullable_to_non_nullable
@@ -421,7 +447,7 @@ abstract class _$$InvoiceImplCopyWith<$Res> implements $InvoiceCopyWith<$Res> {
       @JsonKey(name: 'place_of_supply') String? placeOfSupply,
       @JsonKey(name: 'original_invoice_id') String? originalInvoiceId,
       @JsonKey(name: 'original_invoice_number') String? originalInvoiceNumber,
-      @JsonKey(name: 'original_invoice_date') String? originalInvoiceDate,
+      @JsonKey(name: 'original_invoice_date') DateTime? originalInvoiceDate,
       @JsonKey(name: 'credit_reason') String? creditReason,
       @JsonKey(name: 'restock_items') bool? restockItems,
       @JsonKey(name: 'einvoice_status') String einvoiceStatus,
@@ -429,6 +455,10 @@ abstract class _$$InvoiceImplCopyWith<$Res> implements $InvoiceCopyWith<$Res> {
       @JsonKey(name: 'ack_number') String? ackNumber,
       @JsonKey(name: 'ack_date') DateTime? ackDate,
       @JsonKey(name: 'signed_qr_code') String? signedQrCode,
+      @JsonKey(name: 'round_off') int roundOff,
+      @JsonKey(name: 'extra_fields') Map<String, dynamic> extraFields,
+      @JsonKey(name: 'template_snapshot')
+      Map<String, dynamic>? templateSnapshot,
       List<InvoiceItem> items});
 }
 
@@ -484,6 +514,9 @@ class __$$InvoiceImplCopyWithImpl<$Res>
     Object? ackNumber = freezed,
     Object? ackDate = freezed,
     Object? signedQrCode = freezed,
+    Object? roundOff = null,
+    Object? extraFields = null,
+    Object? templateSnapshot = freezed,
     Object? items = null,
   }) {
     return _then(_$InvoiceImpl(
@@ -614,7 +647,7 @@ class __$$InvoiceImplCopyWithImpl<$Res>
       originalInvoiceDate: freezed == originalInvoiceDate
           ? _value.originalInvoiceDate
           : originalInvoiceDate // ignore: cast_nullable_to_non_nullable
-              as String?,
+              as DateTime?,
       creditReason: freezed == creditReason
           ? _value.creditReason
           : creditReason // ignore: cast_nullable_to_non_nullable
@@ -643,6 +676,18 @@ class __$$InvoiceImplCopyWithImpl<$Res>
           ? _value.signedQrCode
           : signedQrCode // ignore: cast_nullable_to_non_nullable
               as String?,
+      roundOff: null == roundOff
+          ? _value.roundOff
+          : roundOff // ignore: cast_nullable_to_non_nullable
+              as int,
+      extraFields: null == extraFields
+          ? _value._extraFields
+          : extraFields // ignore: cast_nullable_to_non_nullable
+              as Map<String, dynamic>,
+      templateSnapshot: freezed == templateSnapshot
+          ? _value._templateSnapshot
+          : templateSnapshot // ignore: cast_nullable_to_non_nullable
+              as Map<String, dynamic>?,
       items: null == items
           ? _value._items
           : items // ignore: cast_nullable_to_non_nullable
@@ -696,8 +741,15 @@ class _$InvoiceImpl implements _Invoice {
       @JsonKey(name: 'ack_number') this.ackNumber,
       @JsonKey(name: 'ack_date') this.ackDate,
       @JsonKey(name: 'signed_qr_code') this.signedQrCode,
+      @JsonKey(name: 'round_off') this.roundOff = 0,
+      @JsonKey(name: 'extra_fields')
+      final Map<String, dynamic> extraFields = const <String, dynamic>{},
+      @JsonKey(name: 'template_snapshot')
+      final Map<String, dynamic>? templateSnapshot,
       final List<InvoiceItem> items = const []})
-      : _items = items;
+      : _extraFields = extraFields,
+        _templateSnapshot = templateSnapshot,
+        _items = items;
 
   factory _$InvoiceImpl.fromJson(Map<String, dynamic> json) =>
       _$$InvoiceImplFromJson(json);
@@ -798,7 +850,7 @@ class _$InvoiceImpl implements _Invoice {
   final String? originalInvoiceNumber;
   @override
   @JsonKey(name: 'original_invoice_date')
-  final String? originalInvoiceDate;
+  final DateTime? originalInvoiceDate;
   @override
   @JsonKey(name: 'credit_reason')
   final String? creditReason;
@@ -820,6 +872,29 @@ class _$InvoiceImpl implements _Invoice {
   @override
   @JsonKey(name: 'signed_qr_code')
   final String? signedQrCode;
+  @override
+  @JsonKey(name: 'round_off')
+  final int roundOff;
+  final Map<String, dynamic> _extraFields;
+  @override
+  @JsonKey(name: 'extra_fields')
+  Map<String, dynamic> get extraFields {
+    if (_extraFields is EqualUnmodifiableMapView) return _extraFields;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(_extraFields);
+  }
+
+  final Map<String, dynamic>? _templateSnapshot;
+  @override
+  @JsonKey(name: 'template_snapshot')
+  Map<String, dynamic>? get templateSnapshot {
+    final value = _templateSnapshot;
+    if (value == null) return null;
+    if (_templateSnapshot is EqualUnmodifiableMapView) return _templateSnapshot;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(value);
+  }
+
   final List<InvoiceItem> _items;
   @override
   @JsonKey()
@@ -831,7 +906,7 @@ class _$InvoiceImpl implements _Invoice {
 
   @override
   String toString() {
-    return 'Invoice(id: $id, businessId: $businessId, customerId: $customerId, invoiceNumber: $invoiceNumber, documentType: $documentType, status: $status, issueDate: $issueDate, dueDate: $dueDate, subtotal: $subtotal, discountAmount: $discountAmount, taxAmount: $taxAmount, cgstTotal: $cgstTotal, sgstTotal: $sgstTotal, igstTotal: $igstTotal, ugstTotal: $ugstTotal, total: $total, amountPaid: $amountPaid, currencyCode: $currencyCode, currencySymbol: $currencySymbol, useLakhFormat: $useLakhFormat, notes: $notes, terms: $terms, createdBy: $createdBy, createdAt: $createdAt, updatedAt: $updatedAt, convertedToInvoiceId: $convertedToInvoiceId, customerGstin: $customerGstin, customerName: $customerName, placeOfSupply: $placeOfSupply, originalInvoiceId: $originalInvoiceId, originalInvoiceNumber: $originalInvoiceNumber, originalInvoiceDate: $originalInvoiceDate, creditReason: $creditReason, restockItems: $restockItems, einvoiceStatus: $einvoiceStatus, irn: $irn, ackNumber: $ackNumber, ackDate: $ackDate, signedQrCode: $signedQrCode, items: $items)';
+    return 'Invoice(id: $id, businessId: $businessId, customerId: $customerId, invoiceNumber: $invoiceNumber, documentType: $documentType, status: $status, issueDate: $issueDate, dueDate: $dueDate, subtotal: $subtotal, discountAmount: $discountAmount, taxAmount: $taxAmount, cgstTotal: $cgstTotal, sgstTotal: $sgstTotal, igstTotal: $igstTotal, ugstTotal: $ugstTotal, total: $total, amountPaid: $amountPaid, currencyCode: $currencyCode, currencySymbol: $currencySymbol, useLakhFormat: $useLakhFormat, notes: $notes, terms: $terms, createdBy: $createdBy, createdAt: $createdAt, updatedAt: $updatedAt, convertedToInvoiceId: $convertedToInvoiceId, customerGstin: $customerGstin, customerName: $customerName, placeOfSupply: $placeOfSupply, originalInvoiceId: $originalInvoiceId, originalInvoiceNumber: $originalInvoiceNumber, originalInvoiceDate: $originalInvoiceDate, creditReason: $creditReason, restockItems: $restockItems, einvoiceStatus: $einvoiceStatus, irn: $irn, ackNumber: $ackNumber, ackDate: $ackDate, signedQrCode: $signedQrCode, roundOff: $roundOff, extraFields: $extraFields, templateSnapshot: $templateSnapshot, items: $items)';
   }
 
   @override
@@ -909,6 +984,12 @@ class _$InvoiceImpl implements _Invoice {
             (identical(other.ackDate, ackDate) || other.ackDate == ackDate) &&
             (identical(other.signedQrCode, signedQrCode) ||
                 other.signedQrCode == signedQrCode) &&
+            (identical(other.roundOff, roundOff) ||
+                other.roundOff == roundOff) &&
+            const DeepCollectionEquality()
+                .equals(other._extraFields, _extraFields) &&
+            const DeepCollectionEquality()
+                .equals(other._templateSnapshot, _templateSnapshot) &&
             const DeepCollectionEquality().equals(other._items, _items));
   }
 
@@ -955,6 +1036,9 @@ class _$InvoiceImpl implements _Invoice {
         ackNumber,
         ackDate,
         signedQrCode,
+        roundOff,
+        const DeepCollectionEquality().hash(_extraFields),
+        const DeepCollectionEquality().hash(_templateSnapshot),
         const DeepCollectionEquality().hash(_items)
       ]);
 
@@ -1011,7 +1095,8 @@ abstract class _Invoice implements Invoice {
       @JsonKey(name: 'original_invoice_id') final String? originalInvoiceId,
       @JsonKey(name: 'original_invoice_number')
       final String? originalInvoiceNumber,
-      @JsonKey(name: 'original_invoice_date') final String? originalInvoiceDate,
+      @JsonKey(name: 'original_invoice_date')
+      final DateTime? originalInvoiceDate,
       @JsonKey(name: 'credit_reason') final String? creditReason,
       @JsonKey(name: 'restock_items') final bool? restockItems,
       @JsonKey(name: 'einvoice_status') final String einvoiceStatus,
@@ -1019,6 +1104,10 @@ abstract class _Invoice implements Invoice {
       @JsonKey(name: 'ack_number') final String? ackNumber,
       @JsonKey(name: 'ack_date') final DateTime? ackDate,
       @JsonKey(name: 'signed_qr_code') final String? signedQrCode,
+      @JsonKey(name: 'round_off') final int roundOff,
+      @JsonKey(name: 'extra_fields') final Map<String, dynamic> extraFields,
+      @JsonKey(name: 'template_snapshot')
+      final Map<String, dynamic>? templateSnapshot,
       final List<InvoiceItem> items}) = _$InvoiceImpl;
 
   factory _Invoice.fromJson(Map<String, dynamic> json) = _$InvoiceImpl.fromJson;
@@ -1116,7 +1205,7 @@ abstract class _Invoice implements Invoice {
   String? get originalInvoiceNumber;
   @override
   @JsonKey(name: 'original_invoice_date')
-  String? get originalInvoiceDate;
+  DateTime? get originalInvoiceDate;
   @override
   @JsonKey(name: 'credit_reason')
   String? get creditReason;
@@ -1138,6 +1227,15 @@ abstract class _Invoice implements Invoice {
   @override
   @JsonKey(name: 'signed_qr_code')
   String? get signedQrCode;
+  @override
+  @JsonKey(name: 'round_off')
+  int get roundOff;
+  @override
+  @JsonKey(name: 'extra_fields')
+  Map<String, dynamic> get extraFields;
+  @override
+  @JsonKey(name: 'template_snapshot')
+  Map<String, dynamic>? get templateSnapshot;
   @override
   List<InvoiceItem> get items;
 
@@ -1168,6 +1266,8 @@ mixin _$InvoiceItem {
   String get unit => throw _privateConstructorUsedError;
   @JsonKey(name: 'unit_price')
   int get unitPrice => throw _privateConstructorUsedError;
+  @JsonKey(name: 'mrp')
+  int get mrp => throw _privateConstructorUsedError;
   @JsonKey(name: 'discount_pct')
   double get discountPct => throw _privateConstructorUsedError;
   @JsonKey(name: 'tax_rate')
@@ -1179,8 +1279,21 @@ mixin _$InvoiceItem {
   @JsonKey(name: 'line_total')
   int get lineTotal => throw _privateConstructorUsedError;
   @JsonKey(name: 'sort_order')
-  int get sortOrder =>
-      throw _privateConstructorUsedError; //GST calc, tax amount
+  int get sortOrder => throw _privateConstructorUsedError;
+  @JsonKey(name: 'batch_no')
+  String? get batchNo => throw _privateConstructorUsedError;
+  @JsonKey(name: 'mfr')
+  String? get mfr => throw _privateConstructorUsedError;
+  @JsonKey(name: 'drug_schedule')
+  String? get drugSchedule => throw _privateConstructorUsedError;
+  @JsonKey(name: 'expiry_date')
+  DateTime? get expiryDate =>
+      throw _privateConstructorUsedError; // @JsonKey(name: 'round_off') @Default(0) int roundOff,
+// @JsonKey(name: 'extra_fields')
+// @Default(<String, dynamic>{})
+// Map<String, dynamic> extraFields,
+// @JsonKey(name: 'template_snapshot') Map<String, dynamic>? templateSnapshot,
+//GST calc, tax amount
   @JsonKey(name: 'cgst_amount')
   int get cgstAmount => throw _privateConstructorUsedError;
   @JsonKey(name: 'sgst_amount')
@@ -1230,12 +1343,17 @@ abstract class $InvoiceItemCopyWith<$Res> {
       double quantity,
       String unit,
       @JsonKey(name: 'unit_price') int unitPrice,
+      @JsonKey(name: 'mrp') int mrp,
       @JsonKey(name: 'discount_pct') double discountPct,
       @JsonKey(name: 'tax_rate') double taxRate,
       @JsonKey(name: 'tax_inclusive') bool taxInclusive,
       @JsonKey(name: 'tax_amount') int taxAmount,
       @JsonKey(name: 'line_total') int lineTotal,
       @JsonKey(name: 'sort_order') int sortOrder,
+      @JsonKey(name: 'batch_no') String? batchNo,
+      @JsonKey(name: 'mfr') String? mfr,
+      @JsonKey(name: 'drug_schedule') String? drugSchedule,
+      @JsonKey(name: 'expiry_date') DateTime? expiryDate,
       @JsonKey(name: 'cgst_amount') int cgstAmount,
       @JsonKey(name: 'sgst_amount') int sgstAmount,
       @JsonKey(name: 'igst_amount') int igstAmount,
@@ -1273,12 +1391,17 @@ class _$InvoiceItemCopyWithImpl<$Res, $Val extends InvoiceItem>
     Object? quantity = null,
     Object? unit = null,
     Object? unitPrice = null,
+    Object? mrp = null,
     Object? discountPct = null,
     Object? taxRate = null,
     Object? taxInclusive = null,
     Object? taxAmount = null,
     Object? lineTotal = null,
     Object? sortOrder = null,
+    Object? batchNo = freezed,
+    Object? mfr = freezed,
+    Object? drugSchedule = freezed,
+    Object? expiryDate = freezed,
     Object? cgstAmount = null,
     Object? sgstAmount = null,
     Object? igstAmount = null,
@@ -1328,6 +1451,10 @@ class _$InvoiceItemCopyWithImpl<$Res, $Val extends InvoiceItem>
           ? _value.unitPrice
           : unitPrice // ignore: cast_nullable_to_non_nullable
               as int,
+      mrp: null == mrp
+          ? _value.mrp
+          : mrp // ignore: cast_nullable_to_non_nullable
+              as int,
       discountPct: null == discountPct
           ? _value.discountPct
           : discountPct // ignore: cast_nullable_to_non_nullable
@@ -1352,6 +1479,22 @@ class _$InvoiceItemCopyWithImpl<$Res, $Val extends InvoiceItem>
           ? _value.sortOrder
           : sortOrder // ignore: cast_nullable_to_non_nullable
               as int,
+      batchNo: freezed == batchNo
+          ? _value.batchNo
+          : batchNo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      mfr: freezed == mfr
+          ? _value.mfr
+          : mfr // ignore: cast_nullable_to_non_nullable
+              as String?,
+      drugSchedule: freezed == drugSchedule
+          ? _value.drugSchedule
+          : drugSchedule // ignore: cast_nullable_to_non_nullable
+              as String?,
+      expiryDate: freezed == expiryDate
+          ? _value.expiryDate
+          : expiryDate // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
       cgstAmount: null == cgstAmount
           ? _value.cgstAmount
           : cgstAmount // ignore: cast_nullable_to_non_nullable
@@ -1418,12 +1561,17 @@ abstract class _$$InvoiceItemImplCopyWith<$Res>
       double quantity,
       String unit,
       @JsonKey(name: 'unit_price') int unitPrice,
+      @JsonKey(name: 'mrp') int mrp,
       @JsonKey(name: 'discount_pct') double discountPct,
       @JsonKey(name: 'tax_rate') double taxRate,
       @JsonKey(name: 'tax_inclusive') bool taxInclusive,
       @JsonKey(name: 'tax_amount') int taxAmount,
       @JsonKey(name: 'line_total') int lineTotal,
       @JsonKey(name: 'sort_order') int sortOrder,
+      @JsonKey(name: 'batch_no') String? batchNo,
+      @JsonKey(name: 'mfr') String? mfr,
+      @JsonKey(name: 'drug_schedule') String? drugSchedule,
+      @JsonKey(name: 'expiry_date') DateTime? expiryDate,
       @JsonKey(name: 'cgst_amount') int cgstAmount,
       @JsonKey(name: 'sgst_amount') int sgstAmount,
       @JsonKey(name: 'igst_amount') int igstAmount,
@@ -1459,12 +1607,17 @@ class __$$InvoiceItemImplCopyWithImpl<$Res>
     Object? quantity = null,
     Object? unit = null,
     Object? unitPrice = null,
+    Object? mrp = null,
     Object? discountPct = null,
     Object? taxRate = null,
     Object? taxInclusive = null,
     Object? taxAmount = null,
     Object? lineTotal = null,
     Object? sortOrder = null,
+    Object? batchNo = freezed,
+    Object? mfr = freezed,
+    Object? drugSchedule = freezed,
+    Object? expiryDate = freezed,
     Object? cgstAmount = null,
     Object? sgstAmount = null,
     Object? igstAmount = null,
@@ -1514,6 +1667,10 @@ class __$$InvoiceItemImplCopyWithImpl<$Res>
           ? _value.unitPrice
           : unitPrice // ignore: cast_nullable_to_non_nullable
               as int,
+      mrp: null == mrp
+          ? _value.mrp
+          : mrp // ignore: cast_nullable_to_non_nullable
+              as int,
       discountPct: null == discountPct
           ? _value.discountPct
           : discountPct // ignore: cast_nullable_to_non_nullable
@@ -1538,6 +1695,22 @@ class __$$InvoiceItemImplCopyWithImpl<$Res>
           ? _value.sortOrder
           : sortOrder // ignore: cast_nullable_to_non_nullable
               as int,
+      batchNo: freezed == batchNo
+          ? _value.batchNo
+          : batchNo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      mfr: freezed == mfr
+          ? _value.mfr
+          : mfr // ignore: cast_nullable_to_non_nullable
+              as String?,
+      drugSchedule: freezed == drugSchedule
+          ? _value.drugSchedule
+          : drugSchedule // ignore: cast_nullable_to_non_nullable
+              as String?,
+      expiryDate: freezed == expiryDate
+          ? _value.expiryDate
+          : expiryDate // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
       cgstAmount: null == cgstAmount
           ? _value.cgstAmount
           : cgstAmount // ignore: cast_nullable_to_non_nullable
@@ -1599,12 +1772,17 @@ class _$InvoiceItemImpl implements _InvoiceItem {
       this.quantity = 1.0,
       this.unit = 'pcs',
       @JsonKey(name: 'unit_price') this.unitPrice = 0,
+      @JsonKey(name: 'mrp') this.mrp = 0,
       @JsonKey(name: 'discount_pct') this.discountPct = 0.0,
       @JsonKey(name: 'tax_rate') this.taxRate = 0.0,
       @JsonKey(name: 'tax_inclusive') this.taxInclusive = false,
       @JsonKey(name: 'tax_amount') this.taxAmount = 0,
       @JsonKey(name: 'line_total') this.lineTotal = 0,
       @JsonKey(name: 'sort_order') this.sortOrder = 0,
+      @JsonKey(name: 'batch_no') this.batchNo,
+      @JsonKey(name: 'mfr') this.mfr,
+      @JsonKey(name: 'drug_schedule') this.drugSchedule,
+      @JsonKey(name: 'expiry_date') this.expiryDate,
       @JsonKey(name: 'cgst_amount') this.cgstAmount = 0,
       @JsonKey(name: 'sgst_amount') this.sgstAmount = 0,
       @JsonKey(name: 'igst_amount') this.igstAmount = 0,
@@ -1645,6 +1823,9 @@ class _$InvoiceItemImpl implements _InvoiceItem {
   @JsonKey(name: 'unit_price')
   final int unitPrice;
   @override
+  @JsonKey(name: 'mrp')
+  final int mrp;
+  @override
   @JsonKey(name: 'discount_pct')
   final double discountPct;
   @override
@@ -1662,6 +1843,23 @@ class _$InvoiceItemImpl implements _InvoiceItem {
   @override
   @JsonKey(name: 'sort_order')
   final int sortOrder;
+  @override
+  @JsonKey(name: 'batch_no')
+  final String? batchNo;
+  @override
+  @JsonKey(name: 'mfr')
+  final String? mfr;
+  @override
+  @JsonKey(name: 'drug_schedule')
+  final String? drugSchedule;
+  @override
+  @JsonKey(name: 'expiry_date')
+  final DateTime? expiryDate;
+// @JsonKey(name: 'round_off') @Default(0) int roundOff,
+// @JsonKey(name: 'extra_fields')
+// @Default(<String, dynamic>{})
+// Map<String, dynamic> extraFields,
+// @JsonKey(name: 'template_snapshot') Map<String, dynamic>? templateSnapshot,
 //GST calc, tax amount
   @override
   @JsonKey(name: 'cgst_amount')
@@ -1700,7 +1898,7 @@ class _$InvoiceItemImpl implements _InvoiceItem {
 
   @override
   String toString() {
-    return 'InvoiceItem(id: $id, invoiceId: $invoiceId, businessId: $businessId, productId: $productId, name: $name, description: $description, quantity: $quantity, unit: $unit, unitPrice: $unitPrice, discountPct: $discountPct, taxRate: $taxRate, taxInclusive: $taxInclusive, taxAmount: $taxAmount, lineTotal: $lineTotal, sortOrder: $sortOrder, cgstAmount: $cgstAmount, sgstAmount: $sgstAmount, igstAmount: $igstAmount, ugstAmount: $ugstAmount, cgstTotal: $cgstTotal, sgstTotal: $sgstTotal, igstTotal: $igstTotal, ugstTotal: $ugstTotal, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode, originalItemId: $originalItemId)';
+    return 'InvoiceItem(id: $id, invoiceId: $invoiceId, businessId: $businessId, productId: $productId, name: $name, description: $description, quantity: $quantity, unit: $unit, unitPrice: $unitPrice, mrp: $mrp, discountPct: $discountPct, taxRate: $taxRate, taxInclusive: $taxInclusive, taxAmount: $taxAmount, lineTotal: $lineTotal, sortOrder: $sortOrder, batchNo: $batchNo, mfr: $mfr, drugSchedule: $drugSchedule, expiryDate: $expiryDate, cgstAmount: $cgstAmount, sgstAmount: $sgstAmount, igstAmount: $igstAmount, ugstAmount: $ugstAmount, cgstTotal: $cgstTotal, sgstTotal: $sgstTotal, igstTotal: $igstTotal, ugstTotal: $ugstTotal, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode, originalItemId: $originalItemId)';
   }
 
   @override
@@ -1723,6 +1921,7 @@ class _$InvoiceItemImpl implements _InvoiceItem {
             (identical(other.unit, unit) || other.unit == unit) &&
             (identical(other.unitPrice, unitPrice) ||
                 other.unitPrice == unitPrice) &&
+            (identical(other.mrp, mrp) || other.mrp == mrp) &&
             (identical(other.discountPct, discountPct) ||
                 other.discountPct == discountPct) &&
             (identical(other.taxRate, taxRate) || other.taxRate == taxRate) &&
@@ -1734,6 +1933,12 @@ class _$InvoiceItemImpl implements _InvoiceItem {
                 other.lineTotal == lineTotal) &&
             (identical(other.sortOrder, sortOrder) ||
                 other.sortOrder == sortOrder) &&
+            (identical(other.batchNo, batchNo) || other.batchNo == batchNo) &&
+            (identical(other.mfr, mfr) || other.mfr == mfr) &&
+            (identical(other.drugSchedule, drugSchedule) ||
+                other.drugSchedule == drugSchedule) &&
+            (identical(other.expiryDate, expiryDate) ||
+                other.expiryDate == expiryDate) &&
             (identical(other.cgstAmount, cgstAmount) ||
                 other.cgstAmount == cgstAmount) &&
             (identical(other.sgstAmount, sgstAmount) ||
@@ -1771,12 +1976,17 @@ class _$InvoiceItemImpl implements _InvoiceItem {
         quantity,
         unit,
         unitPrice,
+        mrp,
         discountPct,
         taxRate,
         taxInclusive,
         taxAmount,
         lineTotal,
         sortOrder,
+        batchNo,
+        mfr,
+        drugSchedule,
+        expiryDate,
         cgstAmount,
         sgstAmount,
         igstAmount,
@@ -1817,12 +2027,17 @@ abstract class _InvoiceItem implements InvoiceItem {
           final double quantity,
           final String unit,
           @JsonKey(name: 'unit_price') final int unitPrice,
+          @JsonKey(name: 'mrp') final int mrp,
           @JsonKey(name: 'discount_pct') final double discountPct,
           @JsonKey(name: 'tax_rate') final double taxRate,
           @JsonKey(name: 'tax_inclusive') final bool taxInclusive,
           @JsonKey(name: 'tax_amount') final int taxAmount,
           @JsonKey(name: 'line_total') final int lineTotal,
           @JsonKey(name: 'sort_order') final int sortOrder,
+          @JsonKey(name: 'batch_no') final String? batchNo,
+          @JsonKey(name: 'mfr') final String? mfr,
+          @JsonKey(name: 'drug_schedule') final String? drugSchedule,
+          @JsonKey(name: 'expiry_date') final DateTime? expiryDate,
           @JsonKey(name: 'cgst_amount') final int cgstAmount,
           @JsonKey(name: 'sgst_amount') final int sgstAmount,
           @JsonKey(name: 'igst_amount') final int igstAmount,
@@ -1862,6 +2077,9 @@ abstract class _InvoiceItem implements InvoiceItem {
   @JsonKey(name: 'unit_price')
   int get unitPrice;
   @override
+  @JsonKey(name: 'mrp')
+  int get mrp;
+  @override
   @JsonKey(name: 'discount_pct')
   double get discountPct;
   @override
@@ -1878,7 +2096,25 @@ abstract class _InvoiceItem implements InvoiceItem {
   int get lineTotal;
   @override
   @JsonKey(name: 'sort_order')
-  int get sortOrder; //GST calc, tax amount
+  int get sortOrder;
+  @override
+  @JsonKey(name: 'batch_no')
+  String? get batchNo;
+  @override
+  @JsonKey(name: 'mfr')
+  String? get mfr;
+  @override
+  @JsonKey(name: 'drug_schedule')
+  String? get drugSchedule;
+  @override
+  @JsonKey(name: 'expiry_date')
+  DateTime?
+      get expiryDate; // @JsonKey(name: 'round_off') @Default(0) int roundOff,
+// @JsonKey(name: 'extra_fields')
+// @Default(<String, dynamic>{})
+// Map<String, dynamic> extraFields,
+// @JsonKey(name: 'template_snapshot') Map<String, dynamic>? templateSnapshot,
+//GST calc, tax amount
   @override
   @JsonKey(name: 'cgst_amount')
   int get cgstAmount;

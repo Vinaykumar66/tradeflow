@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tradeflow/core/interfaces/i_invoice_printer.dart';
+import 'package:tradeflow/core/utils/platform_capabilities.dart';
+import 'package:tradeflow/features/business/application/business_providers.dart';
+import 'package:tradeflow/features/invoices/application/print_service.dart';
+import 'package:tradeflow/features/invoices/templates/print_prefs.dart';
+import 'package:tradeflow/shared/models/business.dart';
+
+class PrinterTab extends ConsumerStatefulWidget {
+  final VoidCallback onOpenThermalPairing;
+  const PrinterTab({super.key, required this.onOpenThermalPairing});
+  @override
+  ConsumerState<PrinterTab> createState() => _PrinterTabState();
+}
+
+class _PrinterTabState extends ConsumerState<PrinterTab> {
+  double? _left, _top; // slider positions while the finger is still moving
+
+  @override
+  Widget build(BuildContext context) {
+    final biz = ref.watch(activeBusinessProvider).asData?.value;
+    if (biz == null) return const Center(child: CircularProgressIndicator());
+    final prefs = PrintPrefs(biz.printPrefs);
+    Future<void> save(Business b) => PrintService.saveBusiness(context, ref, b);
+
+    Widget formatOption(String key, String title, String hint) =>
+        RadioListTile<String>(
+            contentPadding: EdgeInsets.zero,
+            value: key,
+            groupValue: biz.defaultPrintFormat,
+            title: Text(title),
+            subtitle: Text(hint),
+            onChanged: (v) {
+              if (v != null) save(biz.copyWith(defaultPrintFormat: v));
+            });
+
+    Widget slider(String label, double value, double max,
+            ValueChanged<double> moving, ValueChanged<double> done) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$label: ${value.round()}'),
+          Slider(
+              value: value,
+              min: 0,
+              max: max,
+              divisions: max.round(),
+              onChanged: moving,
+              onChangeEnd: done),
+        ]);
+
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Text('Which printer do you use at the counter?',
+          style: Theme.of(context).textTheme.titleMedium),
+      formatOption(kPrintFormatLaser, 'Laser / inkjet (A4)',
+          'Full page bill from any normal printer'),
+      if (PlatformCapabilities.supportsThermalPrinter)
+        formatOption(kPrintFormatThermal, 'Thermal receipt',
+            'Narrow roll paper, Bluetooth printer'),
+      formatOption(
+          kPrintFormatDotMatrix, 'Dot matrix', 'Continuous stationery'),
+      if (PlatformCapabilities.supportsThermalPrinter)
+        Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+                icon: const Icon(Icons.bluetooth),
+                label: const Text('Pair or change the thermal printer'),
+                onPressed: widget.onOpenThermalPairing)),
+      const Divider(height: 32),
+      Text('Dot matrix alignment',
+          style: Theme.of(context).textTheme.titleMedium),
+      slider(
+          'Space from the left edge (characters)',
+          _left ?? biz.dotMatrixLeftMarginChars.toDouble(),
+          20,
+          (v) => setState(() => _left = v), (v) async {
+        await save(biz.copyWith(dotMatrixLeftMarginChars: v.round()));
+        _left = null;
+      }),
+      slider(
+          'Blank lines at the top',
+          _top ?? biz.dotMatrixTopMarginLines.toDouble(),
+          15,
+          (v) => setState(() => _top = v), (v) async {
+        await save(biz.copyWith(dotMatrixTopMarginLines: v.round()));
+        _top = null;
+      }),
+      const Divider(height: 32),
+      SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Print automatically after saving an invoice'),
+          subtitle: const Text('Uses the default printer chosen above'),
+          value: prefs.autoPrint,
+          onChanged: (v) => save(
+              biz.copyWith(printPrefs: prefs.withFlag('auto_print', v).raw))),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+          icon: const Icon(Icons.print_outlined),
+          label: const Text('Print a test page'),
+          onPressed: () => PrintService.printTest(context, ref)),
+      const SizedBox(height: 8),
+      const Text(
+          'The test uses your newest invoice and the saved design. The look of each '
+          'printout is set in the Design tab.',
+          style: TextStyle(fontSize: 12, color: Colors.grey)),
+    ]);
+  }
+}

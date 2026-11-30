@@ -72,8 +72,7 @@ class _AddEditVendorScreenState extends ConsumerState<AddEditVendorScreen> {
             TextButton(
                 onPressed: _save,
                 child: const Text('SAVE',
-                    style: TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold))),
+                    style: TextStyle(fontWeight: FontWeight.bold))),
           ]),
       // AppBar(
       //     title: Text(_isEditing ? 'Edit Vendor' : 'Add. Vendor'),

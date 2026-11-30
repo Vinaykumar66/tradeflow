@@ -1,3 +1,4 @@
+import 'package:tradeflow/core/utils/fiscal_calendar.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/constants/table_constants.dart';
 import '../../../core/interfaces/i_invoice_repository.dart';
@@ -45,7 +46,9 @@ class InvoiceRepository implements IInvoiceRepository {
 
     final documentNumber = InvoiceNumberGenerator.generate(
         format: format, prefix: prefix, sequence: seq);
-
+    DateTime? on;
+    FiscalCalendar fiscal = FiscalCalendar.calendarYear;
+    final d = on ?? DateTime.now();
     final id = _uuid.v4();
     final map = {
       'id': id,
@@ -78,6 +81,7 @@ class InvoiceRepository implements IInvoiceRepository {
       'original_invoice_date': inv.originalInvoiceDate,
       'credit_reason': inv.creditReason,
       'restock_items': inv.restockItems,
+      'extra_fields': inv.extraFields,
     };
     await supabase.from(SupabaseTables.invoices).insert(map);
 

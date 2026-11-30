@@ -13,6 +13,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tradeflow/features/invoices/application/print_service.dart';
+import 'package:tradeflow/features/invoices/templates/print_prefs.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -27,6 +29,8 @@ import '../application/invoice_providers.dart';
 import '../../../shared/widgets/invoice_line_item_tile.dart';
 import 'widgets/product_picker_sheet.dart';
 import '../../../core/di/repository_providers.dart';
+import '../templates/template_repository.dart';
+import '../presentation/widgets/extra_fields_editor.dart';
 import 'invoice_scan_mode_screen.dart';
 
 class CreateInvoiceArgs {
@@ -66,6 +70,11 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
   int get _subtotal => _grandTotal - _taxTotal;
   int get _taxTotal => _items.fold(0, (s, i) => s + i.taxAmount);
   int get _grandTotal => _items.fold(0, (s, i) => s + i.lineTotal);
+
+  final Map<String, dynamic> _extra =
+      {}; // what the user types in "Additional details"
+  late final Future<List<String>> _extraKeys = TemplateRepository()
+      .captureKeys(ref.read(activeBusinessProvider).asData?.value?.id ?? '');
 
   @override
   void initState() {
@@ -225,6 +234,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
         customerGstin: _customer?.gstin,
         customerName: _customer?.name,
         notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+        extraFields: {..._extra},
         createdBy: uid,
         placeOfSupply: _customer?.state ?? biz.state,
       );
@@ -237,6 +247,10 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
         final errorState = ref.read(saveInvoiceNotifierProvider);
         final err =
             errorState is AsyncError ? errorState.error : 'Unknown error';
+        final prefs = PrintPrefs(biz.printPrefs);
+        if (prefs.autoPrint && saved != null && mounted) {
+          await PrintService.printInvoice(context, ref, saved);
+        }
         debugPrint('SAVE FAILED: $err');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -621,6 +635,27 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
             decoration: const InputDecoration(
                 labelText: 'Notes (optional)',
                 hintText: 'Payment instructions, thank you note…')),
+        const SizedBox(height: 32),
+        FutureBuilder<List<String>>(
+          future: _extraKeys,
+          builder: (_, snap) {
+            if (snap.hasError)
+              debugPrint(
+                  'Details card: could not load the field list: ${snap.error}');
+            return ExtraFieldsEditor(
+              // If loading fails, still show the standard fields instead of hiding the card
+              keys: snap.data ?? kDefaultReferenceFields,
+              values: _extra,
+              onChanged: (key, value) {
+                if (value.isEmpty) {
+                  _extra.remove(key);
+                } else {
+                  _extra[key] = value;
+                }
+              },
+            );
+          },
+        ),
         const SizedBox(height: 32),
       ]),
     );

@@ -167,3 +167,8 @@ The short answer: do it now before you have real users and real uploaded files. 
 //open supabase/functions/send-reminder-email
 
 // grep -rn "signUp(" lib/
+
+
+//ttgroup@yopmail.com
+//tradeflow@yopmail.com
+//porter@yopmail.com

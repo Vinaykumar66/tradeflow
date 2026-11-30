@@ -43,4 +43,66 @@ class PurchaseBillRepository {
                 (b) => !b.billDate.isBefore(start) && !b.billDate.isAfter(end))
             .toList());
   }
+
+  Future<PurchaseBill?> fetchWithItems(String billId) async {
+    final row = await supabase
+        .from('purchase_bills')
+        .select()
+        .eq('id', billId)
+        .maybeSingle();
+    if (row == null) return null;
+    final items = await supabase
+        .from('purchase_bill_items')
+        .select()
+        .eq('purchase_bill_id', billId)
+        .order('name');
+    return PurchaseBill.fromJson(row).copyWith(
+        items: items.map<PurchaseBillItem>(PurchaseBillItem.fromJson).toList());
+  }
+
+  Future<void> update(PurchaseBill b, List<PurchaseBillItem> items) async {
+    await supabase.rpc('update_purchase_bill', params: {
+      'p_bill_id': b.id,
+      'p_header': {
+        'vendor_id': b.vendorId,
+        'bill_number': b.billNumber,
+        'bill_date': b.billDate.toIso8601String().split('T').first,
+        'subtotal': b.subtotal,
+        'cgst_total': b.cgstTotal,
+        'sgst_total': b.sgstTotal,
+        'igst_total': b.igstTotal,
+        'ugst_total': b.ugstTotal,
+        'total': b.total,
+        'notes': b.notes,
+      },
+      'p_items': [for (final i in items) i.toInsertMap(b.id, b.businessId)],
+    });
+  }
+
+// Deleting the bill deletes its items, and the triggers reverse stock and the vendor balance
+  Future<void> delete(String billId) async {
+    final r = await supabase
+        .from('purchase_bills')
+        .delete()
+        .eq('id', billId)
+        .select();
+    if (r.isEmpty)
+      throw Exception('The bill was not deleted. You may not have permission.');
+  }
+
+// Products whose stock would drop below zero after the change (delta = new qty minus old qty)
+  Future<List<String>> productsGoingNegative(Map<String, double> delta) async {
+    final ids =
+        delta.entries.where((e) => e.value < 0).map((e) => e.key).toList();
+    if (ids.isEmpty) return [];
+    final rows = await supabase
+        .from('products')
+        .select('id, name, stock_qty')
+        .inFilter('id', ids);
+    return [
+      for (final r in rows)
+        if (((r['stock_qty'] as num?) ?? 0) + delta[r['id']]! < 0)
+          '${r['name']}'
+    ];
+  }
 }
