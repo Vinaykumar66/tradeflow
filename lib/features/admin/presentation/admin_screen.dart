@@ -60,8 +60,9 @@ class AdminScreen extends StatelessWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.print_rounded),
-            title: const Text('Configure printer'),
-            subtitle: const Text('Set up printer settings'),
+            title: const Text('Configure default printer'),
+            subtitle: const Text(
+                'Set up default printer for printing invoices and receipts'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(AppRoutes.printerSettings),
           ),

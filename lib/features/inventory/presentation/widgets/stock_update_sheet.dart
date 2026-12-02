@@ -25,21 +25,25 @@ class StockUpdateSheet extends ConsumerStatefulWidget {
 class _StockUpdateSheetState extends ConsumerState<StockUpdateSheet> {
   late int _qty;
   final _qtyctrl = TextEditingController();
+  final _newqtyctrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _qty = widget.product.stockQty;
-    _qtyctrl.text = _qty.toString();
+    _newqtyctrl.text = _qty.toString();
+    _qtyctrl.text = 0.toString();
   }
 
   @override
   void dispose() {
     _qtyctrl.dispose();
+    _newqtyctrl.dispose();
     super.dispose();
   }
 
   void _inc() => setState(() {
+        _newqtyctrl.text = 0.toString();
         _qty++;
         _qtyctrl.text = _qty.toString();
       });
@@ -48,6 +52,7 @@ class _StockUpdateSheetState extends ConsumerState<StockUpdateSheet> {
       return;
     }
     setState(() {
+      _newqtyctrl.text = 0.toString();
       _qty--;
       _qtyctrl.text = _qty.toString();
     });
@@ -137,9 +142,10 @@ class _StockUpdateSheetState extends ConsumerState<StockUpdateSheet> {
                 decoration: const InputDecoration(border: OutlineInputBorder()),
                 onChanged: (value) {
                   final n = int.tryParse(value);
+                  final newQty = int.tryParse(_newqtyctrl.text) ?? 0;
                   if (n != null && n >= 0)
                     setState(() {
-                      _qty = n;
+                      _qty = n + newQty;
                     });
                 },
               ),

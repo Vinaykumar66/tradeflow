@@ -71,7 +71,10 @@ class InventoryScreen extends ConsumerWidget {
 //Scan FAB for quick stock update
       floatingActionButton: FloatingActionButton(
           onPressed: () => BarcodeHandler.scanAndNavigate(
-              context: context, ref: ref, title: 'Scan to update stock'),
+              isInventoryScreen: true,
+              context: context,
+              ref: ref,
+              title: 'Scan to update stock'),
           tooltip: 'Scan barcode',
           child: const Icon(Icons.qr_code_scanner)),
     );

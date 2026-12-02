@@ -53,7 +53,7 @@ const kBaseConfig = <String, dynamic>{
   'capture_fields': <String>[],
   'text_blocks': <Map<String,
       dynamic>>[], // the business's messages (copied in from print_prefs)
-  'terms_in_header': true,
+  'terms_in_header': false,
   'copy_labels': <String>[],
 };
 

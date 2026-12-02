@@ -9,6 +9,7 @@ import 'package:tradeflow/features/business/application/business_providers.dart'
 import 'package:tradeflow/features/inventory/presentation/widgets/product_tax_preview.dart';
 import 'package:tradeflow/shared/models/business.dart';
 import 'package:tradeflow/shared/models/license_tier.dart';
+import 'package:tradeflow/shared/widgets/barcode_handler.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/constants/permission_keys.dart';
 import '../../../core/di/repository_providers.dart';
@@ -457,7 +458,25 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
           const SizedBox(height: 20),
 
           // Basic fields
-          const Text('Basic Details', style: AppTextStyles.h3),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Basic Details', style: AppTextStyles.h3),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    'Search by Barcode',
+                  ),
+                  SizedBox(width: 6),
+                  IconButton.filled(
+                      onPressed: () => BarcodeHandler.scanAndNavigate(
+                          context: context, ref: ref, title: 'Scan Product'),
+                      icon: const Icon(Icons.qr_code_scanner)),
+                ],
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           _f(_nameCtrl, 'Product Name *',
               validator: (v) => v!.trim().isEmpty ? 'Name required' : null),

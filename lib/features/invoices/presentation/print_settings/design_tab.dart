@@ -147,8 +147,8 @@ class DesignTab extends ConsumerWidget {
         toggle('show_place_of_supply', 'Show the place of supply'),
         toggle(
             'terms_in_header',
-            'Print terms & conditions under the reference fields',
-            'Off: they print in a box above the signature instead'),
+            'Print terms & conditions in Header, under the reference fields',
+            'Off: they are printed in a box above the signature instead'),
         SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Show the reference fields'),
