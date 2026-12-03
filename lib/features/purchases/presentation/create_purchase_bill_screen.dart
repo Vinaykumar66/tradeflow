@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tradeflow/features/purchases/presentation/purchase_bill_guards.dart';
+import 'package:tradeflow/shared/utils/helper.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -278,13 +279,21 @@ class _CreatePurchaseBillScreenState
 
     return Scaffold(
       appBar: CustomAppBar(
-          title: _isEdit ? 'Edit Purchase Bill' : 'New Purchase Bill',
-          actions: [
-            TextButton(
-                onPressed: _saving ? null : _save,
-                child: const Text('SAVE',
-                    style: TextStyle(fontWeight: FontWeight.bold))),
-          ]),
+        title: _isEdit ? 'Edit Purchase Bill' : 'New Purchase Bill',
+        actions: [
+          TextButton(
+              onPressed: _saving ? null : _save,
+              child: const Text('SAVE',
+                  style: TextStyle(fontWeight: FontWeight.bold))),
+        ],
+        onBackPressed: () async {
+          final shouldLeave = await onWillPop(
+              context, 'Discard Changes?', 'Are you sure you want to leave?');
+          if (shouldLeave) {
+            if (mounted) context.pop();
+          }
+        },
+      ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         TextField(
             controller: _billNumberCtrl,

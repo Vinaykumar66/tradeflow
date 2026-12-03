@@ -5,6 +5,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
   final bool showBackButton;
   final PreferredSizeWidget? bottom;
+  final VoidCallback? onBackPressed;
 
   const CustomAppBar({
     super.key,
@@ -12,6 +13,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions,
     this.showBackButton = true,
     this.bottom,
+    this.onBackPressed,
   });
 
   @override
@@ -25,7 +27,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
           ? IconButton(
               icon: const Icon(Icons.arrow_back_ios_new,
                   size: 22), // iOS-style arrow
-              onPressed: () => Navigator.maybePop(context), // Pops safely
+              onPressed: onBackPressed ??
+                  () => Navigator.maybePop(context), // Pops safely
             )
           : null,
       automaticallyImplyLeading:

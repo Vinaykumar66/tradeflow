@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tradeflow/shared/utils/movable_floating_action_button.dart';
 import 'package:tradeflow/shared/widgets/barcode_handler.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -192,6 +193,13 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Add Product'),
       ),
+
+      // ── MOVABLE FAB (optional) ───────────────────────────────────────
+      // floatingActionButton: DraggableFab(
+      //   label: 'Add Product',
+      //   icon: Icons.add,
+      //   onPressed: () => context.push(AppRoutes.addProduct),
+      //   ),
     );
   }
 }

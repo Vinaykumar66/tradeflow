@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:tradeflow/shared/utils/appbar_helper.dart';
+import 'package:tradeflow/shared/utils/helper.dart';
 import '../../../core/constants/permission_keys.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/theme/app_colors.dart';
@@ -116,6 +118,13 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
                     style: TextStyle(fontWeight: FontWeight.bold)),
           )
         ],
+        onBackPressed: () async {
+          final shouldLeave = await onWillPop(
+              context, 'Discard Changes?', 'Are you sure you want to leave?');
+          if (shouldLeave) {
+            if (mounted) context.pop();
+          }
+        },
       ),
       // AppBar(
       //   title: Text(_isEditing ? 'Edit Customer' : 'Add Customer'),

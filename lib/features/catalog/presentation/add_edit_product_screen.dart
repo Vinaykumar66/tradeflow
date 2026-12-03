@@ -9,6 +9,7 @@ import 'package:tradeflow/features/business/application/business_providers.dart'
 import 'package:tradeflow/features/inventory/presentation/widgets/product_tax_preview.dart';
 import 'package:tradeflow/shared/models/business.dart';
 import 'package:tradeflow/shared/models/license_tier.dart';
+import 'package:tradeflow/shared/utils/helper.dart';
 import 'package:tradeflow/shared/widgets/barcode_handler.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/constants/permission_keys.dart';
@@ -352,8 +353,15 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                 // style: TextStyle(
                 //     color: ., fontWeight: FontWeight.bold)),
                 ),
-          )
+          ),
         ],
+        onBackPressed: () async {
+          final shouldLeave = await onWillPop(
+              context, 'Discard Changes?', 'Are you sure you want to leave?');
+          if (shouldLeave) {
+            if (mounted) context.pop();
+          }
+        },
       ),
       // AppBar(
       //   iconTheme: const IconThemeData(
@@ -480,8 +488,8 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
           const SizedBox(height: 12),
           _f(_nameCtrl, 'Product Name *',
               validator: (v) => v!.trim().isEmpty ? 'Name required' : null),
-          _f(_skuCtrl, 'SKU *',
-              validator: (v) => v!.trim().isEmpty ? 'SKU required' : null),
+          _f(_skuCtrl, 'SKU (optional)'),
+          // validator: (v) => v!.trim().isEmpty ? 'SKU required' : null),
           _f(_barcodeCtrl, 'Barcode (optional)'),
           _f(_categoryCtrl, 'Category (optional)'),
           _f(_brandCtrl, 'Brand (optional)'),
@@ -681,7 +689,40 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
               controller: ctrl,
               keyboardType: type,
               validator: validator,
+              textCapitalization: TextCapitalization.sentences,
+              onTap: () {
+                if (ctrl == _costCtrl ||
+                    ctrl == _sellCtrl ||
+                    ctrl == _mrpCtrl) {
+                  // Select all text when tapping on price fields
+                  selectAllText(ctrl);
+                }
+              },
               decoration: InputDecoration(labelText: label)));
+}
+
+final Expando<bool> _didSelectOnFocus = Expando<bool>('didSelectOnFocus');
+
+void selectAllText(TextEditingController controller, {FocusNode? focusNode}) {
+  if (controller.text.isEmpty) return;
+
+  final alreadySelected = _didSelectOnFocus[controller] ?? false;
+  if (alreadySelected) return;
+
+  _didSelectOnFocus[controller] = true;
+
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (focusNode == null || focusNode.hasFocus) {
+      controller.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: controller.text.length,
+      );
+    }
+  });
+}
+
+void resetSelectAll(TextEditingController controller) {
+  _didSelectOnFocus[controller] = false;
 }
 
 //***************************************************** */

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:tradeflow/shared/utils/helper.dart';
 import '../../../core/config/country_tax_config.dart';
 import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/vendor.dart';
@@ -67,13 +69,21 @@ class _AddEditVendorScreenState extends ConsumerState<AddEditVendorScreen> {
 
     return Scaffold(
       appBar: CustomAppBar(
-          title: _isEditing ? 'Edit Vendor' : 'Add Vendor',
-          actions: [
-            TextButton(
-                onPressed: _save,
-                child: const Text('SAVE',
-                    style: TextStyle(fontWeight: FontWeight.bold))),
-          ]),
+        title: _isEditing ? 'Edit Vendor' : 'Add Vendor',
+        actions: [
+          TextButton(
+              onPressed: _save,
+              child: const Text('SAVE',
+                  style: TextStyle(fontWeight: FontWeight.bold))),
+        ],
+        onBackPressed: () async {
+          final shouldLeave = await onWillPop(
+              context, 'Discard Changes?', 'Are you sure you want to leave?');
+          if (shouldLeave) {
+            if (mounted) context.pop();
+          }
+        },
+      ),
       // AppBar(
       //     title: Text(_isEditing ? 'Edit Vendor' : 'Add. Vendor'),
       //     actions: [

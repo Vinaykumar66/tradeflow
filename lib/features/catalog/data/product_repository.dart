@@ -96,12 +96,36 @@ class ProductRepository implements IProductRepository {
     return categories;
   }
 
+  String? _cleanUuid(String? id) {
+    final trimmed = id?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
+
   @override
   Future<Product> updateProduct(Product product) async {
-    await supabase.from(SupabaseTables.products).update({
-      ...product.toInsertMap(),
-      'updated_at': DateTime.now().toIso8601String()
-    }).eq('id', product.id);
+    final map = product.toInsertMap();
+    print('ID: "${product.id}"');
+    map.forEach((k, v) {
+      if (v == '') {
+        print('FOUND EMPTY STRING IN MAP -> key: $k');
+      }
+    });
+    final productId = product.id.trim();
+    final payload = Map<String, dynamic>.from(product.toInsertMap())
+      ..remove('id')
+      ..['tax_code_id'] = _cleanUuid(product.taxCodeId)
+      ..['updated_at'] = DateTime.now().toIso8601String();
+
+    await supabase
+        .from(SupabaseTables.products)
+        .update(payload)
+        .eq('id', productId);
+
+    //commented on 2024-06-10 to avoid updating the product in the database, as it was causing issues with the product list not updating correctly.
+    // await supabase.from(SupabaseTables.products).update({
+    //   ...product.toInsertMap(),
+    //   'updated_at': DateTime.now().toIso8601String()
+    // }).eq('id', product.id);
     return product;
   }
 
