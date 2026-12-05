@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/constants/permission_keys.dart';
 import '../../../core/debug/permission_debug.dart';
 import '../../../core/router/app_router.dart';
@@ -56,86 +57,92 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
         title: 'Customers',
         showBackButton: false,
       ),
-      body: Column(children: [
-        // Overdue alert banner
-        if (overdueList.isNotEmpty)
-          GestureDetector(
-            onTap: () => ref.read(showOverdueOnlyProvider.notifier).toggle(),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: AppColors.alertRed.withValues(alpha: 0.1),
-              child: Row(children: [
-                const Icon(Icons.warning_amber_rounded,
-                    color: AppColors.alertRed, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: Text(
-                        '${overdueList.length} customer(s) over credit limit',
-                        style: const TextStyle(
-                            color: AppColors.alertRed,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500))),
-                Text(showOverdue ? 'Show All' : 'View',
-                    style: const TextStyle(
-                        color: AppColors.alertRed,
-                        fontWeight: FontWeight.bold)),
-              ]),
+      body: DraggableFabArea(
+        fab: PermissionGuard(
+          screenKey: AppScreenKeys.customers,
+          action: PermissionAction.create,
+          child: FloatingActionButton.extended(
+            onPressed: () => context.push(AppRoutes.addCustomer),
+            icon: const Icon(Icons.person_add_outlined),
+            label: const Text('Add Customer'),
+          ),
+        ),
+        child: Column(children: [
+          // Overdue alert banner
+          if (overdueList.isNotEmpty)
+            GestureDetector(
+              onTap: () => ref.read(showOverdueOnlyProvider.notifier).toggle(),
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                color: AppColors.alertRed.withValues(alpha: 0.1),
+                child: Row(children: [
+                  const Icon(Icons.warning_amber_rounded,
+                      color: AppColors.alertRed, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(
+                          '${overdueList.length} customer(s) over credit limit',
+                          style: const TextStyle(
+                              color: AppColors.alertRed,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500))),
+                  Text(showOverdue ? 'Show All' : 'View',
+                      style: const TextStyle(
+                          color: AppColors.alertRed,
+                          fontWeight: FontWeight.bold)),
+                ]),
+              ),
+            ),
+          // Search bar
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+            child: TextField(
+              controller: _searchCtrl,
+              decoration: InputDecoration(
+                  hintText: 'Search by name, phone or GSTIN...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchCtrl.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            ref
+                                .read(customerSearchQueryProvider.notifier)
+                                .clear();
+                          })
+                      : null),
+              onChanged: (v) =>
+                  ref.read(customerSearchQueryProvider.notifier).set(v),
             ),
           ),
-        // Search bar
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-          child: TextField(
-            controller: _searchCtrl,
-            decoration: InputDecoration(
-                hintText: 'Search by name, phone or GSTIN...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchCtrl.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          ref
-                              .read(customerSearchQueryProvider.notifier)
-                              .clear();
-                        })
-                    : null),
-            onChanged: (v) =>
-                ref.read(customerSearchQueryProvider.notifier).set(v),
-          ),
-        ),
-        // Customer list
-        Expanded(
-            child: customersAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Error: $e')),
-          data: (customers) => customers.isEmpty
-              ? const Center(
-                  child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                      Icon(Icons.people_outline, size: 64, color: Colors.grey),
-                      SizedBox(height: 16),
-                      Text('No customers yet'),
-                      Text('Tap + to add your first customer',
-                          style: TextStyle(color: Colors.grey)),
-                    ]))
-              : ListView.builder(
-                  itemCount: customers.length,
-                  itemBuilder: (_, i) => _CustomerTile(
-                      customer: customers[i], bizId: bizId, ref: ref)),
-        )),
-      ]),
-      floatingActionButton: PermissionGuard(
-        screenKey: AppScreenKeys.customers,
-        action: PermissionAction.create,
-        child: FloatingActionButton.extended(
-          onPressed: () => context.push(AppRoutes.addCustomer),
-          icon: const Icon(Icons.person_add_outlined),
-          label: const Text('Add Customer'),
-        ),
+          // Customer list
+          Expanded(
+              child: customersAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(child: Text('Error: $e')),
+            data: (customers) => customers.isEmpty
+                ? const Center(
+                    child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                        Icon(Icons.people_outline,
+                            size: 64, color: Colors.grey),
+                        SizedBox(height: 16),
+                        Text('No customers yet'),
+                        Text('Tap + to add your first customer',
+                            style: TextStyle(color: Colors.grey)),
+                      ]))
+                : ListView.builder(
+                    itemCount: customers.length,
+                    itemBuilder: (_, i) => _CustomerTile(
+                        customer: customers[i], bizId: bizId, ref: ref)),
+          )),
+        ]),
       ),
+
+      // floatingActionButton:
     );
   }
 }

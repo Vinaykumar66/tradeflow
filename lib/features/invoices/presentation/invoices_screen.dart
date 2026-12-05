@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -79,42 +80,45 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
           tabs: _tabs.map((t) => Tab(text: t.label)).toList(),
         ),
       ),
-      body: Column(children: [
-        Padding(
-            padding: const EdgeInsets.all(12),
-            child: TextField(
-                controller: _searchCtrl,
-                decoration: InputDecoration(
-                    hintText: 'Search invoice number...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _query.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () => setState(() {
-                                  _searchCtrl.clear();
-                                  _query = '';
-                                }))
-                        : null),
-                onChanged: (value) => setState(() => _query = value))),
-        Expanded(
-            child: TabBarView(
-                controller: _tabCtrl,
-                children: _tabs.map((t) {
-                  final invoices = filter(t.status);
-                  if (invoices.isEmpty)
-                    return const Center(
-                        child: Text('No invoices',
-                            style: TextStyle(color: Colors.grey)));
-                  return ListView.builder(
-                      itemCount: invoices.length,
-                      itemBuilder: (_, i) =>
-                          _InvoiceTile(inv: invoices[i], sym: sym, lakh: lakh));
-                }).toList())),
-      ]),
-      floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => context.push(AppRoutes.createInvoice),
-          icon: const Icon(Icons.add),
-          label: const Text('New Invoice')),
+      body: DraggableFabArea(
+        fab: FloatingActionButton.extended(
+            onPressed: () => context.push(AppRoutes.createInvoice),
+            icon: const Icon(Icons.add),
+            label: const Text('New Invoice')),
+        child: Column(children: [
+          Padding(
+              padding: const EdgeInsets.all(12),
+              child: TextField(
+                  controller: _searchCtrl,
+                  decoration: InputDecoration(
+                      hintText: 'Search invoice number...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _query.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () => setState(() {
+                                    _searchCtrl.clear();
+                                    _query = '';
+                                  }))
+                          : null),
+                  onChanged: (value) => setState(() => _query = value))),
+          Expanded(
+              child: TabBarView(
+                  controller: _tabCtrl,
+                  children: _tabs.map((t) {
+                    final invoices = filter(t.status);
+                    if (invoices.isEmpty)
+                      return const Center(
+                          child: Text('No invoices',
+                              style: TextStyle(color: Colors.grey)));
+                    return ListView.builder(
+                        itemCount: invoices.length,
+                        itemBuilder: (_, i) => _InvoiceTile(
+                            inv: invoices[i], sym: sym, lakh: lakh));
+                  }).toList())),
+        ]),
+      ),
+      // floatingActionButton:
     );
   }
 }

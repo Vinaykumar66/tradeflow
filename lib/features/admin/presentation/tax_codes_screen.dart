@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/config/country_tax_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../features/business/application/business_providers.dart';
@@ -20,41 +21,45 @@ class TaxCodesScreen extends ConsumerWidget {
           iconTheme: const IconThemeData(color: Color(0xFF2F4F4F)),
           title: const Text(
               style: TextStyle(color: Color(0xFF2F4F4F)), 'Tax Codes')),
-      body: codes.isEmpty
-          ? Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.receipt_long_outlined,
-                  size: 56, color: Colors.grey),
-              const SizedBox(height: 12),
-              const Text('No tax codes yet.'),
-              const SizedBox(height: 4),
-              Text(
-                  'Tap + to add your first ${CountryTaxRegistry.forCountry(biz?.countryCode).taxLabel} rate.',
-                  style: const TextStyle(color: Colors.grey)),
-            ]))
-          : ListView.builder(
-              itemCount: codes.length,
-              itemBuilder: (_, i) {
-                final c = codes[i];
-                return ListTile(
-                    leading: Icon(c.isDefault ? Icons.star : Icons.star_border,
-                        color: c.isDefault ? AppColors.primary : Colors.grey),
-                    title: Text(c.displayLabel),
-                    subtitle: Text(c.isDefault
-                        ? 'Default for new products'
-                        : 'Tap to set as default'),
-                    onTap: () => ref
-                        .read(saveTaxCodeNotifierProvider.notifier)
-                        .setDefault(biz!.id, c.id),
-                    trailing: IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 18),
-                        onPressed: () =>
-                            _showEditor(context, ref, biz!, code: c)));
-              }),
-      floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => _showEditor(context, ref, biz!),
-          icon: const Icon(Icons.add),
-          label: const Text('Add Tax Code')),
+      body: DraggableFabArea(
+        fab: FloatingActionButton.extended(
+            onPressed: () => _showEditor(context, ref, biz!),
+            icon: const Icon(Icons.add),
+            label: const Text('Add Tax Code')),
+        child: codes.isEmpty
+            ? Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.receipt_long_outlined,
+                    size: 56, color: Colors.grey),
+                const SizedBox(height: 12),
+                const Text('No tax codes yet.'),
+                const SizedBox(height: 4),
+                Text(
+                    'Tap + to add your first ${CountryTaxRegistry.forCountry(biz?.countryCode).taxLabel} rate.',
+                    style: const TextStyle(color: Colors.grey)),
+              ]))
+            : ListView.builder(
+                itemCount: codes.length,
+                itemBuilder: (_, i) {
+                  final c = codes[i];
+                  return ListTile(
+                      leading: Icon(
+                          c.isDefault ? Icons.star : Icons.star_border,
+                          color: c.isDefault ? AppColors.primary : Colors.grey),
+                      title: Text(c.displayLabel),
+                      subtitle: Text(c.isDefault
+                          ? 'Default for new products'
+                          : 'Tap to set as default'),
+                      onTap: () => ref
+                          .read(saveTaxCodeNotifierProvider.notifier)
+                          .setDefault(biz!.id, c.id),
+                      trailing: IconButton(
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          onPressed: () =>
+                              _showEditor(context, ref, biz!, code: c)));
+                }),
+      ),
+      // floatingActionButton:
     );
   }
 

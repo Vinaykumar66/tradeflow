@@ -5,6 +5,7 @@ import 'package:tradeflow/features/invoices/application/print_service.dart';
 import 'package:tradeflow/features/invoices/templates/print_prefs.dart';
 import 'package:tradeflow/features/invoices/templates/print_utils.dart';
 import 'package:tradeflow/shared/models/business.dart';
+import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 
 class MessagesTab extends ConsumerWidget {
   const MessagesTab({super.key});
@@ -37,48 +38,51 @@ class MessagesTab extends ConsumerWidget {
     final blocks = PrintPrefs(biz.printPrefs).blocks;
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-          icon: const Icon(Icons.add),
-          label: const Text('Add message'),
-          onPressed: () => _chooseStarter(context, ref, biz, blocks)),
-      body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          children: [
-            const Text(
-                'These messages are printed on your bills. Use them for greetings, offers and shop rules. '
-                'A message can be limited to certain dates, such as Deepavali week.',
-                style: TextStyle(color: Colors.grey)),
-            const SizedBox(height: 12),
-            if (blocks.isEmpty)
-              const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(
-                      child: Text('No messages yet. Tap "Add message".'))),
-            for (final b in blocks)
-              Card(
-                  child: ListTile(
-                isThreeLine: true,
-                title: Text(b.title.isEmpty ? 'Message' : b.title),
-                subtitle: Text('${b.text}\n${_summary(b)}',
-                    maxLines: 4, overflow: TextOverflow.ellipsis),
-                onTap: () => _edit(context, ref, biz, blocks, b),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Switch(
-                      value: b.enabled,
-                      onChanged: (on) => _persist(context, ref, biz, [
-                            for (final x in blocks)
-                              x.id == b.id ? x.copyWith(enabled: on) : x
-                          ])),
-                  IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      tooltip: 'Delete',
-                      onPressed: () => _persist(context, ref, biz, [
-                            for (final x in blocks)
-                              if (x.id != b.id) x
-                          ])),
-                ]),
-              )),
-          ]),
+      // floatingActionButton:
+      body: DraggableFabArea(
+        fab: FloatingActionButton.extended(
+            icon: const Icon(Icons.add),
+            label: const Text('Add message'),
+            onPressed: () => _chooseStarter(context, ref, biz, blocks)),
+        child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+            children: [
+              const Text(
+                  'These messages are printed on your bills. Use them for greetings, offers and shop rules. '
+                  'A message can be limited to certain dates, such as Deepavali week.',
+                  style: TextStyle(color: Colors.grey)),
+              const SizedBox(height: 12),
+              if (blocks.isEmpty)
+                const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(
+                        child: Text('No messages yet. Tap "Add message".'))),
+              for (final b in blocks)
+                Card(
+                    child: ListTile(
+                  isThreeLine: true,
+                  title: Text(b.title.isEmpty ? 'Message' : b.title),
+                  subtitle: Text('${b.text}\n${_summary(b)}',
+                      maxLines: 4, overflow: TextOverflow.ellipsis),
+                  onTap: () => _edit(context, ref, biz, blocks, b),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Switch(
+                        value: b.enabled,
+                        onChanged: (on) => _persist(context, ref, biz, [
+                              for (final x in blocks)
+                                x.id == b.id ? x.copyWith(enabled: on) : x
+                            ])),
+                    IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: 'Delete',
+                        onPressed: () => _persist(context, ref, biz, [
+                              for (final x in blocks)
+                                if (x.id != b.id) x
+                            ])),
+                  ]),
+                )),
+            ]),
+      ),
     );
   }
 

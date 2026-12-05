@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
-import 'package:tradeflow/shared/utils/movable_floating_action_button.dart';
 import 'package:tradeflow/shared/widgets/barcode_handler.dart';
+import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../features/auth/application/auth_providers.dart';
@@ -95,104 +95,108 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     return Scaffold(
       appBar: const CustomAppBar(title: 'Products', showBackButton: false),
 
-      body: Column(children: [
-        // ── SEARCH BAR ────────────────────────────────────────────────────
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          child: Row(children: [
-            Expanded(
-                child: TextField(
-              controller: _searchCtrl,
-              decoration: InputDecoration(
-                  hintText: 'Search name, SKU or barcode...',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear),
-                          onPressed: () {
-                            _searchCtrl.clear();
-                            setState(() => _searchQuery = '');
-                          })
-                      : null),
-              onChanged: (v) => setState(() => _searchQuery = v),
-            )),
-            const SizedBox(width: 8),
-            IconButton.filled(
-                onPressed: () => BarcodeHandler.scanAndNavigate(
-                    context: context, ref: ref, title: 'Scan Product'),
-                icon: const Icon(Icons.qr_code_scanner)),
-          ]),
+      body: DraggableFabArea(
+        fab: FloatingActionButton.extended(
+          onPressed: () => context.push(AppRoutes.addProduct),
+          icon: const Icon(Icons.add),
+          label: const Text('Add Product'),
         ),
-
-        // ── CATEGORY FILTER CHIPS ─────────────────────────────────────────
-        if (categories.isNotEmpty)
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              children: [
-                FilterChip(
-                    label: const Text('All'),
-                    selected: _selectedCategory == null,
-                    onSelected: (_) =>
-                        setState(() => _selectedCategory = null)),
-                const SizedBox(width: 8),
-                ...categories.map((cat) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FilterChip(
-                          label: Text(cat),
-                          selected: _selectedCategory == cat,
-                          onSelected: (_) =>
-                              setState(() => _selectedCategory = cat)),
-                    )),
-              ],
-            ),
+        child: Column(children: [
+          // ── SEARCH BAR ────────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: Row(children: [
+              Expanded(
+                  child: TextField(
+                controller: _searchCtrl,
+                decoration: InputDecoration(
+                    hintText: 'Search name, SKU or barcode...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              setState(() => _searchQuery = '');
+                            })
+                        : null),
+                onChanged: (v) => setState(() => _searchQuery = v),
+              )),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                  onPressed: () => BarcodeHandler.scanAndNavigate(
+                      context: context, ref: ref, title: 'Scan Product'),
+                  icon: const Icon(Icons.qr_code_scanner)),
+            ]),
           ),
 
-        // ── PRODUCT LIST ──────────────────────────────────────────────────
-        Expanded(
-            child: productsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
-            const SizedBox(height: 8),
-            Text('Error: $e', textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            ElevatedButton(
-                onPressed: () => ref.invalidate(productListProvider),
-                child: const Text('Retry')),
-          ])),
-          data: (_) => filtered.isEmpty
-              ? Center(
-                  child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                      const Icon(Icons.inventory_2_outlined,
-                          size: 64, color: Colors.grey),
-                      const SizedBox(height: 16),
-                      Text(_searchQuery.isNotEmpty
-                          ? 'No products match "$_searchQuery"'
-                          : 'No products yet'),
-                      const Text('Tap + to add your first product',
-                          style: TextStyle(color: Colors.grey)),
-                    ]))
-              : ListView.builder(
-                  itemCount: filtered.length,
-                  itemBuilder: (_, i) => _ProductTile(
-                      product: filtered[i], bizId: bizId, ref: ref)),
-        )),
-      ]),
+          // ── CATEGORY FILTER CHIPS ─────────────────────────────────────────
+          if (categories.isNotEmpty)
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                children: [
+                  FilterChip(
+                      label: const Text('All'),
+                      selected: _selectedCategory == null,
+                      onSelected: (_) =>
+                          setState(() => _selectedCategory = null)),
+                  const SizedBox(width: 8),
+                  ...categories.map((cat) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                            label: Text(cat),
+                            selected: _selectedCategory == cat,
+                            onSelected: (_) =>
+                                setState(() => _selectedCategory = cat)),
+                      )),
+                ],
+              ),
+            ),
+
+          // ── PRODUCT LIST ──────────────────────────────────────────────────
+          Expanded(
+              child: productsAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const SizedBox(height: 8),
+              Text('Error: $e', textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                  onPressed: () => ref.invalidate(productListProvider),
+                  child: const Text('Retry')),
+            ])),
+            data: (_) => filtered.isEmpty
+                ? Center(
+                    child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                        const Icon(Icons.inventory_2_outlined,
+                            size: 64, color: Colors.grey),
+                        const SizedBox(height: 16),
+                        Text(_searchQuery.isNotEmpty
+                            ? 'No products match "$_searchQuery"'
+                            : 'No products yet'),
+                        const Text('Tap + to add your first product',
+                            style: TextStyle(color: Colors.grey)),
+                      ]))
+                : ListView.builder(
+                    itemCount: filtered.length,
+                    itemBuilder: (_, i) => _ProductTile(
+                        product: filtered[i], bizId: bizId, ref: ref)),
+          )),
+        ]),
+      ),
 
       // ── FIX 2: FAB always visible — no PermissionGuard wrapper ──────────
       // PermissionGuard hides it while permissions load at Day 17
       // Add PermissionGuard back in Day 36 when permission system is built
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(AppRoutes.addProduct),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Product'),
-      ),
+      // floatingActionButton:
 
       // ── MOVABLE FAB (optional) ───────────────────────────────────────
       // floatingActionButton: DraggableFab(

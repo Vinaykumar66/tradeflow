@@ -65,12 +65,12 @@ const _allTabs = [
       screenKey: AppScreenKeys.customers,
       icon: Icons.people_outline,
       activeIcon: Icons.people_rounded),
-  // _Tab(
-  //     path: AppRoutes.vendors,
-  //     label: 'Vendors',
-  //     screenKey: AppScreenKeys.vendors,
-  //     icon: Icons.store_outlined,
-  //     activeIcon: Icons.store_rounded),
+  _Tab(
+      path: AppRoutes.vendors,
+      label: 'Vendors',
+      screenKey: AppScreenKeys.vendors,
+      icon: Icons.storefront_outlined,
+      activeIcon: Icons.storefront_rounded),
   _Tab(
       path: AppRoutes.invoices,
       label: 'Invoices',
@@ -706,67 +706,87 @@ class _ScrollableBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-        height: 64,
+    // Stop the tab labels growing too big when the phone font is set to max.
+    // Only affects this bar, not the rest of the app.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: DecoratedBox(
+        // Background + shadow. It now also covers the area behind the
+        // phone's own navigation buttons, so no gap shows there.
         decoration: BoxDecoration(color: AppColors.surface, boxShadow: [
           BoxShadow(
               color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 8,
               offset: const Offset(0, -2)),
         ]),
+        // SafeArea adds the phone's bottom gap BELOW the tabs,
+        // instead of squeezing the tabs into a fixed 64 px box.
         child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal, // ← enables horizontal scroll
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                  children: tabs.asMap().entries.map((entry) {
+          top: false,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal, // still scrolls sideways
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: tabs.asMap().entries.map((entry) {
                 final i = entry.key;
                 final tab = entry.value;
                 final isSelected = i == selectedIndex;
 
                 return GestureDetector(
                   onTap: () => onTap(i),
+                  behavior: HitTestBehavior.opaque, // whole pill is tappable
                   child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      // Selected tab gets a wider pill background
-                      // Unselected tabs are narrower icon-only
-                      width: isSelected ? 100 : 64,
-                      height: 52,
-                      margin: const EdgeInsets.symmetric(
-                          horizontal: 2, vertical: 4),
-                      decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppColors.primary.withValues(alpha: 0.12)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12)),
-                      clipBehavior: Clip.hardEdge,
-                      child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(isSelected ? tab.activeIcon : tab.icon,
-                                size: 22,
+                    duration: const Duration(milliseconds: 200),
+                    // Selected tab is a wider pill, others are narrower
+                    width: isSelected ? 100 : 64,
+                    // Minimum height only: can grow taller, never squeezed
+                    constraints: const BoxConstraints(minHeight: 52),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    margin:
+                        const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                    decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.primary.withValues(alpha: 0.12)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12)),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min, // only as tall as needed
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(isSelected ? tab.activeIcon : tab.icon,
+                            size: 22,
+                            color: isSelected
+                                ? AppColors.primary
+                                : Colors.grey.shade500),
+                        const SizedBox(height: 3),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            tab.label,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: isSelected ? 10 : 9,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
                                 color: isSelected
                                     ? AppColors.primary
                                     : Colors.grey.shade500),
-                            const SizedBox(height: 3),
-                            Text(
-                              tab.label,
-                              style: TextStyle(
-                                  fontSize: isSelected ? 10 : 9,
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  color: isSelected
-                                      ? AppColors.primary
-                                      : Colors.grey.shade500),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                            ),
-                          ])),
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 );
-              }).toList()),
-            )));
+              }).toList(),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

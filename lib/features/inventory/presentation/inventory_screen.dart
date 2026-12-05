@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/models/product.dart';
 import '../../../shared/utils/appbar_helper.dart';
@@ -18,65 +19,71 @@ class InventoryScreen extends ConsumerWidget {
     final expiring = ref.watch(expiringProductsProvider).valueOrNull ?? [];
     return Scaffold(
       appBar: const CustomAppBar(title: 'Inventory', showBackButton: false),
-      body: Column(children: [
-        //alert banners
-        if (lowStock.isNotEmpty)
-          _AlertBanner(
-              icon: Icons.warning_amber_rounded,
-              color: AppColors.alertAmber,
-              message: '${lowStock.length} product(s) running low on stock',
-              onTap: () =>
-                  ref.read(inventoryFilterProvider.notifier).set('low')),
-        if (expiring.isNotEmpty)
-          _AlertBanner(
-              icon: Icons.schedule_rounded,
-              color: AppColors.alertRed,
-              message: '${expiring.length} product(s) expiring within 30 days',
-              onTap: () =>
-                  ref.read(inventoryFilterProvider.notifier).set('expiring')),
-        // Filter chips
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(children: [
-            for (final (label, value) in [
-              ('All', 'all'),
-              ('Low Stock', 'low'),
-              ('Out of Stock', 'out'),
-              ('Expiring', 'expiring')
-            ])
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: FilterChip(
-                    label: Text(label),
-                    selected: filter == value,
-                    onSelected: (_) =>
-                        ref.read(inventoryFilterProvider.notifier).set(value)),
-              ),
-          ]),
-        ),
+      body: DraggableFabArea(
+        fab: FloatingActionButton(
+            onPressed: () => BarcodeHandler.scanAndNavigate(
+                isInventoryScreen: true,
+                context: context,
+                ref: ref,
+                title: 'Scan to update stock'),
+            tooltip: 'Scan barcode',
+            child: const Icon(Icons.qr_code_scanner)),
+        child: Column(children: [
+          //alert banners
+          if (lowStock.isNotEmpty)
+            _AlertBanner(
+                icon: Icons.warning_amber_rounded,
+                color: AppColors.alertAmber,
+                message: '${lowStock.length} product(s) running low on stock',
+                onTap: () =>
+                    ref.read(inventoryFilterProvider.notifier).set('low')),
+          if (expiring.isNotEmpty)
+            _AlertBanner(
+                icon: Icons.schedule_rounded,
+                color: AppColors.alertRed,
+                message:
+                    '${expiring.length} product(s) expiring within 30 days',
+                onTap: () =>
+                    ref.read(inventoryFilterProvider.notifier).set('expiring')),
+          // Filter chips
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(children: [
+              for (final (label, value) in [
+                ('All', 'all'),
+                ('Low Stock', 'low'),
+                ('Out of Stock', 'out'),
+                ('Expiring', 'expiring')
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                      label: Text(label),
+                      selected: filter == value,
+                      onSelected: (_) => ref
+                          .read(inventoryFilterProvider.notifier)
+                          .set(value)),
+                ),
+            ]),
+          ),
 
-//product list
-        Expanded(
-            child: invAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Error: $e')),
-          data: (products) => products.isEmpty
-              ? const Center(child: Text('No products match this filter'))
-              : ListView.builder(
-                  itemCount: products.length,
-                  itemBuilder: (_, i) => _InventoryTile(product: products[i])),
-        )),
-      ]),
+          //product list
+          Expanded(
+              child: invAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(child: Text('Error: $e')),
+            data: (products) => products.isEmpty
+                ? const Center(child: Text('No products match this filter'))
+                : ListView.builder(
+                    itemCount: products.length,
+                    itemBuilder: (_, i) =>
+                        _InventoryTile(product: products[i])),
+          )),
+        ]),
+      ),
 //Scan FAB for quick stock update
-      floatingActionButton: FloatingActionButton(
-          onPressed: () => BarcodeHandler.scanAndNavigate(
-              isInventoryScreen: true,
-              context: context,
-              ref: ref,
-              title: 'Scan to update stock'),
-          tooltip: 'Scan barcode',
-          child: const Icon(Icons.qr_code_scanner)),
+      // floatingActionButton:
     );
   }
 }
