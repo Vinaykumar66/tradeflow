@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tradeflow/features/invoices/presentation/create_invoice_screen.dart';
 import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -159,11 +160,20 @@ class _InvoiceTile extends StatelessWidget {
                 style: const TextStyle(color: Colors.orange, fontSize: 12)),
         ]),
         trailing: Text(fmt(inv.total),
-            style: TextStyle(
+            style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 color: AppColors.primary,
                 fontSize: 15)),
-        onTap: () => context.push(AppRoutes.invoiceDetail, extra: inv),
+        onTap: () {
+          // Drafts open in the editor; all other statuses open the detail screen.
+          if (inv.status == kStatusDraft) {
+            // Drafts open in the editor
+            context.push(AppRoutes.createInvoice,
+                extra: CreateInvoiceArgs(editInvoice: inv));
+          } else {
+            context.push(AppRoutes.invoiceDetail, extra: inv);
+          }
+        },
       ),
     );
   }

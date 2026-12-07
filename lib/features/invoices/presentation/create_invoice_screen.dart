@@ -25,6 +25,7 @@ import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/customer.dart';
 import '../../../shared/models/invoice.dart';
 import '../../../shared/models/product.dart';
+import '../data/invoice_repository.dart';
 import '../application/invoice_providers.dart';
 import '../../../shared/widgets/invoice_line_item_tile.dart';
 import 'widgets/product_picker_sheet.dart';
@@ -36,7 +37,8 @@ import 'invoice_scan_mode_screen.dart';
 class CreateInvoiceArgs {
   final String? docType;
   final Customer? customer;
-  const CreateInvoiceArgs({this.docType, this.customer});
+  final Invoice? editInvoice;
+  const CreateInvoiceArgs({this.docType, this.customer, this.editInvoice});
 }
 
 class CreateInvoiceScreen extends ConsumerStatefulWidget {
@@ -44,8 +46,12 @@ class CreateInvoiceScreen extends ConsumerStatefulWidget {
   // defaults to a normal invoice for the existing FAB/dashboard entry points.
   final String initialDocType;
   final Customer? initialCustomer;
+  final Invoice? editInvoice;
   const CreateInvoiceScreen(
-      {super.key, this.initialDocType = kDocTypeInvoice, this.initialCustomer});
+      {super.key,
+      this.initialDocType = kDocTypeInvoice,
+      this.initialCustomer,
+      this.editInvoice});
 
   @override
   ConsumerState<CreateInvoiceScreen> createState() =>
@@ -57,6 +63,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
 
   Customer? _customer;
   List<InvoiceItem> _items = [];
+  final Map<String, double> _originalQty = {};
   DateTime _issueDate = DateTime.now();
   DateTime? _dueDate;
   final _notesCtrl = TextEditingController();
@@ -81,7 +88,36 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
     super.initState();
     _docType = widget.initialDocType;
     _customer = widget.initialCustomer;
+
+    // Editing a draft: copy its saved values into the form
+    final e = widget.editInvoice;
+    if (e != null) {
+      _docType = e.documentType;
+      _issueDate = e.issueDate;
+      _dueDate = e.dueDate;
+      _notesCtrl.text = e.notes ?? '';
+      _extra.addAll(e.extraFields ?? const {});
+      _loadDraftItems();
+    }
   }
+
+  Future<void> _loadDraftItems() async {
+    final items = await InvoiceRepository().getItems(widget.editInvoice!.id);
+    if (!mounted) return;
+    // Remember what this draft already deducted, so the stock check allows it
+    for (final i in items) {
+      if (i.productId == null) continue;
+      _originalQty[i.productId!] =
+          (_originalQty[i.productId!] ?? 0) + i.quantity;
+    }
+    setState(() {
+      _items = items;
+      _paymentAmountCtrl.text = (_grandTotal / 100).toStringAsFixed(2);
+    });
+  }
+
+  String? _buyerStateOr(String? fallback) =>
+      _customer?.state ?? widget.editInvoice?.placeOfSupply ?? fallback;
 
   @override
   void dispose() {
@@ -114,8 +150,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
             hsnSacCode: p.hsnSacCode,
             commodityCode: p.commodityCode)
         .recalculate(
-            sellerState: biz?.state,
-            buyerState: _customer?.state ?? biz?.state);
+            sellerState: biz?.state, buyerState: _buyerStateOr(biz?.state));
     // setState(() => _items = [..._items, item]);
 
     setState(() {
@@ -139,7 +174,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
 
     final list = [..._items];
     list[idx] = updated.recalculate(
-        sellerState: biz?.state, buyerState: _customer?.state ?? biz?.state);
+        sellerState: biz?.state, buyerState: _buyerStateOr(biz?.state));
     // setState(() => );
     setState(() {
       _items = list;
@@ -159,7 +194,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
       _items = [
         for (final i in _items)
           i.recalculate(
-              sellerState: biz?.state, buyerState: c?.state ?? biz?.state)
+              sellerState: biz?.state, buyerState: _buyerStateOr(biz?.state))
       ];
     });
   }
@@ -173,8 +208,15 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
           .read(productRepositoryProvider)
           .getProduct(bizId, item.productId!);
       if (product == null || !product.trackInventory) continue;
-      if (item.quantity > product.stockQty) {
-        return '${item.name}: only ${product.stockQty} ${product.unit ?? "pcs"} '
+      // if (item.quantity > product.stockQty) {
+      //   return '${item.name}: only ${product.stockQty} ${product.unit ?? "pcs"} '
+      //       'in stock, but ${item.quantity.toStringAsFixed(0)} requested.';
+      // }
+      final alreadyTaken =
+          _docType == kDocTypeInvoice ? (_originalQty[item.productId] ?? 0) : 0;
+      final available = product.stockQty + alreadyTaken;
+      if (item.quantity > available) {
+        return '${item.name}: only $available ${product.unit ?? "pcs"} '
             'in stock, but ${item.quantity.toStringAsFixed(0)} requested.';
       }
     }
@@ -216,7 +258,8 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
       final inv = Invoice(
         id: '',
         businessId: biz.id,
-        customerId: _customer?.id,
+        // customerId: _customer?.id,
+        customerId: _customer?.id ?? widget.editInvoice?.customerId,
         invoiceNumber: '',
         documentType: _docType,
         issueDate: _issueDate,
@@ -231,17 +274,33 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
         currencyCode: biz.currencyCode,
         currencySymbol: biz.currencySymbol,
         useLakhFormat: biz.useLakhFormat,
-        customerGstin: _customer?.gstin,
-        customerName: _customer?.name,
+        // customerGstin: _customer?.gstin,
+        customerGstin: _customer?.gstin ?? widget.editInvoice?.customerGstin,
+        // customerName: _customer?.name,
+        customerName: _customer?.name ?? widget.editInvoice?.customerName,
         notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
         extraFields: {..._extra},
         createdBy: uid,
-        placeOfSupply: _customer?.state ?? biz.state,
+        // placeOfSupply: _customer?.state ?? biz.state,
+        placeOfSupply: _buyerStateOr(biz.state),
       );
 
-      final saved = await ref
-          .read(saveInvoiceNotifierProvider.notifier)
-          .save(inv, _items);
+      final editing = widget.editInvoice;
+      final Invoice? saved;
+      if (editing != null) {
+        // Edit: same row, same number, same status
+        saved = await InvoiceRepository().updateDraftInvoice(
+            inv.copyWith(
+                id: editing.id,
+                invoiceNumber: editing.invoiceNumber,
+                status: editing.status),
+            _items);
+      } else {
+        // New: unchanged from before
+        saved = await ref
+            .read(saveInvoiceNotifierProvider.notifier)
+            .save(inv, _items);
+      }
 
       if (saved == null) {
         final errorState = ref.read(saveInvoiceNotifierProvider);
@@ -377,7 +436,9 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
     return Scaffold(
       appBar: AppBar(
           title: Text(
-            'New ${_docLabel(_docType)}',
+            widget.editInvoice != null
+                ? 'Edit ${widget.editInvoice!.invoiceNumber}'
+                : 'New ${_docLabel(_docType)}',
             style: TextStyle(color: Color(0xFF2F4F4F)),
           ),
           backgroundColor: Color(0xF0FFFFFF),
@@ -435,11 +496,18 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                   DropdownMenuItem(
                       value: kDocTypeQuotation, child: Text('Quotation')),
                 ],
-                onChanged: (v) => setState(() {
-                      _docType = v ?? kDocTypeInvoice;
-                      if (_docType != kDocTypeInvoice)
-                        _recordPaymentLater = true;
-                    })),
+                onChanged: widget.editInvoice != null
+                    ? null // locked: the number prefix depends on the type
+                    : (v) => setState(() {
+                          _docType = v ?? kDocTypeInvoice;
+                          if (_docType != kDocTypeInvoice)
+                            _recordPaymentLater = true;
+                        })),
+            //(v) => setState(() {
+            //       _docType = v ?? kDocTypeInvoice;
+            //       if (_docType != kDocTypeInvoice)
+            //         _recordPaymentLater = true;
+            //     })),
           ),
         ),
         const SizedBox(height: 20),
@@ -450,7 +518,8 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
         InkWell(
             onTap: () async {
               final c = await context.push<Customer>(AppRoutes.customerPicker);
-              if (c != null) setState(() => _customer = c);
+              // if (c != null) setState(() => _customer = c);
+              if (c != null) _setCustomer(c);
             },
             child: Container(
               padding: const EdgeInsets.all(12),
@@ -461,11 +530,20 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                 const Icon(Icons.person_outline, color: Colors.grey),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: Text(_customer?.name ?? 'Select Customer (optional)',
+                    child: Text(
+                        _customer?.name ??
+                            widget.editInvoice?.customerName ??
+                            'Select Customer (optional)',
                         style: TextStyle(
-                            color: _customer == null
+                            color: (_customer == null &&
+                                    widget.editInvoice?.customerName == null)
                                 ? Colors.grey
                                 : Colors.black87))),
+                // Text(_customer?.name ?? 'Select Customer (optional)',
+                //     style: TextStyle(
+                //         color: _customer == null
+                //             ? Colors.grey
+                //             : Colors.black87))),
                 const Icon(Icons.chevron_right, color: Colors.grey),
               ]),
             )),

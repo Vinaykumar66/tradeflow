@@ -219,6 +219,56 @@ class InvoiceRepository implements IInvoiceRepository {
     }).eq('id', inv.id);
   }
 
+  Future<Invoice> updateDraftInvoice(
+      Invoice inv, List<InvoiceItem> items) async {
+    // Safety check: only drafts may be edited
+    final row = await supabase
+        .from(SupabaseTables.invoices)
+        .select('status')
+        .eq('id', inv.id)
+        .single();
+    if (row['status'] != kStatusDraft) {
+      throw Exception('Only draft documents can be edited.');
+    }
+
+    // 1. Update the invoice row (the number and doc type are NOT changed)
+    await supabase.from(SupabaseTables.invoices).update({
+      'customer_id': inv.customerId,
+      'customer_name': inv.customerName,
+      'customer_gstin': inv.customerGstin,
+      'place_of_supply': inv.placeOfSupply,
+      'issue_date': inv.issueDate.toIso8601String(),
+      'due_date': inv.dueDate?.toIso8601String(),
+      'subtotal': inv.subtotal,
+      'tax_amount': inv.taxAmount,
+      'total': inv.total,
+      'cgst_total': inv.cgstTotal,
+      'sgst_total': inv.sgstTotal,
+      'igst_total': inv.igstTotal,
+      'ugst_total': inv.ugstTotal,
+      'notes': inv.notes,
+      'extra_fields': inv.extraFields,
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', inv.id);
+
+    // 2. Replace the line items: delete the old ones, insert the new ones
+    await supabase
+        .from(SupabaseTables.invoiceItems)
+        .delete()
+        .eq('invoice_id', inv.id);
+    if (items.isNotEmpty) {
+      final itemMaps = items
+          .asMap()
+          .entries
+          .map((e) => e.value
+              .copyWith(sortOrder: e.key)
+              .toInsertMap(inv.id, inv.businessId))
+          .toList();
+      await supabase.from(SupabaseTables.invoiceItems).insert(itemMaps);
+    }
+    return inv.copyWith(items: items);
+  }
+
   @override
   Future<Invoice> convertToInvoice(Invoice source) async {
     final full = await getInvoice(source.businessId, source.id);

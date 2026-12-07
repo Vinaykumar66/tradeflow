@@ -241,7 +241,8 @@ GoRouter appRouter(Ref ref) {
                       if (a is CreateInvoiceArgs) {
                         return CreateInvoiceScreen(
                             initialDocType: a.docType ?? kDocTypeInvoice,
-                            initialCustomer: a.customer);
+                            initialCustomer: a.customer,
+                            editInvoice: a.editInvoice);
                       }
                       return CreateInvoiceScreen(
                           initialDocType: a is String ? a : kDocTypeInvoice);
