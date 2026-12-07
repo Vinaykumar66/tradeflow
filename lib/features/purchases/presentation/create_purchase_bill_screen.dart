@@ -13,6 +13,7 @@ import '../../../shared/models/vendor.dart';
 import '../../../shared/utils/appbar_helper.dart';
 import '../../invoices/presentation/widgets/product_picker_sheet.dart';
 import '../../vendors/application/vendor_providers.dart';
+import 'package:tradeflow/features/master_codes/presentation/master_code_field.dart';
 import '../data/purchase_bill_repository.dart';
 
 class CreatePurchaseBillScreen extends ConsumerStatefulWidget {
@@ -216,35 +217,107 @@ class _CreatePurchaseBillScreenState
     }
   }
 
+  // void _pickVendor(List<Vendor> vendors) {
+  //   showModalBottomSheet(
+  //       context: context,
+  //       builder: (ctx) => SafeArea(
+  //               child: ListView(shrinkWrap: true, children: [
+  //             const Padding(
+  //                 padding: EdgeInsets.all(16),
+  //                 child: Text('Select Vendor',
+  //                     style: TextStyle(fontWeight: FontWeight.bold))),
+  //             for (final v in vendors)
+  //               ListTile(
+  //                   title: Text(v.name),
+  //                   subtitle: v.phone != null ? Text(v.phone!) : null,
+  //                   onTap: () {
+  //                     _setVendor(v);
+  //                     Navigator.pop(ctx);
+  //                   }),
+  //             if (vendors.isEmpty)
+  //               Padding(
+  //                   padding: const EdgeInsets.all(16),
+  //                   child: Column(children: [
+  //                     const Text(
+  //                         'No vendors yet. Add one from the Vendors screen first.',
+  //                         style: TextStyle(color: Colors.grey)),
+  //                     OutlinedButton(
+  //                         onPressed: () => context.push(AppRoutes.vendors),
+  //                         child: const Text('Add Vendor')),
+  //                   ])),
+  //           ])));
+  // }
+
   void _pickVendor(List<Vendor> vendors) {
+    String query = ''; // search text inside the sheet
+
     showModalBottomSheet(
         context: context,
-        builder: (ctx) => SafeArea(
-                child: ListView(shrinkWrap: true, children: [
-              const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('Select Vendor',
-                      style: TextStyle(fontWeight: FontWeight.bold))),
-              for (final v in vendors)
-                ListTile(
-                    title: Text(v.name),
-                    subtitle: v.phone != null ? Text(v.phone!) : null,
-                    onTap: () {
-                      _setVendor(v);
-                      Navigator.pop(ctx);
-                    }),
-              if (vendors.isEmpty)
-                Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(children: [
-                      const Text(
-                          'No vendors yet. Add one from the Vendors screen first.',
-                          style: TextStyle(color: Colors.grey)),
-                      OutlinedButton(
-                          onPressed: () => context.push(AppRoutes.vendors),
-                          child: const Text('Add Vendor')),
-                    ])),
-            ])));
+        isScrollControlled: true, // lets the sheet move above the keyboard
+        builder: (ctx) => StatefulBuilder(builder: (ctx, setSheetState) {
+              final q = query.toLowerCase();
+              final shown = q.isEmpty
+                  ? vendors
+                  : vendors
+                      .where((v) =>
+                          v.name.toLowerCase().contains(q) ||
+                          (v.code?.toLowerCase().contains(q) ?? false) ||
+                          (v.phone?.contains(query) ?? false))
+                      .toList();
+
+              return SafeArea(
+                  child: Padding(
+                      padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(ctx).viewInsets.bottom),
+                      child: ListView(shrinkWrap: true, children: [
+                        const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('Select Vendor',
+                                style: TextStyle(fontWeight: FontWeight.bold))),
+                        if (vendors.isNotEmpty)
+                          Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                              child: TextField(
+                                  decoration: const InputDecoration(
+                                      hintText: 'Search code, name or phone...',
+                                      prefixIcon: Icon(Icons.search)),
+                                  onChanged: (v) =>
+                                      setSheetState(() => query = v))),
+                        for (final v in shown)
+                          ListTile(
+                              title: Row(children: [
+                                Flexible(
+                                    child: Text(v.name,
+                                        overflow: TextOverflow.ellipsis)),
+                                if (v.code != null) ...[
+                                  const SizedBox(width: 8),
+                                  MasterCodeChip(v.code!),
+                                ],
+                              ]),
+                              subtitle: v.phone != null ? Text(v.phone!) : null,
+                              onTap: () {
+                                _setVendor(v);
+                                Navigator.pop(ctx);
+                              }),
+                        if (vendors.isNotEmpty && shown.isEmpty)
+                          Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text('No vendor matches "$query"',
+                                  style: const TextStyle(color: Colors.grey))),
+                        if (vendors.isEmpty)
+                          Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(children: [
+                                const Text(
+                                    'No vendors yet. Add one from the Vendors screen first.',
+                                    style: TextStyle(color: Colors.grey)),
+                                OutlinedButton(
+                                    onPressed: () =>
+                                        context.push(AppRoutes.vendors),
+                                    child: const Text('Add Vendor')),
+                              ])),
+                      ])));
+            }));
   }
 
   Future<void> _pickDate() async {

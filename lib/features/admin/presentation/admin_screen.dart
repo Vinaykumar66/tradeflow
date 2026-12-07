@@ -51,6 +51,14 @@ class AdminScreen extends StatelessWidget {
           ),
           const Divider(),
           ListTile(
+            leading: const Icon(Icons.tag_outlined),
+            title: const Text('Number Ranges'),
+            subtitle: const Text('Codes for customers, vendors and products'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.numberRanges),
+          ),
+          const Divider(),
+          ListTile(
             leading: const Icon(Icons.business_outlined),
             title: const Text('Manage Businesses'),
             subtitle: const Text('Manage Business information and settings'),

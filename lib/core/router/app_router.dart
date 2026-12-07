@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:tradeflow/features/admin/presentation/business_settings_screen.dart'
     show BusinessSettingsScreen;
+import 'package:tradeflow/features/master_codes/presentation/number_ranges_screen.dart';
 import 'package:tradeflow/features/vendors/presentation/vendors_screen.dart';
 import '../../features/admin/presentation/printer_settings_screen.dart';
 import '../../features/admin/presentation/tax_codes_screen.dart';
@@ -112,6 +113,7 @@ abstract class AppRoutes {
   static const String termsAcceptance = '/terms-acceptance';
   static const String verifyEmail = '/verify-email';
   static const String printSettings = '/settings/print';
+  static const String numberRanges = '/admin/number-ranges';
 }
 
 // const _publicRoutes = [AppRoutes.login, AppRoutes.signup, AppRoutes.onboarding];
@@ -299,6 +301,9 @@ GoRouter appRouter(Ref ref) {
           GoRoute(
               path: AppRoutes.taxCodes,
               builder: (_, __) => const TaxCodesScreen()),
+          GoRoute(
+              path: AppRoutes.numberRanges,
+              builder: (_, __) => const NumberRangesScreen()),
           GoRoute(
               path: AppRoutes.businessSettings,
               builder: (_, __) => const BusinessSettingsScreen()),

@@ -15,6 +15,7 @@ abstract class Customer with _$Customer {
     String? city,
     String? state,
     String? gstin,
+    String? code,
     // Credit limit in paise - e.g. 10,000 = 1000000 (currency fetched from businesses.currency_symbol)
     @JsonKey(name: 'credit_limit') @Default(0) int creditLimit,
     // Outstanding balance in paise - auto-updated by SQL trigger
@@ -43,6 +44,7 @@ extension CustomerX on Customer {
         'gstin': gstin,
         'credit_limit': creditLimit,
         'payment_terms': paymentTerms,
+        'code': code,
       };
 
   // Formatted helpers

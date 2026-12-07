@@ -21,7 +21,7 @@ import '../utils/helper.dart';
 // ── NAVIGATION LAYOUT PREFERENCE ─────────────────────────────────────────────
 // Remembers whether user prefers drawer or bottom tabs on mobile
 // Web always uses drawer regardless of this setting
-final navLayoutProvider = StateProvider<bool>((ref) => false);
+final navLayoutProvider = StateProvider<bool?>((ref) => null);
 final sidebarExpandedProvider = StateProvider<bool>((ref) => false);
 const kUseNewNav = false;
 // false = bottom tabs (default mobile)
@@ -147,7 +147,8 @@ class AppShell extends ConsumerWidget {
     // Web or wide screen always uses drawer layout
     // Mobile uses whatever the user has toggled
     final isWideScreen = kIsWeb || screenWidth > 768;
-    final showDrawer = isWideScreen || useDrawer;
+    // final showDrawer = isWideScreen || useDrawer;
+    final showDrawer = useDrawer ?? isWideScreen;
 
     // Filter tabs by permissions — show all while loading
     final visibleTabs = _allTabs.where((tab) {
@@ -287,16 +288,25 @@ class _DrawerLayout extends ConsumerWidget {
               ),
               actions: [
                 // Show toggle button only on mobile — switches back to bottom tabs
-                if (!isWideScreen)
-                  IconButton(
-                      icon: const Icon(Icons.tab_outlined),
-                      tooltip: 'Switch to Bottom Tabs',
-                      onPressed: () {
-                        visibleTabs.length < 2
-                            ? null
-                            : ref.read(navLayoutProvider.notifier).state =
-                                false;
-                      }),
+                // if (!isWideScreen)
+                //   IconButton(
+                //       icon: const Icon(Icons.tab_outlined),
+                //       tooltip: 'Switch to Bottom Tabs',
+                //       onPressed: () {
+                //         visibleTabs.length < 2
+                //             ? null
+                //             : ref.read(navLayoutProvider.notifier).state =
+                //                 false;
+                //       }),
+                IconButton(
+                  icon: const Icon(Icons.tab_outlined),
+                  tooltip: 'Switch to Bottom Tabs',
+                  // Bottom tabs need at least 2 tabs to be useful
+                  onPressed: visibleTabs.length < 2
+                      ? null
+                      : () =>
+                          ref.read(navLayoutProvider.notifier).state = false,
+                ),
                 IconButton(
                     icon: const Icon(Icons.switch_access_shortcut),
                     tooltip: 'Switch Business account',
@@ -542,6 +552,13 @@ class _DrawerLayout extends ConsumerWidget {
                         _logout(context, ref);
                       }
                     }),
+                IconButton(
+                    icon: const Icon(Icons.help_outline),
+                    tooltip: 'Help',
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const HelpChatScreen()))),
               ],
             ),
 
@@ -658,6 +675,10 @@ class _BottomTabLayout extends ConsumerWidget {
             onPressed: () => ref.read(navLayoutProvider.notifier).state = true,
           ),
           IconButton(
+              icon: const Icon(Icons.switch_access_shortcut),
+              tooltip: 'Switch Business account',
+              onPressed: () => _showBusinessPicker(context, ref)),
+          IconButton(
               icon: const Icon(Icons.account_circle_outlined),
               onPressed: () => context.push(AppRoutes.profile)),
           IconButton(
@@ -670,6 +691,11 @@ class _BottomTabLayout extends ConsumerWidget {
                   _logout(context, ref);
                 }
               }),
+          IconButton(
+              icon: const Icon(Icons.help_outline),
+              tooltip: 'Help',
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const HelpChatScreen()))),
         ],
       ),
 
@@ -723,65 +749,83 @@ class _ScrollableBottomNav extends StatelessWidget {
         // instead of squeezing the tabs into a fixed 64 px box.
         child: SafeArea(
           top: false,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal, // still scrolls sideways
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: tabs.asMap().entries.map((entry) {
-                final i = entry.key;
-                final tab = entry.value;
-                final isSelected = i == selectedIndex;
+          child:
+              // SingleChildScrollView(
+              //   scrollDirection: Axis.horizontal, // still scrolls sideways
+              //   padding: const EdgeInsets.symmetric(horizontal: 4),
+              //   child: Row(
+              //     crossAxisAlignment: CrossAxisAlignment.center,
+              //     children: tabs.asMap().entries.map((entry) {
+              LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal, // still scrolls sideways
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: ConstrainedBox(
+                // At least the bar's full width, so tabs can be centered.
+                // On phones with many tabs it still scrolls as before.
+                constraints: BoxConstraints(minWidth: constraints.maxWidth - 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: tabs.asMap().entries.map((entry) {
+                    final i = entry.key;
+                    final tab = entry.value;
+                    final isSelected = i == selectedIndex;
 
-                return GestureDetector(
-                  onTap: () => onTap(i),
-                  behavior: HitTestBehavior.opaque, // whole pill is tappable
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    // Selected tab is a wider pill, others are narrower
-                    width: isSelected ? 100 : 64,
-                    // Minimum height only: can grow taller, never squeezed
-                    constraints: const BoxConstraints(minHeight: 52),
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    margin:
-                        const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-                    decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.primary.withValues(alpha: 0.12)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12)),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min, // only as tall as needed
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(isSelected ? tab.activeIcon : tab.icon,
-                            size: 22,
+                    return GestureDetector(
+                      onTap: () => onTap(i),
+                      behavior:
+                          HitTestBehavior.opaque, // whole pill is tappable
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        // Selected tab is a wider pill, others are narrower
+                        width: isSelected ? 100 : 64,
+                        // Minimum height only: can grow taller, never squeezed
+                        constraints: const BoxConstraints(minHeight: 52),
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        margin: const EdgeInsets.symmetric(
+                            horizontal: 2, vertical: 4),
+                        decoration: BoxDecoration(
                             color: isSelected
-                                ? AppColors.primary
-                                : Colors.grey.shade500),
-                        const SizedBox(height: 3),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Text(
-                            tab.label,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                fontSize: isSelected ? 10 : 9,
-                                fontWeight: isSelected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
+                                ? AppColors.primary.withValues(alpha: 0.12)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12)),
+                        child: Column(
+                          mainAxisSize:
+                              MainAxisSize.min, // only as tall as needed
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(isSelected ? tab.activeIcon : tab.icon,
+                                size: 22,
                                 color: isSelected
                                     ? AppColors.primary
                                     : Colors.grey.shade500),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                          ),
+                            const SizedBox(height: 3),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              child: Text(
+                                tab.label,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    fontSize: isSelected ? 10 : 9,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : Colors.grey.shade500),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
             ),
           ),
         ),

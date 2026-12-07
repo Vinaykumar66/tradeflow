@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tradeflow/features/master_codes/presentation/master_code_field.dart';
 import '../../../../core/supabase/supabase_client.dart';
 import '../../../../shared/models/product.dart';
 import 'package:go_router/go_router.dart';
@@ -45,6 +46,7 @@ class _ProductPickerSheetState extends ConsumerState<ProductPickerSheet> {
 
   @override
   void initState() {
+    super.initState();
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       _searchCtrl.text = widget.initialQuery!;
       _search(widget.initialQuery!);
@@ -98,17 +100,45 @@ class _ProductPickerSheetState extends ConsumerState<ProductPickerSheet> {
     _search(code);
   }
 
+  // Future<void> _search(String query) async {
+  //   setState(() => _loading = true);
+  //   try {
+  //     final rows = await supabase
+  //         .from('products')
+  //         .select()
+  //         .eq('business_id', widget.bizId)
+  //         .eq('is_active', true)
+  //         .or(query.isEmpty
+  //             ? 'id.neq.null'
+  //             : 'name.ilike.%$query%,sku.ilike.%$query%,barcode.eq.$query')
+  //         .order('name')
+  //         .limit(30);
+  //     if (mounted)
+  //       setState(() {
+  //         _results = rows.map((r) => Product.fromJson(r)).toList();
+  //         _loading = false;
+  //       });
+  //   } catch (e) {
+  //     if (mounted) setState(() => _loading = false);
+  //   }
+  // }
+
   Future<void> _search(String query) async {
     setState(() => _loading = true);
+
+    // Commas and brackets break Supabase's "or" filter, so remove them.
+    final safe = query.replaceAll(RegExp(r'[,()]'), ' ').trim();
+
     try {
       final rows = await supabase
           .from('products')
           .select()
           .eq('business_id', widget.bizId)
           .eq('is_active', true)
-          .or(query.isEmpty
+          .or(safe.isEmpty
               ? 'id.neq.null'
-              : 'name.ilike.%$query%,sku.ilike.%$query%,barcode.eq.$query')
+              // code + name + SKU (partial, any case), barcode (exact)
+              : 'code.ilike.%$safe%,name.ilike.%$safe%,sku.ilike.%$safe%,barcode.eq.$safe')
           .order('name')
           .limit(30);
       if (mounted)
@@ -117,6 +147,7 @@ class _ProductPickerSheetState extends ConsumerState<ProductPickerSheet> {
           _loading = false;
         });
     } catch (e) {
+      debugPrint('Product search error: $e');
       if (mounted) setState(() => _loading = false);
     }
   }
@@ -148,7 +179,8 @@ class _ProductPickerSheetState extends ConsumerState<ProductPickerSheet> {
                       controller: _searchCtrl,
                       autofocus: true,
                       decoration: InputDecoration(
-                          hintText: 'Search product name, SKU or scan barcode…',
+                          hintText:
+                              'Search with product code, name, SKU or scan barcode…',
                           prefixIcon: const Icon(Icons.search),
                           // Scan icon — reuses the same shared scanner as Catalog
                           suffixIcon: IconButton(
@@ -188,7 +220,16 @@ class _ProductPickerSheetState extends ConsumerState<ProductPickerSheet> {
                             itemBuilder: (_, i) {
                               final p = _results[i];
                               return ListTile(
-                                  title: Text(p.name),
+                                  //  Text(p.name),
+                                  title: Row(children: [
+                                    Flexible(
+                                        child: Text(p.name,
+                                            overflow: TextOverflow.ellipsis)),
+                                    if (p.code != null) ...[
+                                      const SizedBox(width: 8),
+                                      MasterCodeChip(p.code!),
+                                    ],
+                                  ]),
                                   subtitle: Text(
                                       'SKU: ${p.sku}  |  Stock: ${p.stockQty}'),
                                   trailing: Text((p.sellingPrice / 100)

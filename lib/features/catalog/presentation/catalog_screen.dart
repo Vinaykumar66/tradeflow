@@ -6,6 +6,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tradeflow/shared/widgets/barcode_handler.dart';
 import 'package:tradeflow/shared/widgets/draggable_fab.dart';
+import 'package:tradeflow/features/master_codes/presentation/master_code_field.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../features/auth/application/auth_providers.dart';
@@ -81,12 +82,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 
     // Filter products locally — no separate provider needed
     final filtered = allProducts.where((p) {
+      final q = _searchQuery.toLowerCase();
       final matchesSearch = _searchQuery.isEmpty ||
-          p.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          (p.sku?.toLowerCase().contains(_searchQuery.toLowerCase()) ??
-              false) ||
-          (p.barcode?.toLowerCase().contains(_searchQuery.toLowerCase()) ??
-              false);
+          p.name.toLowerCase().contains(q) ||
+          (p.code?.toLowerCase().contains(q) ?? false) ||
+          p.sku.toLowerCase().contains(q) ||
+          (p.barcode?.toLowerCase().contains(q) ?? false);
       final matchesCategory =
           _selectedCategory == null || p.category == _selectedCategory;
       return matchesSearch && matchesCategory;
@@ -110,7 +111,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   child: TextField(
                 controller: _searchCtrl,
                 decoration: InputDecoration(
-                    hintText: 'Search name, SKU or barcode...',
+                    hintText: 'Search code, name, SKU or barcode...',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -251,8 +252,18 @@ class _ProductTile extends StatelessWidget {
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => _placeholder())
                       : _placeholder()),
-              title: Text(product.name,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              // title: Text(product.name,
+              //     style: const TextStyle(fontWeight: FontWeight.w600)),
+              title: Row(children: [
+                Flexible(
+                    child: Text(product.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600))),
+                if (product.code != null) ...[
+                  const SizedBox(width: 8),
+                  MasterCodeChip(product.code!),
+                ],
+              ]),
               subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

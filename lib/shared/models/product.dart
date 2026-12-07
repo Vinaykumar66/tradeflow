@@ -17,6 +17,7 @@ abstract class Product with _$Product {
     String? category,
     String? barcode,
     String? brand,
+    String? code,
     required String description,
     @JsonKey(name: 'image_url') String? imageUrl,
     String? unit,
@@ -100,6 +101,7 @@ extension ProductX on Product {
         'round_off': roundOff,
         'extra_fields': extraFields,
         'template_snapshot': templateSnapshot,
+        'code': code,
       };
 
   // ── Price formatters ────────────────────────────────────────────────────────

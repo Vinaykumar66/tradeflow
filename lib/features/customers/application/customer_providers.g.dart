@@ -22,7 +22,7 @@ final customerListProvider = AutoDisposeStreamProvider<List<Customer>>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef CustomerListRef = AutoDisposeStreamProviderRef<List<Customer>>;
-String _$overdueCustomersHash() => r'6ff1fc6f2ee2e785d3f7865315c8f7b12d74d0e9';
+String _$overdueCustomersHash() => r'db3a845994c53cb72c5859ed7fc51fa87f8790f2';
 
 /// See also [overdueCustomers].
 @ProviderFor(overdueCustomers)
@@ -40,7 +40,7 @@ final overdueCustomersProvider =
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef OverdueCustomersRef = AutoDisposeStreamProviderRef<List<Customer>>;
-String _$filteredCustomersHash() => r'4143864f8da543815ec914771056c7078708ef50';
+String _$filteredCustomersHash() => r'3f948a1bbfe60677c217611a3f523c1544fbc27f';
 
 /// See also [filteredCustomers].
 @ProviderFor(filteredCustomers)

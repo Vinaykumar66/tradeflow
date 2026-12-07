@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../../shared/models/customer.dart';
 import '../../../shared/utils/appbar_helper.dart';
 import '../application/customer_providers.dart';
+import '../../master_codes/presentation/master_code_field.dart';
 
 class CustomerPickerScreen extends ConsumerStatefulWidget {
   const CustomerPickerScreen({super.key});
@@ -31,12 +32,13 @@ class _CustomerPickerScreenState extends ConsumerState<CustomerPickerScreen> {
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(customerListProvider).asData?.value ?? [];
-
+    final q = _query.toLowerCase();
     final filtered = _query.isEmpty
         ? all
         : all
             .where((c) =>
-                c.name.toLowerCase().contains(_query.toLowerCase()) ||
+                c.name.toLowerCase().contains(q) ||
+                (c.code?.toLowerCase().contains(q) ?? false) ||
                 (c.phone?.contains(_query) ?? false))
             .toList();
 
@@ -54,7 +56,7 @@ class _CustomerPickerScreenState extends ConsumerState<CustomerPickerScreen> {
               controller: _searchCtrl,
               autofocus: true,
               decoration: InputDecoration(
-                  hintText: 'Search name or phone...',
+                  hintText: 'Search code, name or phone...',
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
@@ -92,7 +94,15 @@ class _CustomerPickerScreenState extends ConsumerState<CustomerPickerScreen> {
                             child: Text(c.name.isNotEmpty
                                 ? c.name[0].toUpperCase()
                                 : '?')),
-                        title: Text(c.name),
+                        title: Row(children: [
+                          Flexible(
+                              child: Text(c.name,
+                                  overflow: TextOverflow.ellipsis)),
+                          if (c.code != null) ...[
+                            const SizedBox(width: 8),
+                            MasterCodeChip(c.code!),
+                          ],
+                        ]),
                         subtitle: Text(c.phone ?? 'No phone'),
                         onTap: () => context.pop(c));
                   }),

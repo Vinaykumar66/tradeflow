@@ -29,7 +29,8 @@ mixin _$Customer {
   String? get address => throw _privateConstructorUsedError;
   String? get city => throw _privateConstructorUsedError;
   String? get state => throw _privateConstructorUsedError;
-  String? get gstin =>
+  String? get gstin => throw _privateConstructorUsedError;
+  String? get code =>
       throw _privateConstructorUsedError; // Credit limit in paise - e.g. 10,000 = 1000000 (currency fetched from businesses.currency_symbol)
   @JsonKey(name: 'credit_limit')
   int get creditLimit =>
@@ -69,6 +70,7 @@ abstract class $CustomerCopyWith<$Res> {
       String? city,
       String? state,
       String? gstin,
+      String? code,
       @JsonKey(name: 'credit_limit') int creditLimit,
       @JsonKey(name: 'outstanding') int outstanding,
       @JsonKey(name: 'payment_terms') int paymentTerms,
@@ -100,6 +102,7 @@ class _$CustomerCopyWithImpl<$Res, $Val extends Customer>
     Object? city = freezed,
     Object? state = freezed,
     Object? gstin = freezed,
+    Object? code = freezed,
     Object? creditLimit = null,
     Object? outstanding = null,
     Object? paymentTerms = null,
@@ -143,6 +146,10 @@ class _$CustomerCopyWithImpl<$Res, $Val extends Customer>
           ? _value.gstin
           : gstin // ignore: cast_nullable_to_non_nullable
               as String?,
+      code: freezed == code
+          ? _value.code
+          : code // ignore: cast_nullable_to_non_nullable
+              as String?,
       creditLimit: null == creditLimit
           ? _value.creditLimit
           : creditLimit // ignore: cast_nullable_to_non_nullable
@@ -185,6 +192,7 @@ abstract class _$$CustomerImplCopyWith<$Res>
       String? city,
       String? state,
       String? gstin,
+      String? code,
       @JsonKey(name: 'credit_limit') int creditLimit,
       @JsonKey(name: 'outstanding') int outstanding,
       @JsonKey(name: 'payment_terms') int paymentTerms,
@@ -214,6 +222,7 @@ class __$$CustomerImplCopyWithImpl<$Res>
     Object? city = freezed,
     Object? state = freezed,
     Object? gstin = freezed,
+    Object? code = freezed,
     Object? creditLimit = null,
     Object? outstanding = null,
     Object? paymentTerms = null,
@@ -257,6 +266,10 @@ class __$$CustomerImplCopyWithImpl<$Res>
           ? _value.gstin
           : gstin // ignore: cast_nullable_to_non_nullable
               as String?,
+      code: freezed == code
+          ? _value.code
+          : code // ignore: cast_nullable_to_non_nullable
+              as String?,
       creditLimit: null == creditLimit
           ? _value.creditLimit
           : creditLimit // ignore: cast_nullable_to_non_nullable
@@ -294,6 +307,7 @@ class _$CustomerImpl implements _Customer {
       this.city,
       this.state,
       this.gstin,
+      this.code,
       @JsonKey(name: 'credit_limit') this.creditLimit = 0,
       @JsonKey(name: 'outstanding') this.outstanding = 0,
       @JsonKey(name: 'payment_terms') this.paymentTerms = 0,
@@ -322,6 +336,8 @@ class _$CustomerImpl implements _Customer {
   final String? state;
   @override
   final String? gstin;
+  @override
+  final String? code;
 // Credit limit in paise - e.g. 10,000 = 1000000 (currency fetched from businesses.currency_symbol)
   @override
   @JsonKey(name: 'credit_limit')
@@ -343,7 +359,7 @@ class _$CustomerImpl implements _Customer {
 
   @override
   String toString() {
-    return 'Customer(id: $id, businessId: $businessId, name: $name, email: $email, phone: $phone, address: $address, city: $city, state: $state, gstin: $gstin, creditLimit: $creditLimit, outstanding: $outstanding, paymentTerms: $paymentTerms, isActive: $isActive, createdAt: $createdAt)';
+    return 'Customer(id: $id, businessId: $businessId, name: $name, email: $email, phone: $phone, address: $address, city: $city, state: $state, gstin: $gstin, code: $code, creditLimit: $creditLimit, outstanding: $outstanding, paymentTerms: $paymentTerms, isActive: $isActive, createdAt: $createdAt)';
   }
 
   @override
@@ -361,6 +377,7 @@ class _$CustomerImpl implements _Customer {
             (identical(other.city, city) || other.city == city) &&
             (identical(other.state, state) || other.state == state) &&
             (identical(other.gstin, gstin) || other.gstin == gstin) &&
+            (identical(other.code, code) || other.code == code) &&
             (identical(other.creditLimit, creditLimit) ||
                 other.creditLimit == creditLimit) &&
             (identical(other.outstanding, outstanding) ||
@@ -386,6 +403,7 @@ class _$CustomerImpl implements _Customer {
       city,
       state,
       gstin,
+      code,
       creditLimit,
       outstanding,
       paymentTerms,
@@ -419,6 +437,7 @@ abstract class _Customer implements Customer {
           final String? city,
           final String? state,
           final String? gstin,
+          final String? code,
           @JsonKey(name: 'credit_limit') final int creditLimit,
           @JsonKey(name: 'outstanding') final int outstanding,
           @JsonKey(name: 'payment_terms') final int paymentTerms,
@@ -447,8 +466,10 @@ abstract class _Customer implements Customer {
   @override
   String? get state;
   @override
+  String? get gstin;
+  @override
   String?
-      get gstin; // Credit limit in paise - e.g. 10,000 = 1000000 (currency fetched from businesses.currency_symbol)
+      get code; // Credit limit in paise - e.g. 10,000 = 1000000 (currency fetched from businesses.currency_symbol)
   @override
   @JsonKey(name: 'credit_limit')
   int get creditLimit; // Outstanding balance in paise - auto-updated by SQL trigger

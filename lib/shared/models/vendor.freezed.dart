@@ -30,6 +30,7 @@ mixin _$Vendor {
   String? get address => throw _privateConstructorUsedError;
   String? get city => throw _privateConstructorUsedError;
   String? get state => throw _privateConstructorUsedError;
+  String? get code => throw _privateConstructorUsedError;
   @JsonKey(name: 'is_active')
   bool? get isActive => throw _privateConstructorUsedError;
   int get outstanding => throw _privateConstructorUsedError;
@@ -58,6 +59,7 @@ abstract class $VendorCopyWith<$Res> {
       String? address,
       String? city,
       String? state,
+      String? code,
       @JsonKey(name: 'is_active') bool? isActive,
       int outstanding});
 }
@@ -86,6 +88,7 @@ class _$VendorCopyWithImpl<$Res, $Val extends Vendor>
     Object? address = freezed,
     Object? city = freezed,
     Object? state = freezed,
+    Object? code = freezed,
     Object? isActive = freezed,
     Object? outstanding = null,
   }) {
@@ -126,6 +129,10 @@ class _$VendorCopyWithImpl<$Res, $Val extends Vendor>
           ? _value.state
           : state // ignore: cast_nullable_to_non_nullable
               as String?,
+      code: freezed == code
+          ? _value.code
+          : code // ignore: cast_nullable_to_non_nullable
+              as String?,
       isActive: freezed == isActive
           ? _value.isActive
           : isActive // ignore: cast_nullable_to_non_nullable
@@ -155,6 +162,7 @@ abstract class _$$VendorImplCopyWith<$Res> implements $VendorCopyWith<$Res> {
       String? address,
       String? city,
       String? state,
+      String? code,
       @JsonKey(name: 'is_active') bool? isActive,
       int outstanding});
 }
@@ -181,6 +189,7 @@ class __$$VendorImplCopyWithImpl<$Res>
     Object? address = freezed,
     Object? city = freezed,
     Object? state = freezed,
+    Object? code = freezed,
     Object? isActive = freezed,
     Object? outstanding = null,
   }) {
@@ -221,6 +230,10 @@ class __$$VendorImplCopyWithImpl<$Res>
           ? _value.state
           : state // ignore: cast_nullable_to_non_nullable
               as String?,
+      code: freezed == code
+          ? _value.code
+          : code // ignore: cast_nullable_to_non_nullable
+              as String?,
       isActive: freezed == isActive
           ? _value.isActive
           : isActive // ignore: cast_nullable_to_non_nullable
@@ -246,6 +259,7 @@ class _$VendorImpl implements _Vendor {
       this.address,
       this.city,
       this.state,
+      this.code,
       @JsonKey(name: 'is_active') this.isActive = true,
       this.outstanding = 0});
 
@@ -272,6 +286,8 @@ class _$VendorImpl implements _Vendor {
   @override
   final String? state;
   @override
+  final String? code;
+  @override
   @JsonKey(name: 'is_active')
   final bool? isActive;
   @override
@@ -280,7 +296,7 @@ class _$VendorImpl implements _Vendor {
 
   @override
   String toString() {
-    return 'Vendor(id: $id, businessId: $businessId, name: $name, phone: $phone, email: $email, gstin: $gstin, address: $address, city: $city, state: $state, isActive: $isActive, outstanding: $outstanding)';
+    return 'Vendor(id: $id, businessId: $businessId, name: $name, phone: $phone, email: $email, gstin: $gstin, address: $address, city: $city, state: $state, code: $code, isActive: $isActive, outstanding: $outstanding)';
   }
 
   @override
@@ -298,6 +314,7 @@ class _$VendorImpl implements _Vendor {
             (identical(other.address, address) || other.address == address) &&
             (identical(other.city, city) || other.city == city) &&
             (identical(other.state, state) || other.state == state) &&
+            (identical(other.code, code) || other.code == code) &&
             (identical(other.isActive, isActive) ||
                 other.isActive == isActive) &&
             (identical(other.outstanding, outstanding) ||
@@ -307,7 +324,7 @@ class _$VendorImpl implements _Vendor {
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode => Object.hash(runtimeType, id, businessId, name, phone,
-      email, gstin, address, city, state, isActive, outstanding);
+      email, gstin, address, city, state, code, isActive, outstanding);
 
   /// Create a copy of Vendor
   /// with the given fields replaced by the non-null parameter values.
@@ -336,6 +353,7 @@ abstract class _Vendor implements Vendor {
       final String? address,
       final String? city,
       final String? state,
+      final String? code,
       @JsonKey(name: 'is_active') final bool? isActive,
       final int outstanding}) = _$VendorImpl;
 
@@ -360,6 +378,8 @@ abstract class _Vendor implements Vendor {
   String? get city;
   @override
   String? get state;
+  @override
+  String? get code;
   @override
   @JsonKey(name: 'is_active')
   bool? get isActive;

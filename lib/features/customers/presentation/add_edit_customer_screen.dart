@@ -14,6 +14,9 @@ import '../../business/application/business_providers.dart'
     show activeBusinessProvider;
 import '../application/customer_providers.dart';
 import '../../../core/config/country_tax_config.dart';
+import '../../master_codes/application/master_number_range_providers.dart';
+import '../../master_codes/data/master_number_range.dart';
+import '../../master_codes/presentation/master_code_field.dart';
 
 class AddEditCustomerScreen extends ConsumerStatefulWidget {
   final Customer? customer;
@@ -33,6 +36,7 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
   final _stateCtrl = TextEditingController();
   final _gstinCtrl = TextEditingController();
   final _creditCtrl = TextEditingController(text: '0.00');
+  final _codeCtrl = TextEditingController();
   int _paymentTerms = 0;
   bool get _isEditing => widget.customer != null;
 
@@ -64,19 +68,72 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
       _cityCtrl,
       _stateCtrl,
       _gstinCtrl,
-      _creditCtrl
+      _creditCtrl,
+      _creditCtrl,
+      _codeCtrl
     ]) c.dispose();
     super.dispose();
   }
 
+  // Future<void> _onSubmit() async {
+  //   if (!_formKey.currentState!.validate()) return;
+  //   final biz = ref.read(activeBusinessProvider).asData?.value;
+  //   final credit = ((double.tryParse(_creditCtrl.text) ?? 0) * 100).toInt();
+  //   final customer = Customer(
+  //     id: _isEditing ? widget.customer!.id : '',
+  //     businessId: biz?.id ?? '',
+  //     name: _nameCtrl.text.trim(),
+  //     phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
+  //     email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
+  //     address:
+  //         _addressCtrl.text.trim().isEmpty ? null : _addressCtrl.text.trim(),
+  //     city: _cityCtrl.text.trim().isEmpty ? null : _cityCtrl.text.trim(),
+  //     state: _stateCtrl.text.trim().isEmpty ? null : _stateCtrl.text.trim(),
+  //     gstin: _gstinCtrl.text.trim().isEmpty
+  //         ? null
+  //         : _gstinCtrl.text.trim().toUpperCase(),
+  //     creditLimit: credit,
+  //     paymentTerms: _paymentTerms,
+  //     createdAt: widget.customer?.createdAt ?? DateTime.now(),
+  //   );
+  //   await ref.read(saveCustomerNotifierProvider.notifier).save(customer);
+  //   if (mounted) Navigator.pop(context);
+  // }
+
   Future<void> _onSubmit() async {
     if (!_formKey.currentState!.validate()) return;
+
     final biz = ref.read(activeBusinessProvider).asData?.value;
+    if (biz == null) {
+      _showError('No active business');
+      return;
+    }
+
+    // Master code: keep a saved code; otherwise take the next Auto code
+    // or check the typed Manual code.
+    String? code = widget.customer?.code;
+    if (code == null || code.isEmpty) {
+      try {
+        code = await ref
+            .read(masterNumberRangeRepositoryProvider)
+            .resolveCodeForSave(
+              businessId: biz.id,
+              type: MasterEntityType.customer,
+              manualInput: _codeCtrl.text,
+              excludeId: _isEditing ? widget.customer!.id : null,
+            );
+      } on MasterCodeException catch (e) {
+        _showError(e.message);
+        return;
+      }
+    }
+
     final credit = ((double.tryParse(_creditCtrl.text) ?? 0) * 100).toInt();
     final customer = Customer(
       id: _isEditing ? widget.customer!.id : '',
-      businessId: biz?.id ?? '',
+      businessId: biz.id,
       name: _nameCtrl.text.trim(),
+      code: code,
       phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
       email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
       address:
@@ -90,8 +147,28 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
       paymentTerms: _paymentTerms,
       createdAt: widget.customer?.createdAt ?? DateTime.now(),
     );
+
     await ref.read(saveCustomerNotifierProvider.notifier).save(customer);
+
+    // Refresh the "Next code" preview for the next form.
+    ref.invalidate(masterNumberRangesProvider(biz.id));
+
+    // Stay on the screen if the save failed (e.g. duplicate code).
+    final saveState = ref.read(saveCustomerNotifierProvider);
+    if (saveState is AsyncError) {
+      _showError('Could not save: ${saveState.error}');
+      return;
+    }
+
     if (mounted) Navigator.pop(context);
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(message),
+        backgroundColor: AppColors.error,
+        behavior: SnackBarBehavior.floating));
   }
 
   @override
@@ -161,7 +238,16 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
             ],
           ),
           const SizedBox(height: 20),
-
+          if (biz != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: MasterCodeField(
+                businessId: biz.id,
+                entityType: MasterEntityType.customer,
+                controller: _codeCtrl,
+                existingCode: widget.customer?.code,
+              ),
+            ),
           _f(_nameCtrl, 'Customer Name *',
               validator: (v) => v!.trim().isEmpty ? 'Name required' : null),
           _f(_phoneCtrl, 'Phone Number', type: TextInputType.phone),

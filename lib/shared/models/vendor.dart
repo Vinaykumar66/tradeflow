@@ -14,6 +14,7 @@ abstract class Vendor with _$Vendor {
     String? address,
     String? city,
     String? state,
+    String? code,
     @JsonKey(name: 'is_active') @Default(true) bool? isActive,
     @Default(0) int outstanding,
   }) = _Vendor;
@@ -33,5 +34,6 @@ extension VendorX on Vendor {
         'city': city,
         'state': state,
         'is_active': isActive,
+        'code': code,
       };
 }

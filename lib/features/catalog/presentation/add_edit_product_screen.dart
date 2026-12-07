@@ -11,6 +11,9 @@ import 'package:tradeflow/shared/models/business.dart';
 import 'package:tradeflow/shared/models/license_tier.dart';
 import 'package:tradeflow/shared/utils/helper.dart';
 import 'package:tradeflow/shared/widgets/barcode_handler.dart';
+import 'package:tradeflow/features/master_codes/application/master_number_range_providers.dart';
+import 'package:tradeflow/features/master_codes/data/master_number_range.dart';
+import 'package:tradeflow/features/master_codes/presentation/master_code_field.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/constants/permission_keys.dart';
 import '../../../core/di/repository_providers.dart';
@@ -55,6 +58,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
   final _descCtrl = TextEditingController();
   final _hsnSacCtrl = TextEditingController();
   final _commodityCtrl = TextEditingController();
+  final _codeCtrl = TextEditingController();
   String? _selectedTaxCodeId;
   bool _taxInclusive = false;
 
@@ -115,7 +119,8 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
       _reorderCtrl,
       _descCtrl,
       _hsnSacCtrl,
-      _commodityCtrl
+      _commodityCtrl,
+      _codeCtrl
     ]) c.dispose();
     super.dispose();
   }
@@ -199,7 +204,25 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
           backgroundColor: Colors.red));
       return;
     }
-
+    String? code = widget.product?.code;
+    if (code == null || code.isEmpty) {
+      try {
+        code = await ref
+            .read(masterNumberRangeRepositoryProvider)
+            .resolveCodeForSave(
+              businessId: bizId,
+              type: MasterEntityType.product,
+              manualInput: _codeCtrl.text,
+              excludeId: _isEditing ? widget.product!.id : null,
+            );
+      } on MasterCodeException catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(e.message), backgroundColor: Colors.red));
+        }
+        return;
+      }
+    }
     final uid = ref.read(AuthProvider.currentSupabaseUserProvider)?.id ?? '';
 
     // Upload image — only runs if user picked one
@@ -214,6 +237,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
       id: _isEditing ? widget.product!.id : '',
       businessId: bizId,
       name: _nameCtrl.text.trim(),
+      code: code,
       sku: _skuCtrl.text.trim(),
       barcode:
           _barcodeCtrl.text.trim().isEmpty ? null : _barcodeCtrl.text.trim(),
@@ -246,6 +270,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
     // ── FIX 2: Wrap save in try/catch so errors are shown to user ────────
     try {
       await ref.read(saveProductNotifierProvider.notifier).save(product);
+      ref.invalidate(masterNumberRangesProvider(bizId)); // refresh "Next code"
       debugPrint('Product saved successfully');
       // if (mounted) Navigator.pop(context);
       if (mounted) context.go(AppRoutes.catalog);
@@ -486,6 +511,16 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
             ],
           ),
           const SizedBox(height: 12),
+          if (biz != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 12, right: 12, bottom: 12),
+              child: MasterCodeField(
+                businessId: biz.id,
+                entityType: MasterEntityType.product,
+                controller: _codeCtrl,
+                existingCode: widget.product?.code,
+              ),
+            ),
           _f(_nameCtrl, 'Product Name *',
               validator: (v) => v!.trim().isEmpty ? 'Name required' : null),
           _f(_skuCtrl, 'SKU (optional)'),

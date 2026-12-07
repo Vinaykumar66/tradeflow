@@ -26,11 +26,22 @@ Stream<List<Customer>> customerList(CustomerListRef ref) async* {
 }
 
 @riverpod
-Stream<List<Customer>> overdueCustomers(OverdueCustomersRef ref) {
+Stream<List<Customer>> overdueCustomers(OverdueCustomersRef ref) async* {
   final biz = ref.watch(activeBusinessProvider).asData?.value?.id;
-  if (biz == null) return const Stream.empty();
-  return ref.watch(customerRepositoryProvider).streamOverdueCustomers(biz);
+
+  // No business yet: send an empty list right away (never Stream.empty, R-16)
+  if (biz == null) {
+    yield [];
+    return;
+  }
+
+  yield* ref.watch(customerRepositoryProvider).streamOverdueCustomers(biz);
 }
+// Stream<List<Customer>> overdueCustomers(OverdueCustomersRef ref) {
+//   final biz = ref.watch(activeBusinessProvider).asData?.value?.id;
+//   if (biz == null) return const Stream.empty();
+//   return ref.watch(customerRepositoryProvider).streamOverdueCustomers(biz);
+// }
 
 @riverpod
 class CustomerSearchQuery extends _$CustomerSearchQuery {
@@ -59,6 +70,7 @@ AsyncValue<List<Customer>> filteredCustomers(FilteredCustomersRef ref) {
   if (q.isNotEmpty)
     list = list
         .where((c) =>
+            (c.code?.toLowerCase().contains(q) ?? false) ||
             c.name.toLowerCase().contains(q) ||
             (c.phone?.contains(q) ?? false) ||
             (c.gstin?.toLowerCase().contains(q) ?? false))

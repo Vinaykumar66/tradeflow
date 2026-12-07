@@ -28,6 +28,7 @@ mixin _$Product {
   String? get category => throw _privateConstructorUsedError;
   String? get barcode => throw _privateConstructorUsedError;
   String? get brand => throw _privateConstructorUsedError;
+  String? get code => throw _privateConstructorUsedError;
   String get description => throw _privateConstructorUsedError;
   @JsonKey(name: 'image_url')
   String? get imageUrl => throw _privateConstructorUsedError;
@@ -105,6 +106,7 @@ abstract class $ProductCopyWith<$Res> {
       String? category,
       String? barcode,
       String? brand,
+      String? code,
       String description,
       @JsonKey(name: 'image_url') String? imageUrl,
       String? unit,
@@ -157,6 +159,7 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
     Object? category = freezed,
     Object? barcode = freezed,
     Object? brand = freezed,
+    Object? code = freezed,
     Object? description = null,
     Object? imageUrl = freezed,
     Object? unit = freezed,
@@ -213,6 +216,10 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
       brand: freezed == brand
           ? _value.brand
           : brand // ignore: cast_nullable_to_non_nullable
+              as String?,
+      code: freezed == code
+          ? _value.code
+          : code // ignore: cast_nullable_to_non_nullable
               as String?,
       description: null == description
           ? _value.description
@@ -341,6 +348,7 @@ abstract class _$$ProductImplCopyWith<$Res> implements $ProductCopyWith<$Res> {
       String? category,
       String? barcode,
       String? brand,
+      String? code,
       String description,
       @JsonKey(name: 'image_url') String? imageUrl,
       String? unit,
@@ -391,6 +399,7 @@ class __$$ProductImplCopyWithImpl<$Res>
     Object? category = freezed,
     Object? barcode = freezed,
     Object? brand = freezed,
+    Object? code = freezed,
     Object? description = null,
     Object? imageUrl = freezed,
     Object? unit = freezed,
@@ -447,6 +456,10 @@ class __$$ProductImplCopyWithImpl<$Res>
       brand: freezed == brand
           ? _value.brand
           : brand // ignore: cast_nullable_to_non_nullable
+              as String?,
+      code: freezed == code
+          ? _value.code
+          : code // ignore: cast_nullable_to_non_nullable
               as String?,
       description: null == description
           ? _value.description
@@ -571,6 +584,7 @@ class _$ProductImpl implements _Product {
       this.category,
       this.barcode,
       this.brand,
+      this.code,
       required this.description,
       @JsonKey(name: 'image_url') this.imageUrl,
       this.unit,
@@ -621,6 +635,8 @@ class _$ProductImpl implements _Product {
   final String? barcode;
   @override
   final String? brand;
+  @override
+  final String? code;
   @override
   final String description;
   @override
@@ -719,7 +735,7 @@ class _$ProductImpl implements _Product {
 
   @override
   String toString() {
-    return 'Product(id: $id, name: $name, businessId: $businessId, sku: $sku, category: $category, barcode: $barcode, brand: $brand, description: $description, imageUrl: $imageUrl, unit: $unit, costPrice: $costPrice, sellingPrice: $sellingPrice, mrp: $mrp, taxCodeId: $taxCodeId, taxRate: $taxRate, taxType: $taxType, taxInclusive: $taxInclusive, stockQty: $stockQty, reorderLevel: $reorderLevel, reorderQty: $reorderQty, expiryDate: $expiryDate, isActive: $isActive, trackInventory: $trackInventory, createdAt: $createdAt, updatedAt: $updatedAt, createdBy: $createdBy, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode, batchNo: $batchNo, mfr: $mfr, drugSchedule: $drugSchedule, roundOff: $roundOff, extraFields: $extraFields, templateSnapshot: $templateSnapshot)';
+    return 'Product(id: $id, name: $name, businessId: $businessId, sku: $sku, category: $category, barcode: $barcode, brand: $brand, code: $code, description: $description, imageUrl: $imageUrl, unit: $unit, costPrice: $costPrice, sellingPrice: $sellingPrice, mrp: $mrp, taxCodeId: $taxCodeId, taxRate: $taxRate, taxType: $taxType, taxInclusive: $taxInclusive, stockQty: $stockQty, reorderLevel: $reorderLevel, reorderQty: $reorderQty, expiryDate: $expiryDate, isActive: $isActive, trackInventory: $trackInventory, createdAt: $createdAt, updatedAt: $updatedAt, createdBy: $createdBy, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode, batchNo: $batchNo, mfr: $mfr, drugSchedule: $drugSchedule, roundOff: $roundOff, extraFields: $extraFields, templateSnapshot: $templateSnapshot)';
   }
 
   @override
@@ -736,6 +752,7 @@ class _$ProductImpl implements _Product {
                 other.category == category) &&
             (identical(other.barcode, barcode) || other.barcode == barcode) &&
             (identical(other.brand, brand) || other.brand == brand) &&
+            (identical(other.code, code) || other.code == code) &&
             (identical(other.description, description) ||
                 other.description == description) &&
             (identical(other.imageUrl, imageUrl) ||
@@ -797,6 +814,7 @@ class _$ProductImpl implements _Product {
         category,
         barcode,
         brand,
+        code,
         description,
         imageUrl,
         unit,
@@ -851,6 +869,7 @@ abstract class _Product implements Product {
       final String? category,
       final String? barcode,
       final String? brand,
+      final String? code,
       required final String description,
       @JsonKey(name: 'image_url') final String? imageUrl,
       final String? unit,
@@ -897,6 +916,8 @@ abstract class _Product implements Product {
   String? get barcode;
   @override
   String? get brand;
+  @override
+  String? get code;
   @override
   String get description;
   @override

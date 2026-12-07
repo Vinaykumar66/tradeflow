@@ -17,6 +17,7 @@ import '../../../shared/widgets/permission_guard.dart';
 import '../../business/application/business_providers.dart'
     as activeBusinessProvider;
 import '../application/customer_providers.dart';
+import '../../master_codes/presentation/master_code_field.dart';
 import '../data/customer_repository.dart';
 
 final customerRepositoryProvider = Provider<CustomerRepository>((ref) {
@@ -101,7 +102,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
-                  hintText: 'Search by name, phone or GSTIN...',
+                  hintText: 'Search by code, name, phone or GSTIN...',
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _searchCtrl.text.isNotEmpty
                       ? IconButton(
@@ -192,8 +193,19 @@ class _CustomerTile extends StatelessWidget {
                         : AppColors.primary,
                     fontWeight: FontWeight.bold)),
           ),
-          title: Text(customer.name,
-              style: const TextStyle(fontWeight: FontWeight.w600)),
+          // title: Text(customer.name,
+          //     style: const TextStyle(fontWeight: FontWeight.w600)),
+          title: Row(children: [
+            Flexible(
+              child: Text(customer.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
+            if (customer.code != null) ...[
+              const SizedBox(width: 8),
+              MasterCodeChip(customer.code!),
+            ],
+          ]),
           subtitle:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (customer.phone != null)
@@ -216,6 +228,7 @@ class _CustomerTile extends StatelessWidget {
       ),
     );
   }
+}
 
   // Future<void> _archive(BuildContext context) async {
   //   final ok = await showDialog<bool>(
@@ -237,7 +250,7 @@ class _CustomerTile extends StatelessWidget {
   //         .read(customerRepositoryProvider)
   //         .archiveCustomer(bizId, customer.id);
   // }
-}
+
 
 // import 'package:flutter/material.dart';
 

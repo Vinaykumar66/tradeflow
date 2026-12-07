@@ -16,6 +16,7 @@ _$VendorImpl _$$VendorImplFromJson(Map<String, dynamic> json) => _$VendorImpl(
       address: json['address'] as String?,
       city: json['city'] as String?,
       state: json['state'] as String?,
+      code: json['code'] as String?,
       isActive: json['is_active'] as bool? ?? true,
       outstanding: (json['outstanding'] as num?)?.toInt() ?? 0,
     );
@@ -31,6 +32,7 @@ Map<String, dynamic> _$$VendorImplToJson(_$VendorImpl instance) =>
       'address': instance.address,
       'city': instance.city,
       'state': instance.state,
+      'code': instance.code,
       'is_active': instance.isActive,
       'outstanding': instance.outstanding,
     };
