@@ -7,6 +7,12 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'product.freezed.dart';
 part 'product.g.dart';
 
+String? uuidOrNull(String? value) {
+  if (value == null) return null;
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
 @freezed
 abstract class Product with _$Product {
   const factory Product({
@@ -85,7 +91,8 @@ extension ProductX on Product {
         'tax_rate': taxRate,
         'tax_type': taxType,
         'tax_inclusive': taxInclusive,
-        'tax_code_id': taxCodeId,
+        // 'tax_code_id': taxCodeId,
+        'tax_code_id': uuidOrNull(taxCodeId),
         'stock_qty': stockQty,
         'reorder_level': reorderLevel,
         'reorder_qty': reorderQty,

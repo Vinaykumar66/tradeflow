@@ -37,8 +37,39 @@ class TradeFlowApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       routerConfig: router,
+      builder: (context, child) => _AppSelectionArea(child: child!),
     );
   }
+}
+
+class _AppSelectionArea extends StatefulWidget {
+  final Widget child;
+  const _AppSelectionArea({required this.child});
+
+  @override
+  State<_AppSelectionArea> createState() => _AppSelectionAreaState();
+}
+
+class _AppSelectionAreaState extends State<_AppSelectionArea> {
+  // Created once. Its builder always reads the latest widget.child.
+  late final OverlayEntry _entry = OverlayEntry(
+    builder: (_) => SelectionArea(child: widget.child),
+  );
+
+  @override
+  void didUpdateWidget(covariant _AppSelectionArea oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // MaterialApp rebuilt (e.g. theme change) → rebuild the entry
+    // so it shows the new child.
+    _entry.markNeedsBuild();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Overlay only reads initialEntries once; later rebuilds keep _entry.
+    return Overlay(initialEntries: [_entry]);
+  }
+  // No dispose needed: this widget lives as long as the app.
 }
 
 // const supabaseUrl = 'https://mpbibfwwmbxjmhfwfmsz.supabase.co/rest/v1/';

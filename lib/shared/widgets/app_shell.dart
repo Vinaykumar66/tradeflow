@@ -111,8 +111,13 @@ class AppShell extends ConsumerWidget {
           ref.watch(currentMemberProvider).asData?.value?.roleValue ?? '';
       final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
       // Same rule as your old shell: owners see everything, and while permissions load (or have no rows) show all
-      final entries = filterNav(kNavEntries,
-          (key) => role == 'owner' || perms == null || perms.canView(key));
+      final entries = filterNav(
+          kNavEntries,
+          (key) =>
+              role == 'owner' ||
+              role == 'admin' ||
+              perms == null ||
+              perms.canView(key));
       return NavShell(
         entries: entries,
         location: GoRouterState.of(context).uri.path,

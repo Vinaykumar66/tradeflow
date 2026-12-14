@@ -36,7 +36,8 @@ import '../../features/purchases/presentation/record_vendor_payment_screen.dart'
 import '../../features/purchases/presentation/vendor_ledger_screen.dart';
 import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/admin/presentation/admin_screen.dart';
-import '../../features/admin/presentation/permission_settings_screen.dart';
+// import '../../features/admin/presentation/permission_settings_screen.dart';
+import '../../features/admin/presentation/permission_config_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/vendors/presentation/add_edit_vendor_screen.dart';
 import '../../shared/models/invoice.dart';
@@ -272,11 +273,14 @@ GoRouter appRouter(Ref ref) {
           GoRoute(
               path: AppRoutes.profile,
               builder: (_, __) => const ProfileScreen()),
+          // GoRoute(
+          //   path: AppRoutes.permissionSettings,
+          //   builder: (_, __) => const PermissionSettingsScreen(),
+          // ),
           GoRoute(
             path: AppRoutes.permissionSettings,
-            builder: (_, __) => const PermissionSettingsScreen(),
+            builder: (_, __) => const PermissionConfigScreen(),
           ),
-
           GoRoute(
               path: AppRoutes.catalog,
               builder: (_, __) => const CatalogScreen(),

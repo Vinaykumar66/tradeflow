@@ -273,7 +273,7 @@ class _RolePermissionTabState extends ConsumerState<_RolePermissionTab> {
                   value: allowed,
                   activeColor: AppColors.primary,
                   // Owner role cannot be edited
-                  onChanged: widget.role == 'owner'
+                  onChanged: widget.role == 'owner' || widget.role == 'admin'
                       ? null
                       : (val) => _toggle(screen, action, val),
                 ));

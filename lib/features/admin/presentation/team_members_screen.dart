@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/supabase/supabase_client.dart';
 import '../../../features/business/application/business_providers.dart';
@@ -21,11 +22,7 @@ class TeamMembersScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final membersAsync = ref.watch(teamMembersProvider);
     return Scaffold(
-      appBar: AppBar(
-          backgroundColor: Color(0xF0FFFFFF),
-          iconTheme: const IconThemeData(color: Color(0xFF2F4F4F)),
-          title: const Text(
-              style: TextStyle(color: Color(0xFF2F4F4F)), 'Team Members')),
+      appBar: const CustomAppBar(title: 'Team Members'),
       body: DraggableFabArea(
         fab: FloatingActionButton.extended(
             onPressed: () => Navigator.push(context,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import '../../../core/interfaces/i_invoice_printer.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../features/business/application/business_providers.dart';
@@ -61,11 +62,7 @@ class PrinterSettingsScreen extends ConsumerWidget {
     final biz = ref.watch(activeBusinessProvider).asData?.value;
 
     return Scaffold(
-      appBar: AppBar(
-          backgroundColor: Color(0xF0FFFFFF),
-          iconTheme: const IconThemeData(color: Color(0xFF2F4F4F)),
-          title: const Text(
-              style: TextStyle(color: Color(0xFF2F4F4F)), 'Printing')),
+      appBar: const CustomAppBar(title: 'Printing'),
       body: ListView(children: [
         Padding(
             padding: const EdgeInsets.all(16),

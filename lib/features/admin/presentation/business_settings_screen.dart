@@ -9,6 +9,7 @@ import 'package:tradeflow/core/router/app_router.dart';
 import 'package:tradeflow/features/admin/data/backup_export_service.dart';
 import 'package:tradeflow/shared/models/business.dart';
 import 'package:tradeflow/shared/models/license_tier.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/config/country_tax_config.dart';
 import '../../../core/supabase/supabase_client.dart';
@@ -142,11 +143,8 @@ class _BusinessSettingsScreenState
 
     // final currentUser = supabase.auth.currentUser;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Color(0xF0FFFFFF),
-        iconTheme: const IconThemeData(color: Color(0xFF2F4F4F)),
-        title: const Text(
-            style: TextStyle(color: Color(0xFF2F4F4F)), 'Business Settings'),
+      appBar: CustomAppBar(
+        title: 'Business Settings',
         actions: [
           IconButton(
               icon: const Icon(Icons.add_business_rounded),

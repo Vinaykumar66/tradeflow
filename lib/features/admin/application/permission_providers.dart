@@ -7,6 +7,8 @@ import '../../business/application/business_providers.dart';
 
 part 'permission_providers.g.dart';
 
+bool isFullAccessRole(String? role) => role == 'owner' || role == 'admin';
+
 @riverpod
 Stream<RolePermissionSet?> rolePermissions(
     RolePermissionsRef ref, String businessId, String roleValue) {
@@ -50,7 +52,8 @@ bool hasScreenPermission(
     HasScreenPermissionRef ref, String screenKey, PermissionAction action) {
   final role = ref.watch(currentMemberProvider).asData?.value?.roleValue;
   final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
-  if (role == 'owner') return true;
+  // if (role == 'owner') return true;
+  if (isFullAccessRole(role)) return true;
   if (perms == null) return false;
   return switch (action) {
     PermissionAction.view => perms.canView(screenKey),
@@ -67,7 +70,8 @@ bool hasScreenPermission(
 bool canViewField(CanViewFieldRef ref, String fieldKey) {
   final role = ref.watch(currentMemberProvider).asData?.value?.roleValue;
 
-  if (role == 'owner') return true;
+  // if (role == 'owner') return true;
+  if (isFullAccessRole(role)) return true;
   final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
   if (perms == null) return false;
   return perms.canViewField(fieldKey);
@@ -77,7 +81,8 @@ bool canViewField(CanViewFieldRef ref, String fieldKey) {
 @riverpod
 bool canEditField(CanEditFieldRef ref, String fieldKey) {
   final role = ref.watch(currentMemberProvider).asData?.value?.roleValue;
-  if (role == 'owner') return true;
+  // if (role == 'owner') return true;
+  if (isFullAccessRole(role)) return true;
   final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
   if (perms == null) return false;
   return perms.canEditField(fieldKey);

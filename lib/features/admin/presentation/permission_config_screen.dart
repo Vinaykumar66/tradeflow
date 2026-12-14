@@ -1,11 +1,163 @@
+// import 'package:flutter/material.dart';
+// import 'package:flutter_riverpod/flutter_riverpod.dart';
+// import 'package:freezed_annotation/freezed_annotation.dart';
+// import '../../../core/constants/permission_keys.dart';
+// import '../../../core/di/repository_providers.dart';
+// import '../../../core/permissions/default_permissions.dart';
+// import '../../../core/theme/app_colors.dart';
+// import '../../../features/auth/application/auth_providers.dart';
+// import '../../../shared/models/permission.dart';
+// import '../application/permission_providers.dart';
+
+// class PermissionConfigScreen extends ConsumerStatefulWidget {
+//   const PermissionConfigScreen({super.key});
+//   @override
+//   ConsumerState<PermissionConfigScreen> createState() =>
+//       _PermissionConfigScreenState();
+// }
+
+// class _PermissionConfigScreenState extends ConsumerState<PermissionConfigScreen>
+//     with SingleTickerProviderStateMixin {
+//   late TabController _tabs;
+//   final _roles = ['admin', 'salesperson', 'accountant'];
+
+//   @override
+//   void initState() {
+//     super.initState();
+//     _tabs = TabController(length: 3, vsync: this);
+//   }
+
+//   @override
+//   void dispose() {
+//     _tabs.dispose();
+//     super.dispose();
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return Scaffold(
+//       appBar: AppBar(
+//         title: const Text('Permission Settings'),
+//         bottom: TabBar(
+//           controller: _tabs,
+//           tabs: const [
+//             Tab(text: 'Admin'),
+//             Tab(text: 'Salesperson'),
+//             Tab(text: 'Accountant'),
+//           ],
+//         ),
+//       ),
+//       body: TabBarView(
+//         children:
+//             _roles.map((role) => _RolePermissionTab(roleValue: role)).toList(),
+//       ),
+//     );
+//   }
+// }
+
+// class _RolePermissionTab extends ConsumerStatefulWidget {
+//   final String roleValue;
+//   const _RolePermissionTab({required this.roleValue});
+//   @override
+//   ConsumerState<_RolePermissionTab> createState() => _RolePermissionTabState();
+// }
+
+// class _RolePermissionTabState extends ConsumerState<_RolePermissionTab> {
+//   RolePermissionSet? _editing;
+//   @override
+//   Widget build(BuildContext context) {
+//     final bizId = ref.watch(activeBusinessIdProvider) ?? '';
+//     final permAsync =
+//         ref.watch(rolePermissionsProvider(bizId, widget.roleValue));
+//     return permAsync.when(
+//       loading: () => const Center(
+//         child: CircularProgressIndicator(),
+//       ),
+//       error: (e, _) => Center(child: Text('Error: $e')),
+//       data: (perms) {
+//         _editing ??= perms ?? _defaultFor(bizId);
+//         return _buildForm();
+//       },
+//     );
+//   }
+
+//   RolePermissionSet _defaultFor(String bizId) => switch (widget.roleValue) {
+//         'admin' => DefaultPermissions.admin(bizId),
+//         'salesperson' => DefaultPermissions.salesperson(bizId),
+//         _ => DefaultPermissions.accountant(bizId),
+//       };
+
+//   Widget _buildForm() {
+//     if (_editing == null) return const SizedBox.shrink();
+//     final saving = ref.watch(savePermissionsNotifierProvider) is AsyncLoading;
+
+//     return ListView(
+//       padding: const EdgeInsets.all(16),
+//       children: [
+// //screen permissions
+//         Text(
+//           'Screen Access',
+//           style: Theme.of(context)
+//               .textTheme
+//               .titleMedium
+//               ?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+//         ),
+//         const SizedBox(height: 8),
+//         ..._editing!.screens.map((screen) => _ScreenPermissionTile(
+//               permission: screen,
+//               readOnly: widget.roleValue == 'admin',
+//               onChanged: (updated) => setState(() {
+//                 final screens = _editing!.screens.toList();
+//                 final idx =
+//                     screens.indexWhere((s) => s.screenKey == updated.screenKey);
+//                 if (idx >= 0) screens[idx] = updated;
+//                 _editing = _editing!.copyWith(screens: screens);
+//               }),
+//             )),
+//         const Divider(height: 32),
+
+// //Field permissions
+
+//         Text('Sensitive Field Access',
+//             style: Theme.of(context).textTheme.titleMedium?.copyWith(
+//                 color: AppColors.primary, fontWeight: FontWeight.bold)),
+//         const SizedBox(height: 8),
+//         ..._editing!.fields.map((field) => _FieldPermissionTile(
+//               permission: field,
+//               readOnly: widget.roleValue == 'admin',
+//               onChanged: (updated) => setState(() {
+//                 final fields = _editing!.fields.toList();
+//                 final idx =
+//                     fields.indexWhere((f) => f.fieldKey == updated.fieldKey);
+//                 if (idx >= 0) fields[idx] = updated;
+//                 _editing = _editing!.copyWith(fields: fields);
+//               }),
+//             )),
+//         const SizedBox(height: 32),
+//       ],
+//     );
+//   }
+
+//   Future<void> _save() async {
+//     if (_editing == null) return;
+//     await ref.read(savePermissionsNotifierProvider.notifier).save(_editing!);
+//     if (mounted)
+//       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+//         content: Text('Permissions saved'),
+//         backgroundColor: AppColors.success,
+//       ));
+//   }
+// }
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import '../../../core/constants/permission_keys.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/permissions/default_permissions.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../features/auth/application/auth_providers.dart';
+// R-17: business comes from activeBusinessProvider (was auth_providers' activeBusinessIdProvider)
+import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/permission.dart';
 import '../application/permission_providers.dart';
 
@@ -19,12 +171,14 @@ class PermissionConfigScreen extends ConsumerStatefulWidget {
 class _PermissionConfigScreenState extends ConsumerState<PermissionConfigScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabs;
-  final _roles = ['admin', 'salesperson', 'accountant'];
-
+  // final _roles = ['admin', 'salesperson', 'accountant'];
+  final _roles = ['salesperson', 'accountant'];
+  String _roleLabel(String r) => r[0].toUpperCase() + r.substring(1);
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 3, vsync: this);
+    // Length follows the roles list, so adding a role can't break it
+    _tabs = TabController(length: _roles.length, vsync: this);
   }
 
   @override
@@ -36,18 +190,23 @@ class _PermissionConfigScreenState extends ConsumerState<PermissionConfigScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Permission Settings'),
+      appBar: CustomAppBar(
+        title: 'Permission Settings',
         bottom: TabBar(
           controller: _tabs,
-          tabs: const [
-            Tab(text: 'Admin'),
-            Tab(text: 'Salesperson'),
-            Tab(text: 'Accountant'),
-          ],
+          tabs: _roles.map((r) => Tab(text: _roleLabel(r))).toList(),
+          // controller: _tabs,
+          // tabs: const [
+          //   Tab(text: 'Admin'),
+          //   Tab(text: 'Salesperson'),
+          //   Tab(text: 'Accountant'),
+          // ],
         ),
       ),
       body: TabBarView(
+        // FIX: TabBarView must use the same controller as TabBar,
+        // otherwise it throws "No TabController for TabBarView".
+        controller: _tabs,
         children:
             _roles.map((role) => _RolePermissionTab(roleValue: role)).toList(),
       ),
@@ -64,16 +223,27 @@ class _RolePermissionTab extends ConsumerStatefulWidget {
 
 class _RolePermissionTabState extends ConsumerState<_RolePermissionTab> {
   RolePermissionSet? _editing;
+
+  // bool get _readOnly => widget.roleValue == 'admin';
+  bool get _readOnly => false;
+
   @override
   Widget build(BuildContext context) {
-    final bizId = ref.watch(activeBusinessIdProvider) ?? '';
+    // FIX: wait for the business instead of querying with an empty id ('')
+    final bizId = ref.watch(activeBusinessProvider).asData?.value?.id;
+    if (bizId == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
     final permAsync =
         ref.watch(rolePermissionsProvider(bizId, widget.roleValue));
     return permAsync.when(
-      loading: () => const Center(
-        child: CircularProgressIndicator(),
-      ),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(
+          child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('Could not load permissions: $e',
+                  textAlign: TextAlign.center))),
       data: (perms) {
         _editing ??= perms ?? _defaultFor(bizId);
         return _buildForm();
@@ -94,18 +264,14 @@ class _RolePermissionTabState extends ConsumerState<_RolePermissionTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-//screen permissions
-        Text(
-          'Screen Access',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
-        ),
+        // Screen permissions
+        Text('Screen Access',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppColors.primary, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         ..._editing!.screens.map((screen) => _ScreenPermissionTile(
               permission: screen,
-              readOnly: widget.roleValue == 'admin',
+              readOnly: _readOnly,
               onChanged: (updated) => setState(() {
                 final screens = _editing!.screens.toList();
                 final idx =
@@ -116,15 +282,14 @@ class _RolePermissionTabState extends ConsumerState<_RolePermissionTab> {
             )),
         const Divider(height: 32),
 
-//Field permissions
-
+        // Field permissions
         Text('Sensitive Field Access',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: AppColors.primary, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         ..._editing!.fields.map((field) => _FieldPermissionTile(
               permission: field,
-              readOnly: widget.roleValue == 'admin',
+              readOnly: _readOnly,
               onChanged: (updated) => setState(() {
                 final fields = _editing!.fields.toList();
                 final idx =
@@ -133,6 +298,20 @@ class _RolePermissionTabState extends ConsumerState<_RolePermissionTab> {
                 _editing = _editing!.copyWith(fields: fields);
               }),
             )),
+        const SizedBox(height: 24),
+
+        // FIX: there was no Save button, so _save() was never called
+        if (!_readOnly)
+          FilledButton.icon(
+            icon: saving
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.save_outlined),
+            label: const Text('Save'),
+            onPressed: saving ? null : _save,
+          ),
         const SizedBox(height: 32),
       ],
     );
@@ -141,11 +320,17 @@ class _RolePermissionTabState extends ConsumerState<_RolePermissionTab> {
   Future<void> _save() async {
     if (_editing == null) return;
     await ref.read(savePermissionsNotifierProvider.notifier).save(_editing!);
-    if (mounted)
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Permissions saved'),
-        backgroundColor: AppColors.success,
-      ));
+    if (!mounted) return;
+
+    // FIX: show the real result, not "saved" every time
+    final result = ref.read(savePermissionsNotifierProvider);
+    final failed = result is AsyncError;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(failed
+          ? 'Save failed: ${(result as AsyncError).error}'
+          : 'Permissions saved'),
+      backgroundColor: failed ? Colors.red : AppColors.success,
+    ));
   }
 }
 

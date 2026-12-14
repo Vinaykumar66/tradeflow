@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/config/country_tax_config.dart';
 import '../../../core/theme/app_colors.dart';
@@ -16,11 +17,7 @@ class TaxCodesScreen extends ConsumerWidget {
     final codes = ref.watch(taxCodeListProvider).asData?.value ?? [];
 
     return Scaffold(
-      appBar: AppBar(
-          backgroundColor: Color(0xF0FFFFFF),
-          iconTheme: const IconThemeData(color: Color(0xFF2F4F4F)),
-          title: const Text(
-              style: TextStyle(color: Color(0xFF2F4F4F)), 'Tax Codes')),
+      appBar: const CustomAppBar(title: 'Tax Codes'),
       body: DraggableFabArea(
         fab: FloatingActionButton.extended(
             onPressed: () => _showEditor(context, ref, biz!),

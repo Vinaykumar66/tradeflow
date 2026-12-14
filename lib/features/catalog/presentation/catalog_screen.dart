@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tradeflow/shared/utils/helper.dart';
 import 'package:tradeflow/shared/widgets/barcode_handler.dart';
 import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import 'package:tradeflow/features/master_codes/presentation/master_code_field.dart';
@@ -59,7 +60,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             const SizedBox(height: 12),
             const Text('No business found'),
             const SizedBox(height: 8),
-            const Text('Complete onboarding first.',
+            const Text('Please complete onboarding first.',
                 style: TextStyle(color: Colors.grey)),
             const SizedBox(height: 16),
             ElevatedButton(
@@ -312,25 +313,32 @@ class _ProductTile extends StatelessWidget {
       child: const Icon(Icons.inventory_2_outlined, color: Colors.grey));
 
   Future<void> _archive(BuildContext context) async {
-    final ok = await showDialog<bool>(
-        context: context,
-        builder: (_) => AlertDialog(
-                title: const Text('Archive Product?'),
-                content: Text('${product.name} will be hidden.'),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancel')),
-                  TextButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Archive',
-                          style: TextStyle(color: Colors.red))),
-                ]));
+    final ok = await onWillPop(
+        context, 'Archive Product?', '${product.name} will be hidden.');
     if (ok == true) {
       await ref
           .read(archiveProductNotifierProvider.notifier)
           .archive(bizId, product.id);
     }
+    // showDialog<bool>(
+    //     context: context,
+    //     builder: (_) => AlertDialog(
+    //             title: const Text('Archive Product?'),
+    //             content: Text('${product.name} will be hidden.'),
+    //             actions: [
+    //               TextButton(
+    //                   onPressed: () => Navigator.pop(context, false),
+    //                   child: const Text('Cancel')),
+    //               TextButton(
+    //                   onPressed: () => Navigator.pop(context, true),
+    //                   child: const Text('Archive',
+    //                       style: TextStyle(color: Colors.red))),
+    //             ]));
+    // if (ok == true) {
+    //   await ref
+    //       .read(archiveProductNotifierProvider.notifier)
+    //       .archive(bizId, product.id);
+    // }
   }
 }
 

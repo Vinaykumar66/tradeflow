@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tradeflow/features/business/application/business_providers.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 
 import '../../../core/utils/master_code.dart';
 import '../application/master_number_range_providers.dart';
@@ -20,7 +21,7 @@ class NumberRangesScreen extends ConsumerWidget {
         ref.watch(activeBusinessProvider).asData?.value?.id;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Number Ranges')),
+      appBar: const CustomAppBar(title: 'Number Ranges'),
       body: businessId == null
           ? const Center(child: Text('No active business'))
           : _RangesList(businessId: businessId),
