@@ -29,6 +29,7 @@ import '../../../core/utils/country_data.dart'; // CountryData, kSupportedCountr
 import '../application/business_providers.dart'; // userBusinessListProvider, updateBusinessNotifierProvider
 import '../../../shared/models/business.dart';
 import '../../../shared/utils/session_actions.dart';
+import '../../../shared/models/business_type.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -74,6 +75,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // _selectedCountry: the CountryData object the user picked from the dropdown
   // Starts as India (first in kSupportedCountries) so fields pre-populate
   CountryData _selectedCountry = kSupportedCountries.first;
+  String _businessType = 'retail';
 
   @override
   void dispose() {
@@ -205,6 +207,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             taxLabel: _selectedCountry.taxLabel,
             defaultTaxRate: _selectedCountry.defaultTaxRate,
             useLakhFormat: _selectedCountry.useLakhFormat,
+            businessType: _businessType,
           ));
       // update() swallows errors into its state (AsyncValue.guard), so check it
       final st = ref.read(updateBusinessNotifierProvider);
@@ -392,6 +395,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 decoration: const InputDecoration(
                     labelText: 'Business name',
                     prefixIcon: Icon(Icons.storefront_outlined)),
+              ),
+              const SizedBox(height: 16),
+              // Type of business – decides which features the app shows
+              DropdownButtonFormField<String>(
+                initialValue: _businessType,
+                decoration: const InputDecoration(
+                  labelText: 'Type of business',
+                  border: OutlineInputBorder(),
+                ),
+                items: kBusinessTypes
+                    .map((t) =>
+                        DropdownMenuItem(value: t.value, child: Text(t.label)))
+                    .toList(),
+                onChanged: (v) => setState(() => _businessType = v ?? 'retail'),
               ),
               const SizedBox(height: 20),
 

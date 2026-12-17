@@ -154,11 +154,14 @@ extension InvoiceItemX on InvoiceItem {
     final discAmt = (gross * discountPct / 100).round();
     final afterDisc = gross - discAmt;
     final int tax;
-    // if (taxInclusive) {
-    if (discAmt > 0) {
-      // tax = (afterDisc - (afterDisc * 100 / (100 + taxRate)).round());
-      tax = ((afterDisc * taxRate) / 100).round();
+    if (taxInclusive) {
+      // Price already CONTAINS the tax (e.g. menu price Rs 185 at 5%).
+      // Taxable value = price x 100 / (100 + rate) -> 176.19
+      // Tax           = price - taxable value      -> 8.81
+      final taxable = (afterDisc * 100 / (100 + taxRate)).round();
+      tax = afterDisc - taxable;
     } else {
+      // Tax is ADDED on top of the price.
       tax = (afterDisc * taxRate / 100).round();
     }
     final total = taxInclusive ? afterDisc : afterDisc + tax;

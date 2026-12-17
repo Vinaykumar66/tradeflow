@@ -13,6 +13,12 @@ String? uuidOrNull(String? value) {
   return trimmed.isEmpty ? null : trimmed;
 }
 
+String? cleanShortCode(String? value) {
+  if (value == null) return null;
+  final t = value.trim().toUpperCase();
+  return t.isEmpty ? null : t;
+}
+
 @freezed
 abstract class Product with _$Product {
   const factory Product({
@@ -33,7 +39,8 @@ abstract class Product with _$Product {
     @JsonKey(name: 'selling_price') @Default(0) int sellingPrice,
     @JsonKey(name: 'mrp') @Default(0) int mrp,
     // Tax
-    @JsonKey(name: 'tax_Id') @Default('GSTIN') String taxCodeId,
+    // @JsonKey(name: 'tax_Id') @Default('GSTIN') String taxCodeId,
+    @JsonKey(name: 'tax_code_id') @Default('') String taxCodeId,
     @JsonKey(name: 'tax_rate') @Default(18.0) double taxRate,
     @JsonKey(name: 'tax_type') @Default('GST') String taxType,
     @JsonKey(name: 'tax_inclusive') @Default(false) bool taxInclusive,
@@ -45,6 +52,10 @@ abstract class Product with _$Product {
     @JsonKey(name: 'expiry_date') DateTime? expiryDate,
     @JsonKey(name: 'is_active') @Default(true) bool isActive,
     @JsonKey(name: 'track_inventory') @Default(true) bool trackInventory,
+    @JsonKey(name: 'item_type') @Default('goods') String itemType,
+    @JsonKey(name: 'short_code') String? shortCode,
+    // Menu marker for restaurants: 'veg', 'non_veg', 'egg' or null
+    @JsonKey(name: 'food_type') String? foodType,
     @JsonKey(name: 'created_at') required DateTime? createdAt,
     @JsonKey(name: 'updated_at') DateTime? updatedAt,
     @JsonKey(name: 'created_by') String? createdBy,
@@ -98,7 +109,11 @@ extension ProductX on Product {
         'reorder_qty': reorderQty,
         'expiry_date': expiryDate?.toIso8601String(),
         'is_active': isActive,
-        'track_inventory': trackInventory,
+        // 'track_inventory': trackInventory,
+        'track_inventory': itemType == 'service' ? false : trackInventory,
+        'item_type': itemType,
+        'short_code': cleanShortCode(shortCode),
+        'food_type': foodType,
         'created_at': createdAt?.toIso8601String(),
         'created_by': createdBy,
         'hsn_sac_code': hsnSacCode,
@@ -130,6 +145,8 @@ extension ProductX on Product {
     if (costPrice == 0) return 0;
     return ((sellingPrice - costPrice) / costPrice) * 100;
   }
+
+  bool get isService => itemType == 'service';
 
   // ── Stock status ────────────────────────────────────────────────────────────
   StockStatus get stockStatus {

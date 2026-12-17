@@ -5,6 +5,7 @@ import '../../../features/auth/application/auth_providers.dart';
 import '../../../features/business/application/business_providers.dart';
 import '../../../shared/utils/appbar_helper.dart';
 import '../data/invite_repository.dart';
+import '../application/team_setup_providers.dart';
 
 class InviteMemberScreen extends ConsumerStatefulWidget {
   const InviteMemberScreen({super.key});
@@ -64,6 +65,14 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Roles come from Admin → Roles (owner is never offered)
+    final roles = (ref.watch(businessRolesProvider).asData?.value ?? const [])
+        .where((r) => r.roleValue != 'owner')
+        .toList();
+    // Keep the selection valid if roles load later or a role was removed
+    final selected = roles.any((r) => r.roleValue == _role)
+        ? _role
+        : (roles.isNotEmpty ? roles.first.roleValue : null);
     return Scaffold(
         appBar:
             // AppBar(title: const Text('Invite Team Member')),
@@ -81,14 +90,13 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
                 child: DropdownButtonFormField<String>(
                   borderRadius: BorderRadius.circular(12.0),
                   isExpanded: true,
-                  initialValue: _role,
+                  // key: rebuild the field when the roles list changes
+                  key: ValueKey('${roles.length}-$selected'),
+                  initialValue: selected,
                   decoration: const InputDecoration(labelText: 'Role'),
-                  items: const [
-                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
-                    DropdownMenuItem(
-                        value: 'salesperson', child: Text('Salesperson')),
-                    DropdownMenuItem(
-                        value: 'accountant', child: Text('Accountant')),
+                  items: [
+                    for (final r in roles)
+                      DropdownMenuItem(value: r.roleValue, child: Text(r.label)),
                   ],
                   onChanged: (v) => setState(() {
                     _role = v ?? _role;
@@ -99,7 +107,10 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
               SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                      onPressed: _sending ? null : _sendInvite,
+                      onPressed: (_sending || selected == null) ? null : () {
+                        _role = selected;
+                        _sendInvite();
+                      },
                       child: _sending
                           ? const CircularProgressIndicator(color: Colors.white)
                           : const Text('Send Invite'))),

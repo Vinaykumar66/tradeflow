@@ -74,6 +74,13 @@ _$BusinessImpl _$$BusinessImplFromJson(Map<String, dynamic> json) =>
               ?.map((e) => e as Map<String, dynamic>)
               .toList() ??
           const <Map<String, dynamic>>[],
+      businessType: json['business_type'] as String? ?? 'retail',
+      kotNumberingReset: json['kot_numbering_reset'] as String? ?? 'daily',
+      waiterPickMode: json['waiter_pick_mode'] as String? ?? 'login',
+      restaurantGstOption:
+          json['restaurant_gst_option'] as String? ?? 'not_set',
+      itcEligible: json['itc_eligible'] as bool? ?? true,
+      tipsEnabled: json['tips_enabled'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$$BusinessImplToJson(_$BusinessImpl instance) =>
@@ -129,4 +136,10 @@ Map<String, dynamic> _$$BusinessImplToJson(_$BusinessImpl instance) =>
       'bank_ifsc': instance.bankIfsc,
       'bank_branch': instance.bankBranch,
       'extra_ids': instance.extraIds,
+      'business_type': instance.businessType,
+      'kot_numbering_reset': instance.kotNumberingReset,
+      'waiter_pick_mode': instance.waiterPickMode,
+      'restaurant_gst_option': instance.restaurantGstOption,
+      'itc_eligible': instance.itcEligible,
+      'tips_enabled': instance.tipsEnabled,
     };

@@ -41,7 +41,8 @@ mixin _$Product {
   int get sellingPrice => throw _privateConstructorUsedError;
   @JsonKey(name: 'mrp')
   int get mrp => throw _privateConstructorUsedError; // Tax
-  @JsonKey(name: 'tax_Id')
+// @JsonKey(name: 'tax_Id') @Default('GSTIN') String taxCodeId,
+  @JsonKey(name: 'tax_code_id')
   String get taxCodeId => throw _privateConstructorUsedError;
   @JsonKey(name: 'tax_rate')
   double get taxRate => throw _privateConstructorUsedError;
@@ -61,6 +62,13 @@ mixin _$Product {
   bool get isActive => throw _privateConstructorUsedError;
   @JsonKey(name: 'track_inventory')
   bool get trackInventory => throw _privateConstructorUsedError;
+  @JsonKey(name: 'item_type')
+  String get itemType => throw _privateConstructorUsedError;
+  @JsonKey(name: 'short_code')
+  String? get shortCode =>
+      throw _privateConstructorUsedError; // Menu marker for restaurants: 'veg', 'non_veg', 'egg' or null
+  @JsonKey(name: 'food_type')
+  String? get foodType => throw _privateConstructorUsedError;
   @JsonKey(name: 'created_at')
   DateTime? get createdAt => throw _privateConstructorUsedError;
   @JsonKey(name: 'updated_at')
@@ -113,7 +121,7 @@ abstract class $ProductCopyWith<$Res> {
       @JsonKey(name: 'cost_price') int costPrice,
       @JsonKey(name: 'selling_price') int sellingPrice,
       @JsonKey(name: 'mrp') int mrp,
-      @JsonKey(name: 'tax_Id') String taxCodeId,
+      @JsonKey(name: 'tax_code_id') String taxCodeId,
       @JsonKey(name: 'tax_rate') double taxRate,
       @JsonKey(name: 'tax_type') String taxType,
       @JsonKey(name: 'tax_inclusive') bool taxInclusive,
@@ -123,6 +131,9 @@ abstract class $ProductCopyWith<$Res> {
       @JsonKey(name: 'expiry_date') DateTime? expiryDate,
       @JsonKey(name: 'is_active') bool isActive,
       @JsonKey(name: 'track_inventory') bool trackInventory,
+      @JsonKey(name: 'item_type') String itemType,
+      @JsonKey(name: 'short_code') String? shortCode,
+      @JsonKey(name: 'food_type') String? foodType,
       @JsonKey(name: 'created_at') DateTime? createdAt,
       @JsonKey(name: 'updated_at') DateTime? updatedAt,
       @JsonKey(name: 'created_by') String? createdBy,
@@ -176,6 +187,9 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
     Object? expiryDate = freezed,
     Object? isActive = null,
     Object? trackInventory = null,
+    Object? itemType = null,
+    Object? shortCode = freezed,
+    Object? foodType = freezed,
     Object? createdAt = freezed,
     Object? updatedAt = freezed,
     Object? createdBy = freezed,
@@ -285,6 +299,18 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
           ? _value.trackInventory
           : trackInventory // ignore: cast_nullable_to_non_nullable
               as bool,
+      itemType: null == itemType
+          ? _value.itemType
+          : itemType // ignore: cast_nullable_to_non_nullable
+              as String,
+      shortCode: freezed == shortCode
+          ? _value.shortCode
+          : shortCode // ignore: cast_nullable_to_non_nullable
+              as String?,
+      foodType: freezed == foodType
+          ? _value.foodType
+          : foodType // ignore: cast_nullable_to_non_nullable
+              as String?,
       createdAt: freezed == createdAt
           ? _value.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
@@ -355,7 +381,7 @@ abstract class _$$ProductImplCopyWith<$Res> implements $ProductCopyWith<$Res> {
       @JsonKey(name: 'cost_price') int costPrice,
       @JsonKey(name: 'selling_price') int sellingPrice,
       @JsonKey(name: 'mrp') int mrp,
-      @JsonKey(name: 'tax_Id') String taxCodeId,
+      @JsonKey(name: 'tax_code_id') String taxCodeId,
       @JsonKey(name: 'tax_rate') double taxRate,
       @JsonKey(name: 'tax_type') String taxType,
       @JsonKey(name: 'tax_inclusive') bool taxInclusive,
@@ -365,6 +391,9 @@ abstract class _$$ProductImplCopyWith<$Res> implements $ProductCopyWith<$Res> {
       @JsonKey(name: 'expiry_date') DateTime? expiryDate,
       @JsonKey(name: 'is_active') bool isActive,
       @JsonKey(name: 'track_inventory') bool trackInventory,
+      @JsonKey(name: 'item_type') String itemType,
+      @JsonKey(name: 'short_code') String? shortCode,
+      @JsonKey(name: 'food_type') String? foodType,
       @JsonKey(name: 'created_at') DateTime? createdAt,
       @JsonKey(name: 'updated_at') DateTime? updatedAt,
       @JsonKey(name: 'created_by') String? createdBy,
@@ -416,6 +445,9 @@ class __$$ProductImplCopyWithImpl<$Res>
     Object? expiryDate = freezed,
     Object? isActive = null,
     Object? trackInventory = null,
+    Object? itemType = null,
+    Object? shortCode = freezed,
+    Object? foodType = freezed,
     Object? createdAt = freezed,
     Object? updatedAt = freezed,
     Object? createdBy = freezed,
@@ -525,6 +557,18 @@ class __$$ProductImplCopyWithImpl<$Res>
           ? _value.trackInventory
           : trackInventory // ignore: cast_nullable_to_non_nullable
               as bool,
+      itemType: null == itemType
+          ? _value.itemType
+          : itemType // ignore: cast_nullable_to_non_nullable
+              as String,
+      shortCode: freezed == shortCode
+          ? _value.shortCode
+          : shortCode // ignore: cast_nullable_to_non_nullable
+              as String?,
+      foodType: freezed == foodType
+          ? _value.foodType
+          : foodType // ignore: cast_nullable_to_non_nullable
+              as String?,
       createdAt: freezed == createdAt
           ? _value.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
@@ -591,7 +635,7 @@ class _$ProductImpl implements _Product {
       @JsonKey(name: 'cost_price') this.costPrice = 0,
       @JsonKey(name: 'selling_price') this.sellingPrice = 0,
       @JsonKey(name: 'mrp') this.mrp = 0,
-      @JsonKey(name: 'tax_Id') this.taxCodeId = 'GSTIN',
+      @JsonKey(name: 'tax_code_id') this.taxCodeId = '',
       @JsonKey(name: 'tax_rate') this.taxRate = 18.0,
       @JsonKey(name: 'tax_type') this.taxType = 'GST',
       @JsonKey(name: 'tax_inclusive') this.taxInclusive = false,
@@ -601,6 +645,9 @@ class _$ProductImpl implements _Product {
       @JsonKey(name: 'expiry_date') this.expiryDate,
       @JsonKey(name: 'is_active') this.isActive = true,
       @JsonKey(name: 'track_inventory') this.trackInventory = true,
+      @JsonKey(name: 'item_type') this.itemType = 'goods',
+      @JsonKey(name: 'short_code') this.shortCode,
+      @JsonKey(name: 'food_type') this.foodType,
       @JsonKey(name: 'created_at') required this.createdAt,
       @JsonKey(name: 'updated_at') this.updatedAt,
       @JsonKey(name: 'created_by') this.createdBy,
@@ -656,8 +703,9 @@ class _$ProductImpl implements _Product {
   @JsonKey(name: 'mrp')
   final int mrp;
 // Tax
+// @JsonKey(name: 'tax_Id') @Default('GSTIN') String taxCodeId,
   @override
-  @JsonKey(name: 'tax_Id')
+  @JsonKey(name: 'tax_code_id')
   final String taxCodeId;
   @override
   @JsonKey(name: 'tax_rate')
@@ -687,6 +735,16 @@ class _$ProductImpl implements _Product {
   @override
   @JsonKey(name: 'track_inventory')
   final bool trackInventory;
+  @override
+  @JsonKey(name: 'item_type')
+  final String itemType;
+  @override
+  @JsonKey(name: 'short_code')
+  final String? shortCode;
+// Menu marker for restaurants: 'veg', 'non_veg', 'egg' or null
+  @override
+  @JsonKey(name: 'food_type')
+  final String? foodType;
   @override
   @JsonKey(name: 'created_at')
   final DateTime? createdAt;
@@ -735,7 +793,7 @@ class _$ProductImpl implements _Product {
 
   @override
   String toString() {
-    return 'Product(id: $id, name: $name, businessId: $businessId, sku: $sku, category: $category, barcode: $barcode, brand: $brand, code: $code, description: $description, imageUrl: $imageUrl, unit: $unit, costPrice: $costPrice, sellingPrice: $sellingPrice, mrp: $mrp, taxCodeId: $taxCodeId, taxRate: $taxRate, taxType: $taxType, taxInclusive: $taxInclusive, stockQty: $stockQty, reorderLevel: $reorderLevel, reorderQty: $reorderQty, expiryDate: $expiryDate, isActive: $isActive, trackInventory: $trackInventory, createdAt: $createdAt, updatedAt: $updatedAt, createdBy: $createdBy, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode, batchNo: $batchNo, mfr: $mfr, drugSchedule: $drugSchedule, roundOff: $roundOff, extraFields: $extraFields, templateSnapshot: $templateSnapshot)';
+    return 'Product(id: $id, name: $name, businessId: $businessId, sku: $sku, category: $category, barcode: $barcode, brand: $brand, code: $code, description: $description, imageUrl: $imageUrl, unit: $unit, costPrice: $costPrice, sellingPrice: $sellingPrice, mrp: $mrp, taxCodeId: $taxCodeId, taxRate: $taxRate, taxType: $taxType, taxInclusive: $taxInclusive, stockQty: $stockQty, reorderLevel: $reorderLevel, reorderQty: $reorderQty, expiryDate: $expiryDate, isActive: $isActive, trackInventory: $trackInventory, itemType: $itemType, shortCode: $shortCode, foodType: $foodType, createdAt: $createdAt, updatedAt: $updatedAt, createdBy: $createdBy, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode, batchNo: $batchNo, mfr: $mfr, drugSchedule: $drugSchedule, roundOff: $roundOff, extraFields: $extraFields, templateSnapshot: $templateSnapshot)';
   }
 
   @override
@@ -781,6 +839,12 @@ class _$ProductImpl implements _Product {
                 other.isActive == isActive) &&
             (identical(other.trackInventory, trackInventory) ||
                 other.trackInventory == trackInventory) &&
+            (identical(other.itemType, itemType) ||
+                other.itemType == itemType) &&
+            (identical(other.shortCode, shortCode) ||
+                other.shortCode == shortCode) &&
+            (identical(other.foodType, foodType) ||
+                other.foodType == foodType) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
             (identical(other.updatedAt, updatedAt) ||
@@ -831,6 +895,9 @@ class _$ProductImpl implements _Product {
         expiryDate,
         isActive,
         trackInventory,
+        itemType,
+        shortCode,
+        foodType,
         createdAt,
         updatedAt,
         createdBy,
@@ -876,7 +943,7 @@ abstract class _Product implements Product {
       @JsonKey(name: 'cost_price') final int costPrice,
       @JsonKey(name: 'selling_price') final int sellingPrice,
       @JsonKey(name: 'mrp') final int mrp,
-      @JsonKey(name: 'tax_Id') final String taxCodeId,
+      @JsonKey(name: 'tax_code_id') final String taxCodeId,
       @JsonKey(name: 'tax_rate') final double taxRate,
       @JsonKey(name: 'tax_type') final String taxType,
       @JsonKey(name: 'tax_inclusive') final bool taxInclusive,
@@ -886,6 +953,9 @@ abstract class _Product implements Product {
       @JsonKey(name: 'expiry_date') final DateTime? expiryDate,
       @JsonKey(name: 'is_active') final bool isActive,
       @JsonKey(name: 'track_inventory') final bool trackInventory,
+      @JsonKey(name: 'item_type') final String itemType,
+      @JsonKey(name: 'short_code') final String? shortCode,
+      @JsonKey(name: 'food_type') final String? foodType,
       @JsonKey(name: 'created_at') required final DateTime? createdAt,
       @JsonKey(name: 'updated_at') final DateTime? updatedAt,
       @JsonKey(name: 'created_by') final String? createdBy,
@@ -935,8 +1005,9 @@ abstract class _Product implements Product {
   @override
   @JsonKey(name: 'mrp')
   int get mrp; // Tax
+// @JsonKey(name: 'tax_Id') @Default('GSTIN') String taxCodeId,
   @override
-  @JsonKey(name: 'tax_Id')
+  @JsonKey(name: 'tax_code_id')
   String get taxCodeId;
   @override
   @JsonKey(name: 'tax_rate')
@@ -965,6 +1036,16 @@ abstract class _Product implements Product {
   @override
   @JsonKey(name: 'track_inventory')
   bool get trackInventory;
+  @override
+  @JsonKey(name: 'item_type')
+  String get itemType;
+  @override
+  @JsonKey(name: 'short_code')
+  String?
+      get shortCode; // Menu marker for restaurants: 'veg', 'non_veg', 'egg' or null
+  @override
+  @JsonKey(name: 'food_type')
+  String? get foodType;
   @override
   @JsonKey(name: 'created_at')
   DateTime? get createdAt;

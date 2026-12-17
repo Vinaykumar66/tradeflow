@@ -21,6 +21,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../features/auth/application/auth_providers.dart' as AuthProvider;
 import '../../../shared/models/product.dart';
+import 'package:flutter/services.dart'; // input formatters for short code
 import '../../../shared/models/tax_code.dart';
 import '../../../shared/utils/appbar_helper.dart';
 import '../../../shared/widgets/field_guard.dart';
@@ -67,6 +68,12 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
   double _uploadProgress = 0;
   bool _uploading = false;
   bool _trackInventory = true;
+  // 'goods' (tangible, can track stock) or 'service' (dish, installation…)
+  String _itemType = 'goods';
+  // Restaurants only: 'veg', 'non_veg', 'egg' or null
+  String? _foodType;
+  // Short code for fast billing (e.g. MC, 101)
+  final _shortCodeCtrl = TextEditingController();
   DateTime? _expiryDate;
   bool get _isEditing => widget.product != null;
 
@@ -96,6 +103,11 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
     _reorderCtrl.text = p.reorderLevel.toString();
     _descCtrl.text = p.description ?? '';
     _trackInventory = p.trackInventory;
+    _itemType = p.itemType;
+    _foodType = p.foodType;
+    _shortCodeCtrl.text = p.shortCode ?? '';
+    // Keep the saved tax code when editing (it was lost before)
+    _selectedTaxCodeId = p.taxCodeId.isEmpty ? null : p.taxCodeId;
     _expiryDate = p.expiryDate;
     _existingImageUrl = p.imageUrl;
     _hsnSacCtrl.text = p.hsnSacCode ?? '';
@@ -120,7 +132,8 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
       _descCtrl,
       _hsnSacCtrl,
       _commodityCtrl,
-      _codeCtrl
+      _codeCtrl,
+      _shortCodeCtrl
     ]) c.dispose();
     super.dispose();
   }
@@ -253,7 +266,13 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
       reorderLevel: int.tryParse(_reorderCtrl.text) ?? 10,
       description: _descCtrl.text.trim().isEmpty ? '' : _descCtrl.text.trim(),
       imageUrl: imageUrl,
-      trackInventory: _trackInventory,
+      // A service never tracks stock (database rule products_service_no_stock_chk)
+      trackInventory: _itemType == 'service' ? false : _trackInventory,
+      itemType: _itemType,
+      shortCode: _shortCodeCtrl.text, // cleaned to uppercase in toInsertMap()
+      foodType: _foodType,
+      // This was missing before, so "Selling price includes tax" was never saved
+      taxInclusive: _taxInclusive,
       expiryDate: _expiryDate,
       createdAt: widget.product?.createdAt ?? DateTime.now(),
       createdBy: widget.product?.createdBy ?? uid,
@@ -277,8 +296,11 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
     } catch (e) {
       debugPrint('Product save error: $e');
       if (mounted) {
+        final msg = e.toString().contains('products_business_short_code_uidx')
+            ? 'Short code "${cleanShortCode(_shortCodeCtrl.text)}" is already used by another item.'
+            : 'Failed to save product: $e';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('Failed to save product: $e'),
+            content: Text(msg),
             backgroundColor: Colors.red));
       }
     }
@@ -523,6 +545,66 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
             ),
           _f(_nameCtrl, 'Product Name *',
               validator: (v) => v!.trim().isEmpty ? 'Name required' : null),
+
+          // ── Item type: goods or service (all business types) ──────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            child: SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(
+                    value: 'goods',
+                    label: Text('Goods'),
+                    icon: Icon(Icons.inventory_2_outlined)),
+                ButtonSegment(
+                    value: 'service',
+                    label: Text('Service'),
+                    icon: Icon(Icons.room_service_outlined)),
+              ],
+              selected: {_itemType},
+              onSelectionChanged: (s) => setState(() {
+                _itemType = s.first;
+                if (_itemType == 'service') _trackInventory = false;
+              }),
+            ),
+          ),
+
+          // ── Short code for fast billing ───────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: TextFormField(
+              controller: _shortCodeCtrl,
+              textCapitalization: TextCapitalization.characters,
+              inputFormatters: [
+                // Letters and digits only, max 10
+                FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+                LengthLimitingTextInputFormatter(10),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Short code (optional)',
+                hintText: 'e.g. MC or 101 – type it in the invoice search',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ),
+
+          // ── Veg / non-veg (restaurants only) ──────────────────────────
+          if (biz != null && biz.isRestaurant)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: DropdownButtonFormField<String?>(
+                initialValue: _foodType,
+                decoration: const InputDecoration(
+                    labelText: 'Food type (optional)',
+                    border: OutlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: null, child: Text('Not set')),
+                  DropdownMenuItem(value: 'veg', child: Text('Veg')),
+                  DropdownMenuItem(value: 'non_veg', child: Text('Non-veg')),
+                  DropdownMenuItem(value: 'egg', child: Text('Contains egg')),
+                ],
+                onChanged: (v) => setState(() => _foodType = v),
+              ),
+            ),
           _f(_skuCtrl, 'SKU (optional)'),
           // validator: (v) => v!.trim().isEmpty ? 'SKU required' : null),
           _f(_barcodeCtrl, 'Barcode (optional)'),
@@ -611,7 +693,11 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                   child: DropdownButtonFormField<String>(
                       borderRadius: BorderRadius.circular(12.0),
                       isExpanded: true,
-                      initialValue: _selectedTaxCodeId,
+                      // Only pre-select a code that still exists, else the
+                      // dropdown throws an assertion error
+                      initialValue: codes.any((c) => c.id == _selectedTaxCodeId)
+                          ? _selectedTaxCodeId
+                          : null,
                       decoration: const InputDecoration(labelText: 'Tax Code'),
                       items: codes
                           .map((c) => DropdownMenuItem(
@@ -653,10 +739,11 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
 
           ListenableBuilder(
               listenable: Listenable.merge(
-                  [_costCtrl, _taxCtrl]), // your two controllers
+                  [_sellCtrl, _taxCtrl]), // selling price + tax rate
               builder: (_, __) => ProductTaxPreview(
+                  // Tax is charged on the SELLING price, not the cost price
                   pricePaise:
-                      ((double.tryParse(_costCtrl.text) ?? 0) * 100).round(),
+                      ((double.tryParse(_sellCtrl.text) ?? 0) * 100).round(),
                   rate: double.tryParse(_taxCtrl.text) ?? 0,
                   inclusive: _taxInclusive,
                   sym: biz!.currencySymbol,
@@ -669,13 +756,18 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
           // Inventory
           Text('Inventory', style: AppTextStyles.h3),
           const SizedBox(height: 12),
-          SwitchListTile(
-              title: const Text('Track Inventory'),
-              subtitle: const Text('Turn off for services'),
-              value: _trackInventory,
-              onChanged: (v) => setState(() => _trackInventory = v)),
+          if (_itemType == 'service')
+            const ListTile(
+                leading: Icon(Icons.info_outline),
+                title: Text('Services do not track stock'))
+          else
+            SwitchListTile(
+                title: const Text('Track Inventory'),
+                subtitle: const Text('Turn off for items you do not count'),
+                value: _trackInventory,
+                onChanged: (v) => setState(() => _trackInventory = v)),
           const SizedBox(height: 20),
-          if (_trackInventory) ...[
+          if (_itemType == 'goods' && _trackInventory) ...[
             _f(_stockCtrl, 'Current Stock Quantity',
                 type: TextInputType.number),
             _f(_reorderCtrl, 'Reorder Alert Level', type: TextInputType.number),

@@ -246,4 +246,31 @@ class DefaultPermissions {
               canEdit: false),
         ],
       );
+
+  // Starting permissions for a role the owner/admin creates (waiter, cashier,
+  // store keeper, …): Dashboard + Invoices (view and create) only, sensitive
+  // fields hidden. The owner/admin widens it in Permission Settings.
+  // Uses the admin list so every screen key is present.
+  static RolePermissionSet forNewRole(String businessId, String roleValue) {
+    final base = admin(businessId);
+    return RolePermissionSet(
+      businessId: businessId,
+      roleValue: roleValue,
+      screens: [
+        for (final s in base.screens)
+          ScreenPermission(
+            screenKey: s.screenKey,
+            canView: s.screenKey == AppScreenKeys.dashboard ||
+                s.screenKey == AppScreenKeys.invoices,
+            canCreate: s.screenKey == AppScreenKeys.invoices,
+            canEdit: false,
+            canDelete: false,
+          ),
+      ],
+      fields: [
+        for (final f in base.fields)
+          FieldPermission(fieldKey: f.fieldKey, canView: false, canEdit: false),
+      ],
+    );
+  }
 }

@@ -123,6 +123,35 @@ class _ProductPickerSheetState extends ConsumerState<ProductPickerSheet> {
   //   }
   // }
 
+  // Future<void> _search(String query) async {
+  //   setState(() => _loading = true);
+
+  //   // Commas and brackets break Supabase's "or" filter, so remove them.
+  //   final safe = query.replaceAll(RegExp(r'[,()]'), ' ').trim();
+
+  //   try {
+  //     final rows = await supabase
+  //         .from('products')
+  //         .select()
+  //         .eq('business_id', widget.bizId)
+  //         .eq('is_active', true)
+  //         .or(safe.isEmpty
+  //             ? 'id.neq.null'
+  //             // code + name + SKU (partial, any case), barcode (exact)
+  //             : 'code.ilike.%$safe%,name.ilike.%$safe%,sku.ilike.%$safe%,barcode.eq.$safe')
+  //         .order('name')
+  //         .limit(30);
+  //     if (mounted)
+  //       setState(() {
+  //         _results = rows.map((r) => Product.fromJson(r)).toList();
+  //         _loading = false;
+  //       });
+  //   } catch (e) {
+  //     debugPrint('Product search error: $e');
+  //     if (mounted) setState(() => _loading = false);
+  //   }
+  // }
+
   Future<void> _search(String query) async {
     setState(() => _loading = true);
 
@@ -137,18 +166,40 @@ class _ProductPickerSheetState extends ConsumerState<ProductPickerSheet> {
           .eq('is_active', true)
           .or(safe.isEmpty
               ? 'id.neq.null'
-              // code + name + SKU (partial, any case), barcode (exact)
-              : 'code.ilike.%$safe%,name.ilike.%$safe%,sku.ilike.%$safe%,barcode.eq.$safe')
+              // short code (starts with) + code + name + SKU, barcode exact
+              : 'short_code.ilike.$safe%,code.ilike.%$safe%,name.ilike.%$safe%,sku.ilike.%$safe%,barcode.eq.$safe')
           .order('name')
           .limit(30);
+
+      final list = rows.map((r) => Product.fromJson(r)).toList();
+
+      // Exact short-code match first: typing "MC" puts Malai Chaap on top
+      final typed = safe.toUpperCase();
+      list.sort((a, b) {
+        final aRank = a.shortCode == typed ? 0 : 1;
+        final bRank = b.shortCode == typed ? 0 : 1;
+        if (aRank != bRank) return aRank - bRank;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+
       if (mounted)
         setState(() {
-          _results = rows.map((r) => Product.fromJson(r)).toList();
+          _results = list;
           _loading = false;
         });
     } catch (e) {
       debugPrint('Product search error: $e');
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  // Enter key: if the typed text is an exact short code, add that item now
+  void _addExactShortCode(String text) {
+    final typed = text.trim().toUpperCase();
+    final matches = _results.where((p) => p.shortCode == typed).toList();
+    if (matches.length == 1) {
+      Navigator.pop(context);
+      widget.onSelect(matches.first);
     }
   }
 
@@ -180,7 +231,7 @@ class _ProductPickerSheetState extends ConsumerState<ProductPickerSheet> {
                       autofocus: true,
                       decoration: InputDecoration(
                           hintText:
-                              'Search with product code, name, SKU or scan barcode…',
+                              'Search Short code, product code, name, SKU or scan barcode…',
                           prefixIcon: const Icon(Icons.search),
                           // Scan icon — reuses the same shared scanner as Catalog
                           suffixIcon: IconButton(
@@ -189,7 +240,8 @@ class _ProductPickerSheetState extends ConsumerState<ProductPickerSheet> {
                               onPressed: _scanBarcode),
                           border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10))),
-                      onChanged: (v) => _search(v))),
+                      onChanged: (v) => _search(v),
+                      onSubmitted: _addExactShortCode)),
 //commented instead of replacing with new code just for refence
               // Padding(
               //     padding: const EdgeInsets.all(12),
@@ -230,8 +282,18 @@ class _ProductPickerSheetState extends ConsumerState<ProductPickerSheet> {
                                       MasterCodeChip(p.code!),
                                     ],
                                   ]),
-                                  subtitle: Text(
-                                      'SKU: ${p.sku}  |  Stock: ${p.stockQty}'),
+                                  subtitle: Text([
+                                    if (p.shortCode != null)
+                                      'Short: ${p.shortCode}',
+                                    if (p.sku.isNotEmpty) 'SKU: ${p.sku}',
+                                    p.trackInventory
+                                        ? 'Stock: ${p.stockQty}'
+                                        : (p.isService
+                                            ? 'Service'
+                                            : 'No stock'),
+                                  ].join('  |  ')),
+                                  // Text(
+                                  //     'SKU: ${p.sku}  |  Stock: ${p.stockQty}'),
                                   trailing: Text((p.sellingPrice / 100)
                                       .toStringAsFixed(2)),
                                   onTap: () {

@@ -27,12 +27,27 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   final _searchCtrl = TextEditingController();
   String _searchQuery = '';
   String? _selectedCategory;
+  // null = all, 'goods' or 'service'
+  String? _selectedType;
 
   @override
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
   }
+
+  // One filter chip with a little space after it
+  Widget _chip(String label, bool selected, VoidCallback onTap,
+          {IconData? icon}) =>
+      Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: FilterChip(
+          avatar: icon == null ? null : Icon(icon, size: 18),
+          label: Text(label),
+          selected: selected,
+          onSelected: (_) => onTap(),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -87,11 +102,14 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       final matchesSearch = _searchQuery.isEmpty ||
           p.name.toLowerCase().contains(q) ||
           (p.code?.toLowerCase().contains(q) ?? false) ||
+          // short code for fast billing (e.g. MC, 101)
+          (p.shortCode?.toLowerCase().contains(q) ?? false) ||
           p.sku.toLowerCase().contains(q) ||
           (p.barcode?.toLowerCase().contains(q) ?? false);
       final matchesCategory =
           _selectedCategory == null || p.category == _selectedCategory;
-      return matchesSearch && matchesCategory;
+      final matchesType = _selectedType == null || p.itemType == _selectedType;
+      return matchesSearch && matchesCategory && matchesType;
     }).toList();
 
     return Scaffold(
@@ -112,7 +130,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   child: TextField(
                 controller: _searchCtrl,
                 decoration: InputDecoration(
-                    hintText: 'Search code, name, SKU or barcode...',
+                    hintText:
+                        'Search short code, code, name, SKU or barcode...',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -132,32 +151,33 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             ]),
           ),
 
-          // ── CATEGORY FILTER CHIPS ─────────────────────────────────────────
-          if (categories.isNotEmpty)
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                children: [
-                  FilterChip(
-                      label: const Text('All'),
-                      selected: _selectedCategory == null,
-                      onSelected: (_) =>
-                          setState(() => _selectedCategory = null)),
-                  const SizedBox(width: 8),
-                  ...categories.map((cat) => Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: FilterChip(
-                            label: Text(cat),
-                            selected: _selectedCategory == cat,
-                            onSelected: (_) =>
-                                setState(() => _selectedCategory = cat)),
-                      )),
-                ],
-              ),
-            ),
+          // ── FILTER CHIPS: item type + category ────────────────────────────
+          // Always shown (Goods / Services work even before any category
+          // exists). No fixed height, so large fonts don't clip (R-30).
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(children: [
+              // Item type
+              _chip('All items', _selectedType == null,
+                  () => setState(() => _selectedType = null)),
+              _chip('Goods', _selectedType == 'goods',
+                  () => setState(() => _selectedType = 'goods'),
+                  icon: Icons.inventory_2_outlined),
+              _chip('Services', _selectedType == 'service',
+                  () => setState(() => _selectedType = 'service'),
+                  icon: Icons.room_service_outlined),
+
+              // Category (only when products have categories)
+              if (categories.isNotEmpty) ...[
+                const SizedBox(height: 24, child: VerticalDivider(width: 16)),
+                _chip('All categories', _selectedCategory == null,
+                    () => setState(() => _selectedCategory = null)),
+                ...categories.map((cat) => _chip(cat, _selectedCategory == cat,
+                    () => setState(() => _selectedCategory = cat))),
+              ],
+            ]),
+          ),
 
           // ── PRODUCT LIST ──────────────────────────────────────────────────
           Expanded(

@@ -123,6 +123,24 @@ mixin _$Business {
   String? get bankBranch => throw _privateConstructorUsedError;
   @JsonKey(name: 'extra_ids')
   List<Map<String, dynamic>> get extraIds => throw _privateConstructorUsedError;
+  @JsonKey(name: 'business_type')
+  String get businessType =>
+      throw _privateConstructorUsedError; // ── Billing options (Admin → Billing options) ──────────────────────
+// When the KOT number restarts: daily, monthly, fiscal_year, calendar_year, never
+  @JsonKey(name: 'kot_numbering_reset')
+  String get kotNumberingReset =>
+      throw _privateConstructorUsedError; // 'login' = KOT uses the logged-in member's waiter code; 'dropdown' = pick from list
+  @JsonKey(name: 'waiter_pick_mode')
+  String get waiterPickMode =>
+      throw _privateConstructorUsedError; // Restaurant GST: '5_no_itc', '18_with_itc' or 'not_set'
+  @JsonKey(name: 'restaurant_gst_option')
+  String get restaurantGstOption =>
+      throw _privateConstructorUsedError; // false = input tax credit not allowed (GSTR-3B skips ITC)
+  @JsonKey(name: 'itc_eligible')
+  bool get itcEligible =>
+      throw _privateConstructorUsedError; // Optional, non-taxable tip on bills
+  @JsonKey(name: 'tips_enabled')
+  bool get tipsEnabled => throw _privateConstructorUsedError;
 
   /// Serializes this Business to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -191,7 +209,13 @@ abstract class $BusinessCopyWith<$Res> {
       @JsonKey(name: 'bank_account_no') String? bankAccountNo,
       @JsonKey(name: 'bank_ifsc') String? bankIfsc,
       @JsonKey(name: 'bank_branch') String? bankBranch,
-      @JsonKey(name: 'extra_ids') List<Map<String, dynamic>> extraIds});
+      @JsonKey(name: 'extra_ids') List<Map<String, dynamic>> extraIds,
+      @JsonKey(name: 'business_type') String businessType,
+      @JsonKey(name: 'kot_numbering_reset') String kotNumberingReset,
+      @JsonKey(name: 'waiter_pick_mode') String waiterPickMode,
+      @JsonKey(name: 'restaurant_gst_option') String restaurantGstOption,
+      @JsonKey(name: 'itc_eligible') bool itcEligible,
+      @JsonKey(name: 'tips_enabled') bool tipsEnabled});
 }
 
 /// @nodoc
@@ -260,6 +284,12 @@ class _$BusinessCopyWithImpl<$Res, $Val extends Business>
     Object? bankIfsc = freezed,
     Object? bankBranch = freezed,
     Object? extraIds = null,
+    Object? businessType = null,
+    Object? kotNumberingReset = null,
+    Object? waiterPickMode = null,
+    Object? restaurantGstOption = null,
+    Object? itcEligible = null,
+    Object? tipsEnabled = null,
   }) {
     return _then(_value.copyWith(
       id: null == id
@@ -466,6 +496,30 @@ class _$BusinessCopyWithImpl<$Res, $Val extends Business>
           ? _value.extraIds
           : extraIds // ignore: cast_nullable_to_non_nullable
               as List<Map<String, dynamic>>,
+      businessType: null == businessType
+          ? _value.businessType
+          : businessType // ignore: cast_nullable_to_non_nullable
+              as String,
+      kotNumberingReset: null == kotNumberingReset
+          ? _value.kotNumberingReset
+          : kotNumberingReset // ignore: cast_nullable_to_non_nullable
+              as String,
+      waiterPickMode: null == waiterPickMode
+          ? _value.waiterPickMode
+          : waiterPickMode // ignore: cast_nullable_to_non_nullable
+              as String,
+      restaurantGstOption: null == restaurantGstOption
+          ? _value.restaurantGstOption
+          : restaurantGstOption // ignore: cast_nullable_to_non_nullable
+              as String,
+      itcEligible: null == itcEligible
+          ? _value.itcEligible
+          : itcEligible // ignore: cast_nullable_to_non_nullable
+              as bool,
+      tipsEnabled: null == tipsEnabled
+          ? _value.tipsEnabled
+          : tipsEnabled // ignore: cast_nullable_to_non_nullable
+              as bool,
     ) as $Val);
   }
 }
@@ -530,7 +584,13 @@ abstract class _$$BusinessImplCopyWith<$Res>
       @JsonKey(name: 'bank_account_no') String? bankAccountNo,
       @JsonKey(name: 'bank_ifsc') String? bankIfsc,
       @JsonKey(name: 'bank_branch') String? bankBranch,
-      @JsonKey(name: 'extra_ids') List<Map<String, dynamic>> extraIds});
+      @JsonKey(name: 'extra_ids') List<Map<String, dynamic>> extraIds,
+      @JsonKey(name: 'business_type') String businessType,
+      @JsonKey(name: 'kot_numbering_reset') String kotNumberingReset,
+      @JsonKey(name: 'waiter_pick_mode') String waiterPickMode,
+      @JsonKey(name: 'restaurant_gst_option') String restaurantGstOption,
+      @JsonKey(name: 'itc_eligible') bool itcEligible,
+      @JsonKey(name: 'tips_enabled') bool tipsEnabled});
 }
 
 /// @nodoc
@@ -597,6 +657,12 @@ class __$$BusinessImplCopyWithImpl<$Res>
     Object? bankIfsc = freezed,
     Object? bankBranch = freezed,
     Object? extraIds = null,
+    Object? businessType = null,
+    Object? kotNumberingReset = null,
+    Object? waiterPickMode = null,
+    Object? restaurantGstOption = null,
+    Object? itcEligible = null,
+    Object? tipsEnabled = null,
   }) {
     return _then(_$BusinessImpl(
       id: null == id
@@ -803,6 +869,30 @@ class __$$BusinessImplCopyWithImpl<$Res>
           ? _value._extraIds
           : extraIds // ignore: cast_nullable_to_non_nullable
               as List<Map<String, dynamic>>,
+      businessType: null == businessType
+          ? _value.businessType
+          : businessType // ignore: cast_nullable_to_non_nullable
+              as String,
+      kotNumberingReset: null == kotNumberingReset
+          ? _value.kotNumberingReset
+          : kotNumberingReset // ignore: cast_nullable_to_non_nullable
+              as String,
+      waiterPickMode: null == waiterPickMode
+          ? _value.waiterPickMode
+          : waiterPickMode // ignore: cast_nullable_to_non_nullable
+              as String,
+      restaurantGstOption: null == restaurantGstOption
+          ? _value.restaurantGstOption
+          : restaurantGstOption // ignore: cast_nullable_to_non_nullable
+              as String,
+      itcEligible: null == itcEligible
+          ? _value.itcEligible
+          : itcEligible // ignore: cast_nullable_to_non_nullable
+              as bool,
+      tipsEnabled: null == tipsEnabled
+          ? _value.tipsEnabled
+          : tipsEnabled // ignore: cast_nullable_to_non_nullable
+              as bool,
     ));
   }
 }
@@ -866,7 +956,14 @@ class _$BusinessImpl implements _Business {
       @JsonKey(name: 'bank_ifsc') this.bankIfsc,
       @JsonKey(name: 'bank_branch') this.bankBranch,
       @JsonKey(name: 'extra_ids') final List<Map<String, dynamic>> extraIds =
-          const <Map<String, dynamic>>[]})
+          const <Map<String, dynamic>>[],
+      @JsonKey(name: 'business_type') this.businessType = 'retail',
+      @JsonKey(name: 'kot_numbering_reset') this.kotNumberingReset = 'daily',
+      @JsonKey(name: 'waiter_pick_mode') this.waiterPickMode = 'login',
+      @JsonKey(name: 'restaurant_gst_option')
+      this.restaurantGstOption = 'not_set',
+      @JsonKey(name: 'itc_eligible') this.itcEligible = true,
+      @JsonKey(name: 'tips_enabled') this.tipsEnabled = false})
       : _printPrefs = printPrefs,
         _extraIds = extraIds;
 
@@ -1045,8 +1142,33 @@ class _$BusinessImpl implements _Business {
   }
 
   @override
+  @JsonKey(name: 'business_type')
+  final String businessType;
+// ── Billing options (Admin → Billing options) ──────────────────────
+// When the KOT number restarts: daily, monthly, fiscal_year, calendar_year, never
+  @override
+  @JsonKey(name: 'kot_numbering_reset')
+  final String kotNumberingReset;
+// 'login' = KOT uses the logged-in member's waiter code; 'dropdown' = pick from list
+  @override
+  @JsonKey(name: 'waiter_pick_mode')
+  final String waiterPickMode;
+// Restaurant GST: '5_no_itc', '18_with_itc' or 'not_set'
+  @override
+  @JsonKey(name: 'restaurant_gst_option')
+  final String restaurantGstOption;
+// false = input tax credit not allowed (GSTR-3B skips ITC)
+  @override
+  @JsonKey(name: 'itc_eligible')
+  final bool itcEligible;
+// Optional, non-taxable tip on bills
+  @override
+  @JsonKey(name: 'tips_enabled')
+  final bool tipsEnabled;
+
+  @override
   String toString() {
-    return 'Business(id: $id, name: $name, ownerUid: $ownerUid, email: $email, phone: $phone, address: $address, city: $city, state: $state, country: $country, pincode: $pincode, gstin: $gstin, taxNumber: $taxNumber, logoUrl: $logoUrl, currencyCode: $currencyCode, currency: $currency, currencySymbol: $currencySymbol, countryCode: $countryCode, taxLabel: $taxLabel, defaultTaxRate: $defaultTaxRate, dateFormat: $dateFormat, useLakhFormat: $useLakhFormat, invoicePrefix: $invoicePrefix, nextInvoiceNumber: $nextInvoiceNumber, licenseTierValue: $licenseTierValue, tierExpiresAt: $tierExpiresAt, emailOverride: $emailOverride, cronReminderOverride: $cronReminderOverride, invoiceLimitOverride: $invoiceLimitOverride, userLimitOverride: $userLimitOverride, storageLimitOverride: $storageLimitOverride, operatorNote: $operatorNote, isActive: $isActive, createdAt: $createdAt, updatedAt: $updatedAt, defaultPrintFormat: $defaultPrintFormat, dotMatrixTopMarginLines: $dotMatrixTopMarginLines, dotMatrixLeftMarginChars: $dotMatrixLeftMarginChars, einvoiceEnabled: $einvoiceEnabled, ewayBillEnabled: $ewayBillEnabled, ewayBillThreshold: $ewayBillThreshold, upiId: $upiId, showUpiQr: $showUpiQr, printPrefs: $printPrefs, fiscalYearStartMonth: $fiscalYearStartMonth, numberingReset: $numberingReset, roundOffStep: $roundOffStep, bankName: $bankName, bankAccountNo: $bankAccountNo, bankIfsc: $bankIfsc, bankBranch: $bankBranch, extraIds: $extraIds)';
+    return 'Business(id: $id, name: $name, ownerUid: $ownerUid, email: $email, phone: $phone, address: $address, city: $city, state: $state, country: $country, pincode: $pincode, gstin: $gstin, taxNumber: $taxNumber, logoUrl: $logoUrl, currencyCode: $currencyCode, currency: $currency, currencySymbol: $currencySymbol, countryCode: $countryCode, taxLabel: $taxLabel, defaultTaxRate: $defaultTaxRate, dateFormat: $dateFormat, useLakhFormat: $useLakhFormat, invoicePrefix: $invoicePrefix, nextInvoiceNumber: $nextInvoiceNumber, licenseTierValue: $licenseTierValue, tierExpiresAt: $tierExpiresAt, emailOverride: $emailOverride, cronReminderOverride: $cronReminderOverride, invoiceLimitOverride: $invoiceLimitOverride, userLimitOverride: $userLimitOverride, storageLimitOverride: $storageLimitOverride, operatorNote: $operatorNote, isActive: $isActive, createdAt: $createdAt, updatedAt: $updatedAt, defaultPrintFormat: $defaultPrintFormat, dotMatrixTopMarginLines: $dotMatrixTopMarginLines, dotMatrixLeftMarginChars: $dotMatrixLeftMarginChars, einvoiceEnabled: $einvoiceEnabled, ewayBillEnabled: $ewayBillEnabled, ewayBillThreshold: $ewayBillThreshold, upiId: $upiId, showUpiQr: $showUpiQr, printPrefs: $printPrefs, fiscalYearStartMonth: $fiscalYearStartMonth, numberingReset: $numberingReset, roundOffStep: $roundOffStep, bankName: $bankName, bankAccountNo: $bankAccountNo, bankIfsc: $bankIfsc, bankBranch: $bankBranch, extraIds: $extraIds, businessType: $businessType, kotNumberingReset: $kotNumberingReset, waiterPickMode: $waiterPickMode, restaurantGstOption: $restaurantGstOption, itcEligible: $itcEligible, tipsEnabled: $tipsEnabled)';
   }
 
   @override
@@ -1142,7 +1264,14 @@ class _$BusinessImpl implements _Business {
                 other.bankIfsc == bankIfsc) &&
             (identical(other.bankBranch, bankBranch) ||
                 other.bankBranch == bankBranch) &&
-            const DeepCollectionEquality().equals(other._extraIds, _extraIds));
+            const DeepCollectionEquality().equals(other._extraIds, _extraIds) &&
+            (identical(other.businessType, businessType) ||
+                other.businessType == businessType) &&
+            (identical(other.kotNumberingReset, kotNumberingReset) || other.kotNumberingReset == kotNumberingReset) &&
+            (identical(other.waiterPickMode, waiterPickMode) || other.waiterPickMode == waiterPickMode) &&
+            (identical(other.restaurantGstOption, restaurantGstOption) || other.restaurantGstOption == restaurantGstOption) &&
+            (identical(other.itcEligible, itcEligible) || other.itcEligible == itcEligible) &&
+            (identical(other.tipsEnabled, tipsEnabled) || other.tipsEnabled == tipsEnabled));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1199,7 +1328,13 @@ class _$BusinessImpl implements _Business {
         bankAccountNo,
         bankIfsc,
         bankBranch,
-        const DeepCollectionEquality().hash(_extraIds)
+        const DeepCollectionEquality().hash(_extraIds),
+        businessType,
+        kotNumberingReset,
+        waiterPickMode,
+        restaurantGstOption,
+        itcEligible,
+        tipsEnabled
       ]);
 
   /// Create a copy of Business
@@ -1272,8 +1407,13 @@ abstract class _Business implements Business {
       @JsonKey(name: 'bank_account_no') final String? bankAccountNo,
       @JsonKey(name: 'bank_ifsc') final String? bankIfsc,
       @JsonKey(name: 'bank_branch') final String? bankBranch,
-      @JsonKey(name: 'extra_ids')
-      final List<Map<String, dynamic>> extraIds}) = _$BusinessImpl;
+      @JsonKey(name: 'extra_ids') final List<Map<String, dynamic>> extraIds,
+      @JsonKey(name: 'business_type') final String businessType,
+      @JsonKey(name: 'kot_numbering_reset') final String kotNumberingReset,
+      @JsonKey(name: 'waiter_pick_mode') final String waiterPickMode,
+      @JsonKey(name: 'restaurant_gst_option') final String restaurantGstOption,
+      @JsonKey(name: 'itc_eligible') final bool itcEligible,
+      @JsonKey(name: 'tips_enabled') final bool tipsEnabled}) = _$BusinessImpl;
 
   factory _Business.fromJson(Map<String, dynamic> json) =
       _$BusinessImpl.fromJson;
@@ -1426,6 +1566,29 @@ abstract class _Business implements Business {
   @override
   @JsonKey(name: 'extra_ids')
   List<Map<String, dynamic>> get extraIds;
+  @override
+  @JsonKey(name: 'business_type')
+  String
+      get businessType; // ── Billing options (Admin → Billing options) ──────────────────────
+// When the KOT number restarts: daily, monthly, fiscal_year, calendar_year, never
+  @override
+  @JsonKey(name: 'kot_numbering_reset')
+  String
+      get kotNumberingReset; // 'login' = KOT uses the logged-in member's waiter code; 'dropdown' = pick from list
+  @override
+  @JsonKey(name: 'waiter_pick_mode')
+  String
+      get waiterPickMode; // Restaurant GST: '5_no_itc', '18_with_itc' or 'not_set'
+  @override
+  @JsonKey(name: 'restaurant_gst_option')
+  String
+      get restaurantGstOption; // false = input tax credit not allowed (GSTR-3B skips ITC)
+  @override
+  @JsonKey(name: 'itc_eligible')
+  bool get itcEligible; // Optional, non-taxable tip on bills
+  @override
+  @JsonKey(name: 'tips_enabled')
+  bool get tipsEnabled;
 
   /// Create a copy of Business
   /// with the given fields replaced by the non-null parameter values.

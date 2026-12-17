@@ -1,15 +1,27 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../shared/models/business.dart';
+import '../../business/application/business_providers.dart';
+import 'billing_options_screen.dart';
+import 'restaurant_tables_screen.dart';
+import 'roles_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tradeflow/core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import 'permission_config_screen.dart';
 
-class AdminScreen extends StatelessWidget {
+class AdminScreen extends ConsumerWidget {
   const AdminScreen({super.key});
 
+  // Opens a screen on top of Admin (no router change needed)
+  void _open(BuildContext context, Widget screen) => Navigator.push(
+      context, MaterialPageRoute(builder: (_) => screen));
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isRestaurant =
+        ref.watch(activeBusinessProvider).asData?.value?.isRestaurant ?? false;
     return Scaffold(
       appBar: AppBar(
         iconTheme: const IconThemeData(color: Color(0xFF2F4F4F)),
@@ -83,6 +95,34 @@ class AdminScreen extends StatelessWidget {
             onTap: () => context.push(AppRoutes.manageTeamMembers),
           ),
           const Divider(),
+          ListTile(
+            leading: const Icon(Icons.badge_outlined),
+            title: const Text('Roles'),
+            subtitle: const Text('Create roles such as waiter, cashier, store keeper'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(context, const RolesScreen()),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.tune_outlined),
+            title: const Text('Billing options'),
+            subtitle: Text(isRestaurant
+                ? 'Business type, tips, ITC, GST on food, KOT, waiter'
+                : 'Business type, tips, input tax credit'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(context, const BillingOptionsScreen()),
+          ),
+          const Divider(),
+          if (isRestaurant) ...[
+            ListTile(
+              leading: const Icon(Icons.table_restaurant_outlined),
+              title: const Text('Tables'),
+              subtitle: const Text('Fixed list of tables for KOT'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _open(context, const RestaurantTablesScreen()),
+            ),
+            const Divider(),
+          ],
           ListTile(
               leading: const Icon(Icons.print_outlined),
               title: const Text('Printing & templates'),

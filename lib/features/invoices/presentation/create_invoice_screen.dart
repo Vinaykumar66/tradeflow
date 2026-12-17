@@ -116,8 +116,18 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
     });
   }
 
+  // G-09: buyer's state for the GST split.
+  // Order: customer's state -> state saved on the invoice being edited ->
+  // fallback (the business's own state, for walk-in customers).
+  // A blank value ('' or spaces) counts as "not given", so a customer saved
+  // with an empty state no longer causes IGST on a local sale.
   String? _buyerStateOr(String? fallback) =>
-      _customer?.state ?? widget.editInvoice?.placeOfSupply ?? fallback;
+      _blankToNull(_customer?.state) ??
+      _blankToNull(widget.editInvoice?.placeOfSupply) ??
+      _blankToNull(fallback);
+
+  String? _blankToNull(String? v) =>
+      (v == null || v.trim().isEmpty) ? null : v.trim();
 
   @override
   void dispose() {

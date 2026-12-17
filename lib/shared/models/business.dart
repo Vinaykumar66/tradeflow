@@ -106,6 +106,18 @@ class Business with _$Business {
     @JsonKey(name: 'extra_ids')
     @Default(<Map<String, dynamic>>[])
     List<Map<String, dynamic>> extraIds,
+    @JsonKey(name: 'business_type') @Default('retail') String businessType,
+    // ── Billing options (Admin → Billing options) ──────────────────────
+    // When the KOT number restarts: daily, monthly, fiscal_year, calendar_year, never
+    @JsonKey(name: 'kot_numbering_reset') @Default('daily') String kotNumberingReset,
+    // 'login' = KOT uses the logged-in member's waiter code; 'dropdown' = pick from list
+    @JsonKey(name: 'waiter_pick_mode') @Default('login') String waiterPickMode,
+    // Restaurant GST: '5_no_itc', '18_with_itc' or 'not_set'
+    @JsonKey(name: 'restaurant_gst_option') @Default('not_set') String restaurantGstOption,
+    // false = input tax credit not allowed (GSTR-3B skips ITC)
+    @JsonKey(name: 'itc_eligible') @Default(true) bool itcEligible,
+    // Optional, non-taxable tip on bills
+    @JsonKey(name: 'tips_enabled') @Default(false) bool tipsEnabled,
   }) = _Business;
 
   factory Business.fromJson(Map<String, dynamic> json) =>
@@ -127,6 +139,8 @@ extension BusinessX on Business {
   // Effective tier considering expiry
   LicenseTier get effectiveTier =>
       isTierExpired ? LicenseTier.starter : licenseTier;
+
+  bool get isRestaurant => businessType == 'restaurant';
 
   static Business fromMap(Map<String, dynamic> m) => Business.fromJson(m);
 
@@ -169,5 +183,11 @@ extension BusinessX on Business {
         'bank_ifsc': bankIfsc,
         'bank_branch': bankBranch,
         'extra_ids': extraIds,
+        'business_type': businessType,
+        'kot_numbering_reset': kotNumberingReset,
+        'waiter_pick_mode': waiterPickMode,
+        'restaurant_gst_option': restaurantGstOption,
+        'itc_eligible': itcEligible,
+        'tips_enabled': tipsEnabled,
       };
 }
