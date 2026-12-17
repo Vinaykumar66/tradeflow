@@ -18,6 +18,8 @@ const kDocTypeQuotation = 'quotation';
 const kStatusConverted = 'converted';
 const kDocTypeCreditNote = 'credit_note';
 const kStatusIssued = 'issued';
+const kDocTypeKot = 'kot';
+const kStatusOpen = 'open';
 
 @freezed
 abstract class Invoice with _$Invoice {
@@ -75,6 +77,14 @@ abstract class Invoice with _$Invoice {
     @Default(<String, dynamic>{})
     Map<String, dynamic> extraFields,
     @JsonKey(name: 'template_snapshot') Map<String, dynamic>? templateSnapshot,
+    @JsonKey(name: 'table_id') String? tableId,
+    @JsonKey(name: 'table_no') String? tableNo, // snapshot, e.g. T5
+    @JsonKey(name: 'waiter_uid') String? waiterUid,
+    @JsonKey(name: 'waiter_code') String? waiterCode, // snapshot, e.g. W01
+    @JsonKey(name: 'waiter_name') String? waiterName, // snapshot
+    @JsonKey(name: 'kot_refs') String? kotRefs, // on the bill: "KOT-12, KOT-15"
+    // Optional tip in paise: part of the amount payable, NOT taxable
+    @JsonKey(name: 'tip_amount') @Default(0) int tipAmount,
     @Default([]) List<InvoiceItem> items,
   }) = _Invoice;
   factory Invoice.fromJson(Map<String, dynamic> json) =>

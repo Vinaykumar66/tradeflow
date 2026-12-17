@@ -105,6 +105,24 @@ mixin _$Invoice {
   @JsonKey(name: 'template_snapshot')
   Map<String, dynamic>? get templateSnapshot =>
       throw _privateConstructorUsedError;
+  @JsonKey(name: 'table_id')
+  String? get tableId => throw _privateConstructorUsedError;
+  @JsonKey(name: 'table_no')
+  String? get tableNo =>
+      throw _privateConstructorUsedError; // snapshot, e.g. T5
+  @JsonKey(name: 'waiter_uid')
+  String? get waiterUid => throw _privateConstructorUsedError;
+  @JsonKey(name: 'waiter_code')
+  String? get waiterCode =>
+      throw _privateConstructorUsedError; // snapshot, e.g. W01
+  @JsonKey(name: 'waiter_name')
+  String? get waiterName => throw _privateConstructorUsedError; // snapshot
+  @JsonKey(name: 'kot_refs')
+  String? get kotRefs =>
+      throw _privateConstructorUsedError; // on the bill: "KOT-12, KOT-15"
+// Optional tip in paise: part of the amount payable, NOT taxable
+  @JsonKey(name: 'tip_amount')
+  int get tipAmount => throw _privateConstructorUsedError;
   List<InvoiceItem> get items => throw _privateConstructorUsedError;
 
   /// Serializes this Invoice to a JSON map.
@@ -167,6 +185,13 @@ abstract class $InvoiceCopyWith<$Res> {
       @JsonKey(name: 'extra_fields') Map<String, dynamic> extraFields,
       @JsonKey(name: 'template_snapshot')
       Map<String, dynamic>? templateSnapshot,
+      @JsonKey(name: 'table_id') String? tableId,
+      @JsonKey(name: 'table_no') String? tableNo,
+      @JsonKey(name: 'waiter_uid') String? waiterUid,
+      @JsonKey(name: 'waiter_code') String? waiterCode,
+      @JsonKey(name: 'waiter_name') String? waiterName,
+      @JsonKey(name: 'kot_refs') String? kotRefs,
+      @JsonKey(name: 'tip_amount') int tipAmount,
       List<InvoiceItem> items});
 }
 
@@ -227,6 +252,13 @@ class _$InvoiceCopyWithImpl<$Res, $Val extends Invoice>
     Object? roundOff = null,
     Object? extraFields = null,
     Object? templateSnapshot = freezed,
+    Object? tableId = freezed,
+    Object? tableNo = freezed,
+    Object? waiterUid = freezed,
+    Object? waiterCode = freezed,
+    Object? waiterName = freezed,
+    Object? kotRefs = freezed,
+    Object? tipAmount = null,
     Object? items = null,
   }) {
     return _then(_value.copyWith(
@@ -398,6 +430,34 @@ class _$InvoiceCopyWithImpl<$Res, $Val extends Invoice>
           ? _value.templateSnapshot
           : templateSnapshot // ignore: cast_nullable_to_non_nullable
               as Map<String, dynamic>?,
+      tableId: freezed == tableId
+          ? _value.tableId
+          : tableId // ignore: cast_nullable_to_non_nullable
+              as String?,
+      tableNo: freezed == tableNo
+          ? _value.tableNo
+          : tableNo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      waiterUid: freezed == waiterUid
+          ? _value.waiterUid
+          : waiterUid // ignore: cast_nullable_to_non_nullable
+              as String?,
+      waiterCode: freezed == waiterCode
+          ? _value.waiterCode
+          : waiterCode // ignore: cast_nullable_to_non_nullable
+              as String?,
+      waiterName: freezed == waiterName
+          ? _value.waiterName
+          : waiterName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      kotRefs: freezed == kotRefs
+          ? _value.kotRefs
+          : kotRefs // ignore: cast_nullable_to_non_nullable
+              as String?,
+      tipAmount: null == tipAmount
+          ? _value.tipAmount
+          : tipAmount // ignore: cast_nullable_to_non_nullable
+              as int,
       items: null == items
           ? _value.items
           : items // ignore: cast_nullable_to_non_nullable
@@ -459,6 +519,13 @@ abstract class _$$InvoiceImplCopyWith<$Res> implements $InvoiceCopyWith<$Res> {
       @JsonKey(name: 'extra_fields') Map<String, dynamic> extraFields,
       @JsonKey(name: 'template_snapshot')
       Map<String, dynamic>? templateSnapshot,
+      @JsonKey(name: 'table_id') String? tableId,
+      @JsonKey(name: 'table_no') String? tableNo,
+      @JsonKey(name: 'waiter_uid') String? waiterUid,
+      @JsonKey(name: 'waiter_code') String? waiterCode,
+      @JsonKey(name: 'waiter_name') String? waiterName,
+      @JsonKey(name: 'kot_refs') String? kotRefs,
+      @JsonKey(name: 'tip_amount') int tipAmount,
       List<InvoiceItem> items});
 }
 
@@ -517,6 +584,13 @@ class __$$InvoiceImplCopyWithImpl<$Res>
     Object? roundOff = null,
     Object? extraFields = null,
     Object? templateSnapshot = freezed,
+    Object? tableId = freezed,
+    Object? tableNo = freezed,
+    Object? waiterUid = freezed,
+    Object? waiterCode = freezed,
+    Object? waiterName = freezed,
+    Object? kotRefs = freezed,
+    Object? tipAmount = null,
     Object? items = null,
   }) {
     return _then(_$InvoiceImpl(
@@ -688,6 +762,34 @@ class __$$InvoiceImplCopyWithImpl<$Res>
           ? _value._templateSnapshot
           : templateSnapshot // ignore: cast_nullable_to_non_nullable
               as Map<String, dynamic>?,
+      tableId: freezed == tableId
+          ? _value.tableId
+          : tableId // ignore: cast_nullable_to_non_nullable
+              as String?,
+      tableNo: freezed == tableNo
+          ? _value.tableNo
+          : tableNo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      waiterUid: freezed == waiterUid
+          ? _value.waiterUid
+          : waiterUid // ignore: cast_nullable_to_non_nullable
+              as String?,
+      waiterCode: freezed == waiterCode
+          ? _value.waiterCode
+          : waiterCode // ignore: cast_nullable_to_non_nullable
+              as String?,
+      waiterName: freezed == waiterName
+          ? _value.waiterName
+          : waiterName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      kotRefs: freezed == kotRefs
+          ? _value.kotRefs
+          : kotRefs // ignore: cast_nullable_to_non_nullable
+              as String?,
+      tipAmount: null == tipAmount
+          ? _value.tipAmount
+          : tipAmount // ignore: cast_nullable_to_non_nullable
+              as int,
       items: null == items
           ? _value._items
           : items // ignore: cast_nullable_to_non_nullable
@@ -746,6 +848,13 @@ class _$InvoiceImpl implements _Invoice {
       final Map<String, dynamic> extraFields = const <String, dynamic>{},
       @JsonKey(name: 'template_snapshot')
       final Map<String, dynamic>? templateSnapshot,
+      @JsonKey(name: 'table_id') this.tableId,
+      @JsonKey(name: 'table_no') this.tableNo,
+      @JsonKey(name: 'waiter_uid') this.waiterUid,
+      @JsonKey(name: 'waiter_code') this.waiterCode,
+      @JsonKey(name: 'waiter_name') this.waiterName,
+      @JsonKey(name: 'kot_refs') this.kotRefs,
+      @JsonKey(name: 'tip_amount') this.tipAmount = 0,
       final List<InvoiceItem> items = const []})
       : _extraFields = extraFields,
         _templateSnapshot = templateSnapshot,
@@ -895,6 +1004,32 @@ class _$InvoiceImpl implements _Invoice {
     return EqualUnmodifiableMapView(value);
   }
 
+  @override
+  @JsonKey(name: 'table_id')
+  final String? tableId;
+  @override
+  @JsonKey(name: 'table_no')
+  final String? tableNo;
+// snapshot, e.g. T5
+  @override
+  @JsonKey(name: 'waiter_uid')
+  final String? waiterUid;
+  @override
+  @JsonKey(name: 'waiter_code')
+  final String? waiterCode;
+// snapshot, e.g. W01
+  @override
+  @JsonKey(name: 'waiter_name')
+  final String? waiterName;
+// snapshot
+  @override
+  @JsonKey(name: 'kot_refs')
+  final String? kotRefs;
+// on the bill: "KOT-12, KOT-15"
+// Optional tip in paise: part of the amount payable, NOT taxable
+  @override
+  @JsonKey(name: 'tip_amount')
+  final int tipAmount;
   final List<InvoiceItem> _items;
   @override
   @JsonKey()
@@ -906,7 +1041,7 @@ class _$InvoiceImpl implements _Invoice {
 
   @override
   String toString() {
-    return 'Invoice(id: $id, businessId: $businessId, customerId: $customerId, invoiceNumber: $invoiceNumber, documentType: $documentType, status: $status, issueDate: $issueDate, dueDate: $dueDate, subtotal: $subtotal, discountAmount: $discountAmount, taxAmount: $taxAmount, cgstTotal: $cgstTotal, sgstTotal: $sgstTotal, igstTotal: $igstTotal, ugstTotal: $ugstTotal, total: $total, amountPaid: $amountPaid, currencyCode: $currencyCode, currencySymbol: $currencySymbol, useLakhFormat: $useLakhFormat, notes: $notes, terms: $terms, createdBy: $createdBy, createdAt: $createdAt, updatedAt: $updatedAt, convertedToInvoiceId: $convertedToInvoiceId, customerGstin: $customerGstin, customerName: $customerName, placeOfSupply: $placeOfSupply, originalInvoiceId: $originalInvoiceId, originalInvoiceNumber: $originalInvoiceNumber, originalInvoiceDate: $originalInvoiceDate, creditReason: $creditReason, restockItems: $restockItems, einvoiceStatus: $einvoiceStatus, irn: $irn, ackNumber: $ackNumber, ackDate: $ackDate, signedQrCode: $signedQrCode, roundOff: $roundOff, extraFields: $extraFields, templateSnapshot: $templateSnapshot, items: $items)';
+    return 'Invoice(id: $id, businessId: $businessId, customerId: $customerId, invoiceNumber: $invoiceNumber, documentType: $documentType, status: $status, issueDate: $issueDate, dueDate: $dueDate, subtotal: $subtotal, discountAmount: $discountAmount, taxAmount: $taxAmount, cgstTotal: $cgstTotal, sgstTotal: $sgstTotal, igstTotal: $igstTotal, ugstTotal: $ugstTotal, total: $total, amountPaid: $amountPaid, currencyCode: $currencyCode, currencySymbol: $currencySymbol, useLakhFormat: $useLakhFormat, notes: $notes, terms: $terms, createdBy: $createdBy, createdAt: $createdAt, updatedAt: $updatedAt, convertedToInvoiceId: $convertedToInvoiceId, customerGstin: $customerGstin, customerName: $customerName, placeOfSupply: $placeOfSupply, originalInvoiceId: $originalInvoiceId, originalInvoiceNumber: $originalInvoiceNumber, originalInvoiceDate: $originalInvoiceDate, creditReason: $creditReason, restockItems: $restockItems, einvoiceStatus: $einvoiceStatus, irn: $irn, ackNumber: $ackNumber, ackDate: $ackDate, signedQrCode: $signedQrCode, roundOff: $roundOff, extraFields: $extraFields, templateSnapshot: $templateSnapshot, tableId: $tableId, tableNo: $tableNo, waiterUid: $waiterUid, waiterCode: $waiterCode, waiterName: $waiterName, kotRefs: $kotRefs, tipAmount: $tipAmount, items: $items)';
   }
 
   @override
@@ -990,6 +1125,17 @@ class _$InvoiceImpl implements _Invoice {
                 .equals(other._extraFields, _extraFields) &&
             const DeepCollectionEquality()
                 .equals(other._templateSnapshot, _templateSnapshot) &&
+            (identical(other.tableId, tableId) || other.tableId == tableId) &&
+            (identical(other.tableNo, tableNo) || other.tableNo == tableNo) &&
+            (identical(other.waiterUid, waiterUid) ||
+                other.waiterUid == waiterUid) &&
+            (identical(other.waiterCode, waiterCode) ||
+                other.waiterCode == waiterCode) &&
+            (identical(other.waiterName, waiterName) ||
+                other.waiterName == waiterName) &&
+            (identical(other.kotRefs, kotRefs) || other.kotRefs == kotRefs) &&
+            (identical(other.tipAmount, tipAmount) ||
+                other.tipAmount == tipAmount) &&
             const DeepCollectionEquality().equals(other._items, _items));
   }
 
@@ -1039,6 +1185,13 @@ class _$InvoiceImpl implements _Invoice {
         roundOff,
         const DeepCollectionEquality().hash(_extraFields),
         const DeepCollectionEquality().hash(_templateSnapshot),
+        tableId,
+        tableNo,
+        waiterUid,
+        waiterCode,
+        waiterName,
+        kotRefs,
+        tipAmount,
         const DeepCollectionEquality().hash(_items)
       ]);
 
@@ -1108,6 +1261,13 @@ abstract class _Invoice implements Invoice {
       @JsonKey(name: 'extra_fields') final Map<String, dynamic> extraFields,
       @JsonKey(name: 'template_snapshot')
       final Map<String, dynamic>? templateSnapshot,
+      @JsonKey(name: 'table_id') final String? tableId,
+      @JsonKey(name: 'table_no') final String? tableNo,
+      @JsonKey(name: 'waiter_uid') final String? waiterUid,
+      @JsonKey(name: 'waiter_code') final String? waiterCode,
+      @JsonKey(name: 'waiter_name') final String? waiterName,
+      @JsonKey(name: 'kot_refs') final String? kotRefs,
+      @JsonKey(name: 'tip_amount') final int tipAmount,
       final List<InvoiceItem> items}) = _$InvoiceImpl;
 
   factory _Invoice.fromJson(Map<String, dynamic> json) = _$InvoiceImpl.fromJson;
@@ -1236,6 +1396,28 @@ abstract class _Invoice implements Invoice {
   @override
   @JsonKey(name: 'template_snapshot')
   Map<String, dynamic>? get templateSnapshot;
+  @override
+  @JsonKey(name: 'table_id')
+  String? get tableId;
+  @override
+  @JsonKey(name: 'table_no')
+  String? get tableNo; // snapshot, e.g. T5
+  @override
+  @JsonKey(name: 'waiter_uid')
+  String? get waiterUid;
+  @override
+  @JsonKey(name: 'waiter_code')
+  String? get waiterCode; // snapshot, e.g. W01
+  @override
+  @JsonKey(name: 'waiter_name')
+  String? get waiterName; // snapshot
+  @override
+  @JsonKey(name: 'kot_refs')
+  String? get kotRefs; // on the bill: "KOT-12, KOT-15"
+// Optional tip in paise: part of the amount payable, NOT taxable
+  @override
+  @JsonKey(name: 'tip_amount')
+  int get tipAmount;
   @override
   List<InvoiceItem> get items;
 

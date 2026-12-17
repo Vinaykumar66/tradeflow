@@ -60,6 +60,13 @@ _$InvoiceImpl _$$InvoiceImplFromJson(Map<String, dynamic> json) =>
       extraFields: json['extra_fields'] as Map<String, dynamic>? ??
           const <String, dynamic>{},
       templateSnapshot: json['template_snapshot'] as Map<String, dynamic>?,
+      tableId: json['table_id'] as String?,
+      tableNo: json['table_no'] as String?,
+      waiterUid: json['waiter_uid'] as String?,
+      waiterCode: json['waiter_code'] as String?,
+      waiterName: json['waiter_name'] as String?,
+      kotRefs: json['kot_refs'] as String?,
+      tipAmount: (json['tip_amount'] as num?)?.toInt() ?? 0,
       items: (json['items'] as List<dynamic>?)
               ?.map((e) => InvoiceItem.fromJson(e as Map<String, dynamic>))
               .toList() ??
@@ -109,6 +116,13 @@ Map<String, dynamic> _$$InvoiceImplToJson(_$InvoiceImpl instance) =>
       'round_off': instance.roundOff,
       'extra_fields': instance.extraFields,
       'template_snapshot': instance.templateSnapshot,
+      'table_id': instance.tableId,
+      'table_no': instance.tableNo,
+      'waiter_uid': instance.waiterUid,
+      'waiter_code': instance.waiterCode,
+      'waiter_name': instance.waiterName,
+      'kot_refs': instance.kotRefs,
+      'tip_amount': instance.tipAmount,
       'items': instance.items,
     };
 
