@@ -5,6 +5,7 @@ class BusinessTypeOption {
 }
 
 const kBusinessTypes = <BusinessTypeOption>[
+  BusinessTypeOption('factory', 'Factory / Manufacturing'),
   BusinessTypeOption('retail', 'Retail / Shop'),
   BusinessTypeOption('restaurant', 'Hotel / Restaurant'),
   BusinessTypeOption('service', 'Service provider'),

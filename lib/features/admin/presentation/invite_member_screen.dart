@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // Clipboard
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/supabase/supabase_client.dart';
 import '../../../features/auth/application/auth_providers.dart';
@@ -18,6 +20,49 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
   final _emailCtrl = TextEditingController();
   String _role = 'salesperson';
   bool _sending = false;
+  // Shows the invite code with Copy and Share (WhatsApp, SMS, …)
+  Future<void> _showCode(
+      String email, String code, String bizName, bool emailed) {
+    final text = 'You are invited to join $bizName on TradeFlow.\n'
+        'Create an account with $email, then enter this invite code: $code\n'
+        'The code expires in 7 days.';
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Invite created'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(emailed
+              ? 'Email sent to $email. You can also share the code:'
+              : 'Email could not be sent. Share this code with $email:'),
+          const SizedBox(height: 16),
+          SelectableText(code,
+              style: const TextStyle(
+                  fontSize: 28, fontWeight: FontWeight.bold, letterSpacing: 4)),
+        ]),
+        actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.copy),
+            label: const Text('Copy'),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: text));
+              if (ctx.mounted) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(content: Text('Invite message copied')));
+              }
+            },
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.share),
+            label: const Text('Share'),
+            onPressed: () => Share.share(text, subject: 'TradeFlow invite'),
+          ),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+        ],
+      ),
+    );
+  }
+
   Future<void> _sendInvite() async {
     final email = _emailCtrl.text.trim();
     if (email.isEmpty) return;
@@ -35,19 +80,27 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
           email: email,
           roleValue: _role,
           invitedByUid: uid);
-      await supabase.functions.invoke('send-reminder-email', body: {
-        'to': email,
-        'subject': 'You have been invited to join ${biz.name} on TradeFlow',
-        'body': 'You have been invited to join ${biz.name}.<br><br>'
-            'Download TradeFlow, create and account then enter this invite code: <br><br>'
-            '<b>${invite.inviteCode}</b><br><br>'
-            'This code expires in 7 days.',
-      });
+      // The invite (and its code) is saved now. Email is optional: email
+      // sending is parked (D-12) and the call fails on web, so a failed
+      // email must NOT look like a failed invite. Always show the code.
+      bool emailed = false;
+      try {
+        await supabase.functions.invoke('send-reminder-email', body: {
+          'to': email,
+          'subject': 'You have been invited to join ${biz.name} on TradeFlow',
+          'body': 'You have been invited to join ${biz.name}.<br><br>'
+              'Download TradeFlow, create an account, then enter this invite code: <br><br>'
+              '<b>${invite.inviteCode}</b><br><br>'
+              'This code expires in 7 days.',
+        }).timeout(const Duration(seconds: 8));
+        emailed = true;
+      } catch (e) {
+        debugPrint('Invite email not sent (invite is still valid): $e');
+      }
 
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Invite sent to $email')));
         _emailCtrl.clear();
+        await _showCode(email, invite.inviteCode, biz.name, emailed);
       }
     } catch (e) {
       if (mounted) {

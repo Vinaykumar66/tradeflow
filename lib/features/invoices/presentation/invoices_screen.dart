@@ -8,6 +8,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/invoice.dart';
+import '../../../shared/models/business.dart';
+import '../../kot/presentation/running_tables_screen.dart';
 import 'widgets/invoice_status_badge.dart';
 import '../application/invoice_providers.dart';
 
@@ -74,6 +76,21 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
 
         backgroundColor: Color(0xF0FFFFFF),
         title: const Text(style: TextStyle(color: Colors.black), 'Invoices'),
+        // Hotels / restaurants: open the Tables & KOT screen
+        actions: [
+          if (biz?.isRestaurant ?? false)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton.icon(
+                icon: const Icon(Icons.table_restaurant_outlined),
+                label: const Text('Tables & KOT'),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const RunningTablesScreen())),
+              ),
+            ),
+        ],
 
         bottom: TabBar(
           controller: _tabCtrl,

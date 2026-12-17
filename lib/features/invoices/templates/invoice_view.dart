@@ -39,6 +39,7 @@ class InvoiceView {
       savings,
       tendered,
       change,
+      tip, // optional non-taxable tip (paise), included in grand
       itemCount;
   late final double qtyTotal;
   late final String words, taxWords, title;
@@ -151,6 +152,7 @@ class InvoiceView {
       ..exact = exact
       ..grand = grand
       ..roundOff = inv.roundOff
+      ..tip = inv.tipAmount
       ..mrpValue = mrpValue
       ..savings = max(0, mrpValue - exact)
       ..tendered = tendered
@@ -213,6 +215,20 @@ class InvoiceView {
         stateLine(inv.customerGstin ?? cust?.gstin,
             inv.placeOfSupply ?? cust?.state));
     put('place_of_supply', inv.placeOfSupply);
+    // Hotel / restaurant bill: table, waiter and KOT numbers
+    put('table_no', inv.tableNo);
+    put(
+        'waiter',
+        [inv.waiterCode, inv.waiterName]
+            .where((s) => (s ?? '').isNotEmpty)
+            .join(' '));
+    put('kot_refs', inv.kotRefs);
+    final tw = [
+      if ((inv.tableNo ?? '').isNotEmpty) 'Table: ${inv.tableNo}',
+      if ((vals['waiter'] ?? '').isNotEmpty) 'Waiter: ${vals['waiter']}',
+    ].join('   ');
+    put('table_waiter', tw);
+    if ((inv.kotRefs ?? '').isNotEmpty) put('kot_line', 'KOT: ${inv.kotRefs}');
     final vars = {
       'customer_name': vals['customer_name'] ?? '',
       'invoice_no': inv.invoiceNumber,

@@ -35,8 +35,18 @@ class LineDocBuilder {
         case 'rule':
           out.add(PrintLine('-' * chars));
         case 'meta':
-          for (final l in cfg.specLines('meta_lines')) {
+          final metaSpec = cfg.specLines('meta_lines');
+          for (final l in metaSpec) {
             out.addAll(_row(l, v.values));
+          }
+          // Restaurant bills: add table / waiter / KOT lines automatically
+          // unless the template already prints them. Empty values print nothing.
+          final usedKeys = {for (final l in metaSpec) for (final e in l) e['k']};
+          if (!usedKeys.contains('table_no') && !usedKeys.contains('table_waiter')) {
+            out.addAll(_row([{'k': 'table_waiter', 'w': 0}], v.values));
+          }
+          if (!usedKeys.contains('kot_refs') && !usedKeys.contains('kot_line')) {
+            out.addAll(_row([{'k': 'kot_line', 'w': 0}], v.values));
           }
         case 'items':
           _items();
@@ -245,6 +255,8 @@ class LineDocBuilder {
         case 'savings':
           if (v.savings > 0) _kv(lb(k, 'Savings'), v.m(v.savings));
         case 'total':
+          // Tip is shown just above the total it is part of
+          if (v.tip > 0) _kv('Tip (non-taxable)', v.m(v.tip));
           _kv(lb(k, 'TOTAL'), '${cfg.str('currency_prefix')}${v.m(v.grand)}',
               bold: true, big: allowBig && bigKeys.contains(k));
         case 'tendered':

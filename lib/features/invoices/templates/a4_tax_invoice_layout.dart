@@ -362,6 +362,10 @@ class A4TaxInvoiceLayout {
             rate: '${fmtRate(r.rate)} %',
             amount: v.m(r.other)));
     }
+    // Optional tip (non-taxable), part of the grand total
+    if (v.tip > 0) {
+      rows.add(extraRow(label: 'Tip (non-taxable)', amount: v.m(v.tip)));
+    }
     if (v.roundOff != 0) {
       rows.add(extraRow(
           label: cfg.str('round_off_label'),

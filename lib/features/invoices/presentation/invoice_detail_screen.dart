@@ -432,13 +432,25 @@ class _InvoiceDetailBody extends StatelessWidget {
               invoice.igstTotal +
               invoice.ugstTotal >
           0) ...[
+        // G-30(a): each GST head now has its own label (all said CGST before)
         if (invoice.cgstTotal > 0) _totalRow('CGST', fmt(invoice.cgstTotal)),
-        if (invoice.sgstTotal > 0) _totalRow('CGST', fmt(invoice.sgstTotal)),
-        if (invoice.igstTotal > 0) _totalRow('CGST', fmt(invoice.igstTotal)),
-        if (invoice.ugstTotal > 0) _totalRow('CGST', fmt(invoice.ugstTotal)),
+        if (invoice.sgstTotal > 0) _totalRow('SGST', fmt(invoice.sgstTotal)),
+        if (invoice.igstTotal > 0) _totalRow('IGST', fmt(invoice.igstTotal)),
+        if (invoice.ugstTotal > 0) _totalRow('UGST', fmt(invoice.ugstTotal)),
       ] else
         _totalRow('Tax', fmt(invoice.taxAmount)),
       const Divider(),
+      // Optional tip: part of the total, not taxed
+      if (invoice.tipAmount > 0)
+        _totalRow('Tip (non-taxable)', fmt(invoice.tipAmount)),
+      // Restaurant bill details
+      if ((invoice.tableNo ?? '').isNotEmpty)
+        _totalRow('Table', invoice.tableNo!),
+      if ((invoice.waiterName ?? '').isNotEmpty)
+        _totalRow('Waiter',
+            [invoice.waiterCode, invoice.waiterName].whereType<String>().join(' – ')),
+      if ((invoice.kotRefs ?? '').isNotEmpty)
+        _totalRow('KOT', invoice.kotRefs!),
       _totalRow('Total', fmt(invoice.total), bold: true),
       if (invoice.amountPaid > 0) ...[
         _totalRow('Amount Paid', fmt(invoice.amountPaid)),

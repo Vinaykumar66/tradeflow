@@ -59,7 +59,7 @@ class RestaurantTableRepository {
           if (a.sortOrder != b.sortOrder) {
             return a.sortOrder.compareTo(b.sortOrder);
           }
-          return _naturalCompare(a.tableNo, b.tableNo);
+          return naturalCompare(a.tableNo, b.tableNo);
         });
         return list;
       });
@@ -104,6 +104,12 @@ class RestaurantTableRepository {
   Future<void> deleteTable(String id) =>
       supabase.from('restaurant_tables').delete().eq('id', id);
 
+  // Delete several tables at once (checkbox selection)
+  Future<void> deleteTables(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await supabase.from('restaurant_tables').delete().inFilter('id', ids);
+  }
+
   // Adds T1..Tn in one go (skips numbers that already exist)
   Future<int> addRange({
     required String businessId,
@@ -129,7 +135,7 @@ class RestaurantTableRepository {
   }
 
   // Compares "T2" and "T10" by their number part
-  static int _naturalCompare(String a, String b) {
+  static int naturalCompare(String a, String b) {
     final ra = RegExp(r'^(\D*)(\d+)$').firstMatch(a);
     final rb = RegExp(r'^(\D*)(\d+)$').firstMatch(b);
     if (ra != null && rb != null && ra.group(1) == rb.group(1)) {
