@@ -31,7 +31,26 @@ class ItcSummaryScreen extends ConsumerWidget {
                 }
                 final totalItc = cgst + sgst + igst + ugst;
 
+                // Step 5: business cannot claim ITC (Billing options)
+                final itcAllowed = ref
+                        .watch(activeBusinessProvider)
+                        .asData
+                        ?.value
+                        ?.itcEligible ??
+                    true;
                 return ListView(padding: const EdgeInsets.all(16), children: [
+                  if (!itcAllowed)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                          color: Colors.orange.shade50,
+                          border: Border.all(color: Colors.orange.shade300),
+                          borderRadius: BorderRadius.circular(8)),
+                      child: const Text(
+                          'Input tax credit is OFF for this business (Admin → Billing options). '
+                          'The tax below is for your records only and is not deducted in GSTR-3B.'),
+                    ),
                   GstPeriodPicker(
                       label: period.label,
                       onPrevious: () => ref

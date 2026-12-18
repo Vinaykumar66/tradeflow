@@ -22,15 +22,28 @@ BusinessMember _$BusinessMemberFromJson(Map<String, dynamic> json) {
 mixin _$BusinessMember {
   String get uid => throw _privateConstructorUsedError;
   @JsonKey(name: 'business_id')
-  String get businessId => throw _privateConstructorUsedError;
+  String get businessId =>
+      throw _privateConstructorUsedError; // ↓↓ [kept from before] old code, replaced below – safe to delete later
+// [kept from before] required String name,
+// [kept from before] required String email,
+// ↑↑ [kept from before] end
+// required String name,
+// required String email,
+// A member row without name/email (e.g. joined by invite code) made
+// fromJson throw, so the app did not know the member's role: the waiter
+// saw only Home. Empty text instead of a crash.
   String get name => throw _privateConstructorUsedError;
   String get email => throw _privateConstructorUsedError;
   @JsonKey(name: 'role_value')
   String get roleValue => throw _privateConstructorUsedError;
   @JsonKey(name: 'is_active')
-  bool? get isActive => throw _privateConstructorUsedError;
+  bool? get isActive =>
+      throw _privateConstructorUsedError; // ↓↓ [kept from before] old code, replaced below – safe to delete later
+// [kept from before] @JsonKey(name: 'joined_at') required DateTime joinedAt,
+// ↑↑ [kept from before] end
+// @JsonKey(name: 'joined_at') required DateTime joinedAt,
   @JsonKey(name: 'joined_at')
-  DateTime get joinedAt => throw _privateConstructorUsedError;
+  DateTime? get joinedAt => throw _privateConstructorUsedError;
 
   /// Serializes this BusinessMember to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -55,7 +68,7 @@ abstract class $BusinessMemberCopyWith<$Res> {
       String email,
       @JsonKey(name: 'role_value') String roleValue,
       @JsonKey(name: 'is_active') bool? isActive,
-      @JsonKey(name: 'joined_at') DateTime joinedAt});
+      @JsonKey(name: 'joined_at') DateTime? joinedAt});
 }
 
 /// @nodoc
@@ -79,7 +92,7 @@ class _$BusinessMemberCopyWithImpl<$Res, $Val extends BusinessMember>
     Object? email = null,
     Object? roleValue = null,
     Object? isActive = freezed,
-    Object? joinedAt = null,
+    Object? joinedAt = freezed,
   }) {
     return _then(_value.copyWith(
       uid: null == uid
@@ -106,10 +119,10 @@ class _$BusinessMemberCopyWithImpl<$Res, $Val extends BusinessMember>
           ? _value.isActive
           : isActive // ignore: cast_nullable_to_non_nullable
               as bool?,
-      joinedAt: null == joinedAt
+      joinedAt: freezed == joinedAt
           ? _value.joinedAt
           : joinedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
+              as DateTime?,
     ) as $Val);
   }
 }
@@ -129,7 +142,7 @@ abstract class _$$BusinessMemberImplCopyWith<$Res>
       String email,
       @JsonKey(name: 'role_value') String roleValue,
       @JsonKey(name: 'is_active') bool? isActive,
-      @JsonKey(name: 'joined_at') DateTime joinedAt});
+      @JsonKey(name: 'joined_at') DateTime? joinedAt});
 }
 
 /// @nodoc
@@ -151,7 +164,7 @@ class __$$BusinessMemberImplCopyWithImpl<$Res>
     Object? email = null,
     Object? roleValue = null,
     Object? isActive = freezed,
-    Object? joinedAt = null,
+    Object? joinedAt = freezed,
   }) {
     return _then(_$BusinessMemberImpl(
       uid: null == uid
@@ -178,10 +191,10 @@ class __$$BusinessMemberImplCopyWithImpl<$Res>
           ? _value.isActive
           : isActive // ignore: cast_nullable_to_non_nullable
               as bool?,
-      joinedAt: null == joinedAt
+      joinedAt: freezed == joinedAt
           ? _value.joinedAt
           : joinedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
+              as DateTime?,
     ));
   }
 }
@@ -192,11 +205,11 @@ class _$BusinessMemberImpl implements _BusinessMember {
   const _$BusinessMemberImpl(
       {required this.uid,
       @JsonKey(name: 'business_id') required this.businessId,
-      required this.name,
-      required this.email,
+      this.name = '',
+      this.email = '',
       @JsonKey(name: 'role_value') required this.roleValue,
       @JsonKey(name: 'is_active') this.isActive = true,
-      @JsonKey(name: 'joined_at') required this.joinedAt});
+      @JsonKey(name: 'joined_at') this.joinedAt});
 
   factory _$BusinessMemberImpl.fromJson(Map<String, dynamic> json) =>
       _$$BusinessMemberImplFromJson(json);
@@ -206,9 +219,20 @@ class _$BusinessMemberImpl implements _BusinessMember {
   @override
   @JsonKey(name: 'business_id')
   final String businessId;
+// ↓↓ [kept from before] old code, replaced below – safe to delete later
+// [kept from before] required String name,
+// [kept from before] required String email,
+// ↑↑ [kept from before] end
+// required String name,
+// required String email,
+// A member row without name/email (e.g. joined by invite code) made
+// fromJson throw, so the app did not know the member's role: the waiter
+// saw only Home. Empty text instead of a crash.
   @override
+  @JsonKey()
   final String name;
   @override
+  @JsonKey()
   final String email;
   @override
   @JsonKey(name: 'role_value')
@@ -216,9 +240,13 @@ class _$BusinessMemberImpl implements _BusinessMember {
   @override
   @JsonKey(name: 'is_active')
   final bool? isActive;
+// ↓↓ [kept from before] old code, replaced below – safe to delete later
+// [kept from before] @JsonKey(name: 'joined_at') required DateTime joinedAt,
+// ↑↑ [kept from before] end
+// @JsonKey(name: 'joined_at') required DateTime joinedAt,
   @override
   @JsonKey(name: 'joined_at')
-  final DateTime joinedAt;
+  final DateTime? joinedAt;
 
   @override
   String toString() {
@@ -269,11 +297,11 @@ abstract class _BusinessMember implements BusinessMember {
   const factory _BusinessMember(
           {required final String uid,
           @JsonKey(name: 'business_id') required final String businessId,
-          required final String name,
-          required final String email,
+          final String name,
+          final String email,
           @JsonKey(name: 'role_value') required final String roleValue,
           @JsonKey(name: 'is_active') final bool? isActive,
-          @JsonKey(name: 'joined_at') required final DateTime joinedAt}) =
+          @JsonKey(name: 'joined_at') final DateTime? joinedAt}) =
       _$BusinessMemberImpl;
 
   factory _BusinessMember.fromJson(Map<String, dynamic> json) =
@@ -283,7 +311,16 @@ abstract class _BusinessMember implements BusinessMember {
   String get uid;
   @override
   @JsonKey(name: 'business_id')
-  String get businessId;
+  String
+      get businessId; // ↓↓ [kept from before] old code, replaced below – safe to delete later
+// [kept from before] required String name,
+// [kept from before] required String email,
+// ↑↑ [kept from before] end
+// required String name,
+// required String email,
+// A member row without name/email (e.g. joined by invite code) made
+// fromJson throw, so the app did not know the member's role: the waiter
+// saw only Home. Empty text instead of a crash.
   @override
   String get name;
   @override
@@ -293,10 +330,14 @@ abstract class _BusinessMember implements BusinessMember {
   String get roleValue;
   @override
   @JsonKey(name: 'is_active')
-  bool? get isActive;
+  bool?
+      get isActive; // ↓↓ [kept from before] old code, replaced below – safe to delete later
+// [kept from before] @JsonKey(name: 'joined_at') required DateTime joinedAt,
+// ↑↑ [kept from before] end
+// @JsonKey(name: 'joined_at') required DateTime joinedAt,
   @override
   @JsonKey(name: 'joined_at')
-  DateTime get joinedAt;
+  DateTime? get joinedAt;
 
   /// Create a copy of BusinessMember
   /// with the given fields replaced by the non-null parameter values.

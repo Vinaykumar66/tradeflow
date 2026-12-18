@@ -60,6 +60,8 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
             'Narrow roll paper, Bluetooth printer'),
       formatOption(
           kPrintFormatDotMatrix, 'Dot matrix', 'Continuous stationery'),
+      const Divider(height: 32),
+      const SizedBox(height: 12),
       if (PlatformCapabilities.supportsThermalPrinter)
         Align(
             alignment: Alignment.centerLeft,
@@ -68,6 +70,7 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
                 label: const Text('Pair or change the thermal printer'),
                 onPressed: widget.onOpenThermalPairing)),
       // Hotels: KOTs print on a separate kitchen printer (this device only)
+      const SizedBox(height: 16),
       if (PlatformCapabilities.supportsThermalPrinter && biz.isRestaurant)
         Align(
             alignment: Alignment.centerLeft,
@@ -77,10 +80,14 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
                 onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) =>
-                            const ThermalPrinterPairingScreen(kitchen: true))))),
+                        builder: (_) => const ThermalPrinterPairingScreen(
+                            kitchen: true))))),
       // Kitchen paper width: each hotel picks the size of ITS kitchen printer
       // (saved for the business in print_prefs.kitchen_paper_mm)
+
+      const SizedBox(height: 12),
+      const Divider(height: 32),
+
       if (biz.isRestaurant)
         Padding(
           padding: const EdgeInsets.only(top: 12),
@@ -92,8 +99,10 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
                 ButtonSegment(value: 80, label: Text('80 mm')),
               ],
               selected: {biz.printPrefs['kitchen_paper_mm'] == 58 ? 58 : 80},
-              onSelectionChanged: (sel) => save(biz.copyWith(
-                  printPrefs: {...biz.printPrefs, 'kitchen_paper_mm': sel.first})),
+              onSelectionChanged: (sel) => save(biz.copyWith(printPrefs: {
+                ...biz.printPrefs,
+                'kitchen_paper_mm': sel.first
+              })),
             ),
           ]),
         ),
@@ -116,7 +125,8 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
                   final ok = await n.save();
                   if (!ok && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text('Could not save: ${ref.read(templateEditorProvider('receipt')).error}')));
+                        content: Text(
+                            'Could not save: ${ref.read(templateEditorProvider('receipt')).error}')));
                   }
                 },
         );

@@ -56,6 +56,10 @@ abstract class Product with _$Product {
     @JsonKey(name: 'short_code') String? shortCode,
     // Menu marker for restaurants: 'veg', 'non_veg', 'egg' or null
     @JsonKey(name: 'food_type') String? foodType,
+    // Bundle / combo (BOM): sold as its components; the bundle holds no stock
+    @JsonKey(name: 'is_bundle') @Default(false) bool isBundle,
+    // % taken off every component's price when sold as this bundle
+    @JsonKey(name: 'bundle_discount_pct') @Default(0.0) double bundleDiscountPct,
     @JsonKey(name: 'created_at') required DateTime? createdAt,
     @JsonKey(name: 'updated_at') DateTime? updatedAt,
     @JsonKey(name: 'created_by') String? createdBy,
@@ -110,7 +114,12 @@ extension ProductX on Product {
         'expiry_date': expiryDate?.toIso8601String(),
         'is_active': isActive,
         // 'track_inventory': trackInventory,
-        'track_inventory': itemType == 'service' ? false : trackInventory,
+        // 'track_inventory': itemType == 'service' ? false : trackInventory,
+        // Services and bundles never track stock (database rules)
+        'track_inventory':
+            (itemType == 'service' || isBundle) ? false : trackInventory,
+        'is_bundle': isBundle,
+        'bundle_discount_pct': bundleDiscountPct,
         'item_type': itemType,
         'short_code': cleanShortCode(shortCode),
         'food_type': foodType,

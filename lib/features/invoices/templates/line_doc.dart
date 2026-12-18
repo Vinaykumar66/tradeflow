@@ -8,7 +8,11 @@ class PrintLine {
   final String text;
   final bool bold, big;
   final String? qr;
-  const PrintLine(this.text, {this.bold = false, this.big = false, this.qr});
+  // QR size on paper/preview: 's' small, 'm' medium (default), 'l' large
+  final String qrSize;
+  // const PrintLine(this.text, {this.bold = false, this.big = false, this.qr});
+  const PrintLine(this.text,
+      {this.bold = false, this.big = false, this.qr, this.qrSize = 'm'});
 }
 
 class LineDocBuilder {
@@ -84,6 +88,8 @@ class LineDocBuilder {
           // 'rule:<c>'   = a separator made of character c (e.g. rule:*)
           if (s.startsWith('lines:')) {
             _customLines(s.substring(6));
+          } else if (s.startsWith('qr:')) {
+            _qrBlock(s.substring(3)); // one QR with its own caption
           } else if (s.startsWith('rule:') && s.length > 5) {
             out.add(PrintLine(s.substring(5, 6) * chars));
           }
@@ -466,11 +472,40 @@ class LineDocBuilder {
   }
 
   void _qrs() {
-    if (v.upiData != null)
-      out.add(PrintLine('Scan to pay via UPI', qr: v.upiData));
+    // ↓↓ [kept from before] the QRs were added back to back, so the UPI and
+    // the review QR looked like one big QR. Now a blank line separates them.
+    // if (v.upiData != null)
+    //   out.add(PrintLine('Scan to pay via UPI', qr: v.upiData));
+    // for (final q in cfg.specs('footer_qrs')) {
+    //   final d = '${q['data'] ?? ''}';
+    //   if (d.isNotEmpty) out.add(PrintLine('${q['label'] ?? ''}', qr: d));
+    // }
+    // ↑↑ [kept from before] end
+    var first = true;
+    void add(PrintLine l) {
+      if (!first) out.add(PrintLine('')); // gap between two QRs
+      out.add(l);
+      first = false;
+    }
+
+    if (v.upiData != null) add(PrintLine('Scan to pay via UPI', qr: v.upiData));
     for (final q in cfg.specs('footer_qrs')) {
       final d = '${q['data'] ?? ''}';
-      if (d.isNotEmpty) out.add(PrintLine('${q['label'] ?? ''}', qr: d));
+      if (d.isNotEmpty) add(PrintLine('${q['label'] ?? ''}', qr: d));
     }
+  }
+
+  // One QR from the designer: {kind: 'upi'|'link', data: link,
+  // caption: text with $variables$, size: 's'|'m'|'l'}
+  // 'upi' = payment QR for the bill amount (needs a UPI ID);
+  // 'link' = any link, e.g. Google review page, website, menu.
+  void _qrBlock(String id) {
+    final blocks = (cfg.toJson()['qr_blocks'] as Map?) ?? const {};
+    final q = Map<String, dynamic>.from((blocks[id] as Map?) ?? const {});
+    final kind = '${q['kind'] ?? 'link'}';
+    final data = kind == 'upi' ? v.upiData : '${q['data'] ?? ''}'.trim();
+    if (data == null || data.isEmpty) return; // nothing to print
+    final caption = _fill('${q['caption'] ?? ''}') ?? '';
+    out.add(PrintLine(caption, qr: data, qrSize: '${q['size'] ?? 'm'}'));
   }
 }

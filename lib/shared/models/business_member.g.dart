@@ -10,11 +10,13 @@ _$BusinessMemberImpl _$$BusinessMemberImplFromJson(Map<String, dynamic> json) =>
     _$BusinessMemberImpl(
       uid: json['uid'] as String,
       businessId: json['business_id'] as String,
-      name: json['name'] as String,
-      email: json['email'] as String,
+      name: json['name'] as String? ?? '',
+      email: json['email'] as String? ?? '',
       roleValue: json['role_value'] as String,
       isActive: json['is_active'] as bool? ?? true,
-      joinedAt: DateTime.parse(json['joined_at'] as String),
+      joinedAt: json['joined_at'] == null
+          ? null
+          : DateTime.parse(json['joined_at'] as String),
     );
 
 Map<String, dynamic> _$$BusinessMemberImplToJson(
@@ -26,5 +28,5 @@ Map<String, dynamic> _$$BusinessMemberImplToJson(
       'email': instance.email,
       'role_value': instance.roleValue,
       'is_active': instance.isActive,
-      'joined_at': instance.joinedAt.toIso8601String(),
+      'joined_at': instance.joinedAt?.toIso8601String(),
     };

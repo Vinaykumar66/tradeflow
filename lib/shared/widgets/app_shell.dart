@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tradeflow/core/di/repository_providers.dart';
 import 'package:tradeflow/features/business/application/active_business_selector.dart';
 import 'package:tradeflow/shared/models/permission.dart';
+import 'package:tradeflow/shared/models/business.dart'; // isRestaurant
 import 'package:tradeflow/shared/utils/session_actions.dart';
 import 'package:tradeflow/shared/widgets/nav_entries.dart';
 import 'package:tradeflow/shared/widgets/nav_shell.dart';
@@ -31,12 +32,18 @@ const kUseNewNav = false;
 class _Tab {
   final String path, label, screenKey;
   final IconData icon, activeIcon;
+  // true = shown only for Hotel / Restaurant businesses (Tables & KOT)
+  final bool restaurantOnly;
+  // permission needed to see the tab (view; create for Tables & KOT)
+  final PermissionAction action;
   const _Tab({
     required this.path,
     required this.label,
     required this.screenKey,
     required this.icon,
     required this.activeIcon,
+    this.restaurantOnly = false,
+    this.action = PermissionAction.view,
   });
 }
 
@@ -47,6 +54,15 @@ const _allTabs = [
       screenKey: AppScreenKeys.dashboard,
       icon: Icons.home_outlined,
       activeIcon: Icons.home_rounded),
+  // Hotels: waiters take orders here. Needs Invoices → Create permission.
+  _Tab(
+      path: AppRoutes.kot,
+      label: 'Tables & KOT',
+      screenKey: AppScreenKeys.invoices,
+      action: PermissionAction.create,
+      restaurantOnly: true,
+      icon: Icons.table_restaurant_outlined,
+      activeIcon: Icons.table_restaurant),
   _Tab(
       path: AppRoutes.catalog,
       label: 'Catalog',
@@ -167,12 +183,18 @@ class AppShell extends ConsumerWidget {
     final role = memberAsync.asData?.value?.roleValue;
     final effPerms = effectivePermissions(
         perms, ref.watch(activeBusinessProvider).asData?.value?.id, role);
+    final isRestaurantBiz =
+        ref.watch(activeBusinessProvider).asData?.value?.isRestaurant ?? false;
     final visibleTabs = _allTabs.where((tab) {
       // ↓↓ [kept from before] old code, replaced below – safe to delete later
       // [kept from before] if (perms == null) return true;
       // [kept from before] return perms.canView(tab.screenKey);
       // ↑↑ [kept from before] end
+      if (tab.restaurantOnly && !isRestaurantBiz) return false;
       if (isFullAccessRole(role)) return true;
+      if (tab.action == PermissionAction.create && effPerms != null) {
+        return effPerms.canCreate(tab.screenKey);
+      }
       // still loading: only the dashboard, so nothing private flashes up
       if (role == null || effPerms == null) {
         return tab.screenKey == AppScreenKeys.dashboard;

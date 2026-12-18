@@ -63,6 +63,9 @@ import '../../features/reports/presentation/gstr3b_summary_screen.dart';
 import '../../features/invoices/presentation/print_settings/print_settings_screen.dart';
 
 import 'router_notifier.dart';
+import '../constants/permission_keys.dart';
+import '../../shared/widgets/require_permission.dart';
+import '../../features/kot/presentation/running_tables_screen.dart';
 
 part 'app_router.g.dart';
 
@@ -115,6 +118,8 @@ abstract class AppRoutes {
   static const String verifyEmail = '/verify-email';
   static const String printSettings = '/settings/print';
   static const String numberRanges = '/admin/number-ranges';
+  // Hotels: Tables & KOT (tab in the shell)
+  static const String kot = '/kot';
 }
 
 // const _publicRoutes = [AppRoutes.login, AppRoutes.signup, AppRoutes.onboarding];
@@ -196,14 +201,30 @@ GoRouter appRouter(Ref ref) {
               path: AppRoutes.customers,
               builder: (_, __) => const CustomersScreen(),
               routes: [
+                // Guarded: roles without Customers → Create / Edit see "No access"
                 GoRoute(
                     path: 'add',
                     builder: (_, __) =>
-                        const AddEditCustomerScreen(customer: null)),
+                        // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                        // [kept from before] const AddEditCustomerScreen(customer: null)),
+                        // ↑↑ [kept from before] end
+                        // const AddEditCustomerScreen(customer: null)),
+                        const RequirePermission(
+                            screenKey: AppScreenKeys.customers,
+                            action: PermissionAction.create,
+                            child: AddEditCustomerScreen(customer: null))),
                 GoRoute(
                     path: 'edit',
                     builder: (_, s) =>
-                        AddEditCustomerScreen(customer: s.extra as Customer?)),
+                        // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                        // [kept from before] AddEditCustomerScreen(customer: s.extra as Customer?)),
+                        // ↑↑ [kept from before] end
+                        // AddEditCustomerScreen(customer: s.extra as Customer?)),
+                        RequirePermission(
+                            screenKey: AppScreenKeys.customers,
+                            action: PermissionAction.edit,
+                            child: AddEditCustomerScreen(
+                                customer: s.extra as Customer?))),
                 GoRoute(
                     path: 'detail',
                     builder: (_, s) =>
@@ -218,15 +239,38 @@ GoRouter appRouter(Ref ref) {
               path: AppRoutes.vendors,
               builder: (_, __) => const VendorsScreen(),
               routes: [
+                // Guarded: roles without Vendors → Create / Edit see "No access"
                 GoRoute(
                     path: 'add',
                     builder: (_, __) =>
-                        const AddEditVendorScreen(vendor: null)),
+                        // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                        // [kept from before] const AddEditVendorScreen(vendor: null)),
+                        // ↑↑ [kept from before] end
+                        // const AddEditVendorScreen(vendor: null)),
+                        const RequirePermission(
+                            screenKey: AppScreenKeys.vendors,
+                            action: PermissionAction.create,
+                            child: AddEditVendorScreen(vendor: null))),
                 GoRoute(
                     path: 'edit',
                     builder: (_, s) =>
-                        AddEditVendorScreen(vendor: s.extra as Vendor?)),
+                        // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                        // [kept from before] AddEditVendorScreen(vendor: s.extra as Vendor?)),
+                        // ↑↑ [kept from before] end
+                        // AddEditVendorScreen(vendor: s.extra as Vendor?)),
+                        RequirePermission(
+                            screenKey: AppScreenKeys.vendors,
+                            action: PermissionAction.edit,
+                            child: AddEditVendorScreen(
+                                vendor: s.extra as Vendor?))),
               ]),
+          // Hotels: Tables & KOT (waiters, cashier)
+          GoRoute(
+              path: AppRoutes.kot,
+              builder: (_, __) => const RequirePermission(
+                  screenKey: AppScreenKeys.invoices,
+                  action: PermissionAction.create,
+                  child: RunningTablesScreen())),
           GoRoute(
               path: AppRoutes.invoices,
               builder: (_, __) => const InvoicesScreen(),
@@ -239,14 +283,29 @@ GoRouter appRouter(Ref ref) {
                     path: 'create',
                     builder: (_, s) {
                       final a = s.extra;
+                      // Guarded: needs Invoices → Create
+                      Widget guard(Widget w) => RequirePermission(
+                          screenKey: AppScreenKeys.invoices,
+                          action: PermissionAction.create,
+                          child: w);
                       if (a is CreateInvoiceArgs) {
-                        return CreateInvoiceScreen(
+                        // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                        // [kept from before] return CreateInvoiceScreen(
+                        // ↑↑ [kept from before] end
+                        return guard(CreateInvoiceScreen(
                             initialDocType: a.docType ?? kDocTypeInvoice,
                             initialCustomer: a.customer,
-                            editInvoice: a.editInvoice);
+                            // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                            // [kept from before] editInvoice: a.editInvoice);
+                            // ↑↑ [kept from before] end
+                            editInvoice: a.editInvoice));
                       }
-                      return CreateInvoiceScreen(
-                          initialDocType: a is String ? a : kDocTypeInvoice);
+                      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                      // [kept from before] return CreateInvoiceScreen(
+                      // [kept from before] initialDocType: a is String ? a : kDocTypeInvoice);
+                      // ↑↑ [kept from before] end
+                      return guard(CreateInvoiceScreen(
+                          initialDocType: a is String ? a : kDocTypeInvoice));
                     }),
                 GoRoute(
                     path: 'detail',
@@ -285,16 +344,40 @@ GoRouter appRouter(Ref ref) {
               path: AppRoutes.catalog,
               builder: (_, __) => const CatalogScreen(),
               routes: [
+                // Guarded: roles without Catalog → Create / Edit see "No access"
                 GoRoute(
                     path: 'add',
-                    builder: (_, s) => AddEditProductScreen(
-                        product: null,
-                        initialBarcode:
-                            s.extra is String ? s.extra as String : null)),
+                    // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                    // [kept from before] builder: (_, s) => AddEditProductScreen(
+                    // [kept from before] product: null,
+                    // [kept from before] initialBarcode:
+                    // [kept from before] s.extra is String ? s.extra as String : null)),
+                    // ↑↑ [kept from before] end
+                    // builder: (_, s) => AddEditProductScreen(
+                    //     product: null,
+                    //     initialBarcode:
+                    //         s.extra is String ? s.extra as String : null)),
+                    builder: (_, s) => RequirePermission(
+                        screenKey: AppScreenKeys.catalog,
+                        action: PermissionAction.create,
+                        child: AddEditProductScreen(
+                            product: null,
+                            initialBarcode:
+                                s.extra is String ? s.extra as String : null))),
                 GoRoute(
                     path: 'edit',
-                    builder: (_, s) => AddEditProductScreen(
-                        product: s.extra as Product?, initialBarcode: null)),
+                    // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                    // [kept from before] builder: (_, s) => AddEditProductScreen(
+                    // [kept from before] product: s.extra as Product?, initialBarcode: null)),
+                    // ↑↑ [kept from before] end
+                    // builder: (_, s) => AddEditProductScreen(
+                    //     product: s.extra as Product?, initialBarcode: null)),
+                    builder: (_, s) => RequirePermission(
+                        screenKey: AppScreenKeys.catalog,
+                        action: PermissionAction.edit,
+                        child: AddEditProductScreen(
+                            product: s.extra as Product?,
+                            initialBarcode: null))),
               ]),
           // GoRoute(
           //     path: AppRoutes.barcodeScanner,

@@ -5,6 +5,8 @@ import '../../../core/interfaces/i_invoice_repository.dart';
 import '../../../core/supabase/supabase_client.dart';
 import '../../../core/utils/invoice_number_generator.dart';
 import '../../../shared/models/invoice.dart';
+import 'package:flutter/foundation.dart'; // debugPrint
+import '../templates/template_repository.dart';
 
 class InvoiceRepository implements IInvoiceRepository {
   final _uuid = const Uuid();
@@ -50,6 +52,14 @@ class InvoiceRepository implements IInvoiceRepository {
     FiscalCalendar fiscal = FiscalCalendar.calendarYear;
     final d = on ?? DateTime.now();
     final id = _uuid.v4();
+    Map<String, dynamic>? designCopy;
+    try {
+      designCopy =
+          await TemplateRepository().snapshot(inv.businessId, inv.documentType);
+    } catch (e) {
+      debugPrint('Design copy not saved (invoice still saved): $e');
+    }
+
     final map = {
       'id': id,
       'business_id': inv.businessId,
@@ -82,6 +92,7 @@ class InvoiceRepository implements IInvoiceRepository {
       'credit_reason': inv.creditReason,
       'restock_items': inv.restockItems,
       'extra_fields': inv.extraFields,
+      'template_snapshot': designCopy,
     };
     await supabase.from(SupabaseTables.invoices).insert(map);
 
@@ -95,7 +106,12 @@ class InvoiceRepository implements IInvoiceRepository {
           .toList();
       await supabase.from(SupabaseTables.invoiceItems).insert(itemMaps);
     }
-    return inv.copyWith(id: id, invoiceNumber: documentNumber, items: items);
+    // return inv.copyWith(id: id, invoiceNumber: documentNumber, items: items);
+    return inv.copyWith(
+        id: id,
+        invoiceNumber: documentNumber,
+        items: items,
+        templateSnapshot: designCopy);
   }
 
   // Future<Invoice> createInvoice(Invoice inv, List<InvoiceItem> items) async {

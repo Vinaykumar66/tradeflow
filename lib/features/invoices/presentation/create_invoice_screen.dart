@@ -33,6 +33,7 @@ import '../../../core/di/repository_providers.dart';
 import '../templates/template_repository.dart';
 import '../presentation/widgets/extra_fields_editor.dart';
 import 'invoice_scan_mode_screen.dart';
+import '../../catalog/data/bundle_repository.dart';
 
 class CreateInvoiceArgs {
   final String? docType;
@@ -147,7 +148,44 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
         _ => 'Invoice',
       };
 
+  // Bundle / combo: add its items (each with its own GST and the bundle
+  // discount); components keep their own stock
+  Future<void> _addBundle(Product bundle) async {
+    final biz = ref.read(activeBusinessProvider).asData?.value;
+    try {
+      final lines = await BundleRepository().expand(bundle);
+      if (lines.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('"${bundle.name}" has no items yet. '
+                  'Catalog → ${bundle.name} → Bundle items.')));
+        }
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _items = [
+          ..._items,
+          for (final l in lines)
+            l.recalculate(
+                sellerState: biz?.state,
+                buyerState: _buyerStateOr(biz?.state)),
+        ];
+        _paymentAmountCtrl.text = (_grandTotal / 100).toStringAsFixed(2);
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not add the bundle: $e')));
+      }
+    }
+  }
+
   void _addProduct(Product p) {
+    if (p.isBundle) {
+      _addBundle(p);
+      return;
+    }
     final biz = ref.read(activeBusinessProvider).asData?.value;
     final item = InvoiceItem(
             id: '',
@@ -173,6 +211,10 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
   }
 
   void _addOrIncrementProduct(Product p) {
+    if (p.isBundle) {
+      _addBundle(p); // a second combo adds its items again
+      return;
+    }
     final existing = _items.indexWhere((i) => i.productId == p.id);
     if (existing >= 0) {
       _updateItem(existing,

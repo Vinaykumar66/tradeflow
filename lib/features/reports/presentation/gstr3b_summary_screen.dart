@@ -3,6 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/gst_report_providers.dart';
 import '../data/csv_export_service.dart';
 import '../presentation/widget/gst_period_picker.dart';
+import '../../business/application/business_providers.dart';
+
+// Step 5: business cannot claim input tax credit (Billing options)
+Widget itcNotAllowedBanner(int purchaseTaxPaise) => Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+          color: Colors.orange.shade50,
+          border: Border.all(color: Colors.orange.shade300),
+          borderRadius: BorderRadius.circular(8)),
+      child: Text(
+          'Input tax credit is OFF for this business (Admin → Billing options), '
+          'e.g. a 5% restaurant. Purchase tax of Rs.${(purchaseTaxPaise / 100).toStringAsFixed(2)} '
+          'is NOT deducted below. Confirm with your CA.'),
+    );
 
 class Gstr3bSummaryScreen extends ConsumerWidget {
   const Gstr3bSummaryScreen({super.key});
@@ -53,6 +68,17 @@ class Gstr3bSummaryScreen extends ConsumerWidget {
             inIgst += b.igstTotal;
             inUgst += b.ugstTotal;
           }
+          // Step 5: no ITC for businesses that cannot claim it (5% restaurants).
+          // The purchase tax is still shown in the banner, never silently
+          // dropped (R-07).
+          final itcAllowed = ref.watch(activeBusinessProvider).asData?.value?.itcEligible ?? true;
+          final purchaseTax = inCgst + inSgst + inIgst + inUgst;
+          if (!itcAllowed) {
+            inCgst = 0;
+            inSgst = 0;
+            inIgst = 0;
+            inUgst = 0;
+          }
           final totalInputTax = inCgst + inSgst + inIgst + inUgst;
 
           final taxLiability = cgst + sgst + igst + ugst;
@@ -69,6 +95,7 @@ class Gstr3bSummaryScreen extends ConsumerWidget {
                 onNext: () =>
                     ref.read(gstReportPeriodNotifierProvider.notifier).next()),
             const SizedBox(height: 20),
+            if (!itcAllowed) itcNotAllowedBanner(purchaseTax),
             _row('Total Invoices', '${invoices.length}'),
             _row('Credit Notes', '${creditNotes.length}'),
             _row('Purchase Bills', '${bills.length}'),

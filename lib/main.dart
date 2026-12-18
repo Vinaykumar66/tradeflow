@@ -203,3 +203,47 @@ The short answer: do it now before you have real users and real uploaded files. 
 //ttgroup@yopmail.com
 //tradeflow@yopmail.com
 //porter@yopmail.com
+
+/*
+Steps
+
+1. Save your current work. In VS Code, open Terminal → New Terminal. It opens in your project folder, the one with pubspec.yaml. Then run:
+
+git add -A
+git commit -m "before claude 18.12 b"
+
+2. Unzip the new files into the project. This overwrites only the files in the zip and leaves every other file alone.
+
+Mac / Linux:
+unzip -o ~/Downloads/tradeflow_steps4_5_18dec.zip -x CHANGES.md
+Windows PowerShell:
+Expand-Archive -Path "$HOME\Downloads\tradeflow_steps4_5_18dec.zip" -DestinationPath . -Force
+
+Then delete the CHANGES.md it puts in the project folder.
+
+If the zip isn't in Downloads, change the path.
+
+3. Check what changed:
+
+git status
+git diff
+git status should list only the 19 files from CHANGES.md.
+In git diff, red lines marked [kept from before] or commented out are fine. Any other red line is something you changed yourself after 15 Dec; copy it back, or send me that file.
+
+4. Regenerate code. This is needed because BusinessMember, Product and InvoiceItem changed:
+
+dart run build_runner build --delete-conflicting-outputs
+
+Wait for Succeeded.
+
+5. Run the SQL on dev:
+
+Open supabase/migrations/20261218_member_names.sql, select all, and copy.
+In Supabase → your dev project → SQL Editor → + New query, paste and click Run.
+The result table should show a name and an email for every member, including the waiter.
+
+6. Restart and test:
+
+Stop the app and run it again (flutter run); a hot reload isn't enough.
+Log in as the waiter. You should see Home, Catalog, Invoices and Tables & KOT, and the Switch to Bottom Tabs button should work.
+*/

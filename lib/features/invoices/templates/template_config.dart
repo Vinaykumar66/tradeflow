@@ -416,8 +416,14 @@ final Map<String, dynamic> kReceiptRestaurant = {
     'totals',
     'gst_summary',
     'lines:bottom',
-    'qr',
+    // 'qr',  (old: all QRs together)
+    'blank',
+    'qr:pay', // payment QR with its own text
   ],
+  // QR blocks (designer → QR code): add a "QR with a link" for reviews
+  'qr_blocks': {
+    'pay': {'kind': 'upi', 'caption': r'Scan to pay $total$', 'size': 'm'},
+  },
   'line_blocks': {
     'top': [
       {'t': r'$seller_name$', 'a': 'c', 'b': true},

@@ -136,6 +136,9 @@ abstract class InvoiceItem with _$InvoiceItem {
     @JsonKey(name: 'hsn_sac_code') String? hsnSacCode,
     @JsonKey(name: 'commodity_code') String? commodityCode,
     @JsonKey(name: 'original_item_id') String? originalItemId,
+    // Line came from a bundle / combo (for grouping on screen and print)
+    @JsonKey(name: 'bundle_product_id') String? bundleProductId,
+    @JsonKey(name: 'bundle_name') String? bundleName,
   }) = _InvoiceItem;
   factory InvoiceItem.fromJson(Map<String, dynamic> json) =>
       _$InvoiceItemFromJson(json);
@@ -244,6 +247,8 @@ extension InvoiceItemX on InvoiceItem {
         'igst_amount': igstAmount,
         'ugst_amount': ugstAmount,
         'original_item_id': originalItemId,
+        'bundle_product_id': bundleProductId,
+        'bundle_name': bundleName,
         // 'round_off': roundOff,
         // 'extra_fields': extraFields,
         // 'template_snapshot': templateSnapshot,

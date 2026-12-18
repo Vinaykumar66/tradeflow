@@ -32,7 +32,7 @@ const _fixedBlocks = <String, String>{
   'totals': 'Totals',
   'gst_summary': 'GST summary table',
   'footer': 'Footer messages',
-  'qr': 'QR codes (UPI, website)',
+  'qr': 'QR codes – all together (old style)',
 };
 
 // Blocks every receipt must have
@@ -42,6 +42,7 @@ const _ruleChars = ['-', '*', '=', '_', '.', '~'];
 
 String _blockLabel(String s) {
   if (s.startsWith('lines:')) return 'Custom lines';
+  if (s.startsWith('qr:')) return 'QR code';
   if (s == 'rule') return 'Separator (default)';
   if (s.startsWith('rule:')) return 'Separator ${s.substring(5) * 8}';
   if (s == 'blank') return 'Blank line';
@@ -50,6 +51,7 @@ String _blockLabel(String s) {
 
 IconData _blockIcon(String s) {
   if (s.startsWith('lines:')) return Icons.notes;
+  if (s.startsWith('qr:')) return Icons.qr_code_2;
   if (s.startsWith('rule')) return Icons.horizontal_rule;
   if (s == 'blank') return Icons.space_bar;
   return switch (s) {
@@ -91,6 +93,82 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
 
   void _setSections(List<String> s) => _n.set('sections', s);
 
+  Map<String, dynamic> _qrBlocks(TemplateConfig cfg) =>
+      Map<String, dynamic>.from((cfg.toJson()['qr_blocks'] as Map?) ?? const {});
+
+  // Edit one QR block: text under it, link (for link QR) and size
+  Future<void> _editQr(String id) async {
+    final cfg = ref.read(templateEditorProvider(_layout)).config;
+    final blocks = _qrBlocks(cfg);
+    final q = Map<String, dynamic>.from((blocks[id] as Map?) ?? const {});
+    final upi = q['kind'] == 'upi';
+    final captionCtrl = TextEditingController(text: '${q['caption'] ?? ''}');
+    final linkCtrl = TextEditingController(text: '${q['data'] ?? ''}');
+    var size = '${q['size'] ?? 'm'}';
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text(upi ? 'Payment QR (UPI)' : 'QR with a link'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (upi)
+                const Text(
+                    'Uses the UPI ID in Business settings and the bill amount. Not printed when there is no UPI ID.',
+                    style: TextStyle(color: Colors.grey, fontSize: 12))
+              else
+                TextField(
+                  controller: linkCtrl,
+                  decoration: const InputDecoration(
+                      labelText: 'Link *',
+                      hintText: 'https://g.page/r/your-review-link'),
+                ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: captionCtrl,
+                decoration: const InputDecoration(
+                    labelText: 'Text under the QR',
+                    hintText: r'e.g. Scan to pay $total$'),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 's', label: Text('Small')),
+                  ButtonSegment(value: 'm', label: Text('Medium')),
+                  ButtonSegment(value: 'l', label: Text('Large')),
+                ],
+                selected: {size},
+                onSelectionChanged: (v) => setD(() => size = v.first),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                  'Add a Separator or Blank line block above / below to keep two QRs apart.',
+                  style: TextStyle(color: Colors.grey, fontSize: 12)),
+            ]),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Done')),
+          ],
+        ),
+      ),
+    );
+    if (saved != true) return;
+    _n.set('qr_blocks', {
+      ...blocks,
+      id: {
+        'kind': upi ? 'upi' : 'link',
+        'data': upi ? '' : linkCtrl.text.trim(),
+        'caption': captionCtrl.text,
+        'size': size,
+      }
+    });
+  }
+
   Future<void> _addBlock(TemplateConfig cfg) async {
     final sections = _sections(cfg);
     final choice = await showModalBottomSheet<String>(
@@ -105,6 +183,16 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
               title: const Text('Custom lines'),
               subtitle: const Text('Your own text with \$variables\$'),
               onTap: () => Navigator.pop(ctx, 'lines:new')),
+          ListTile(
+              leading: const Icon(Icons.qr_code_2),
+              title: const Text('Payment QR (UPI)'),
+              subtitle: const Text('For the bill amount, with your own text'),
+              onTap: () => Navigator.pop(ctx, 'qr:new-upi')),
+          ListTile(
+              leading: const Icon(Icons.reviews_outlined),
+              title: const Text('QR with a link'),
+              subtitle: const Text('Google review, website, menu…'),
+              onTap: () => Navigator.pop(ctx, 'qr:new-link')),
           ListTile(
               leading: const Icon(Icons.horizontal_rule),
               title: const Text('Separator'),
@@ -132,6 +220,19 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
         ];
       _n.set('line_blocks', blocks);
       key = 'lines:$id';
+    } else if (choice.startsWith('qr:new-')) {
+      final id = 'q${DateTime.now().millisecondsSinceEpoch}';
+      final upi = choice == 'qr:new-upi';
+      _n.set('qr_blocks', {
+        ..._qrBlocks(cfg),
+        id: {
+          'kind': upi ? 'upi' : 'link',
+          'caption': upi ? 'Scan to pay via UPI' : 'Scan to review us',
+          'data': '',
+          'size': 'm',
+        }
+      });
+      key = 'qr:$id';
     } else if (choice == 'rule:pick') {
       final c = await _pickRuleChar();
       if (c == null) return;
@@ -140,6 +241,9 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
     _setSections([...sections, key]);
     if (key.startsWith('lines:') && mounted) {
       await _editLines(key.substring(6));
+    }
+    if (key.startsWith('qr:') && mounted) {
+      await _editQr(key.substring(3));
     }
   }
 
@@ -180,6 +284,10 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
     if (removed.startsWith('lines:')) {
       final blocks = _lineBlocks(cfg)..remove(removed.substring(6));
       _n.set('line_blocks', blocks);
+    }
+    if (removed.startsWith('qr:')) {
+      final q = _qrBlocks(cfg)..remove(removed.substring(3));
+      _n.set('qr_blocks', q);
     }
   }
 
@@ -304,7 +412,19 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
                   const SizedBox(width: 8),
                   Flexible(child: Text(_blockLabel(sections[i]))),
                 ]),
-                subtitle: sections[i].startsWith('lines:')
+                subtitle: sections[i].startsWith('qr:')
+                    ? Text(() {
+                        final q = (_qrBlocks(cfg)[sections[i].substring(3)]
+                                as Map?) ??
+                            const {};
+                        final what = q['kind'] == 'upi'
+                            ? 'Payment (UPI)'
+                            : ('${q['data'] ?? ''}'.isEmpty
+                                ? 'Link not set – tap to add'
+                                : '${q['data']}');
+                        return '$what · "${q['caption'] ?? ''}"';
+                      }(), maxLines: 1, overflow: TextOverflow.ellipsis)
+                    : sections[i].startsWith('lines:')
                     ? Text(
                         [
                           for (final l in (blocks[sections[i].substring(6)] as List? ?? const []))
@@ -315,7 +435,9 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
                     : null,
                 onTap: sections[i].startsWith('lines:')
                     ? () => _editLines(sections[i].substring(6))
-                    : null,
+                    : sections[i].startsWith('qr:')
+                        ? () => _editQr(sections[i].substring(3))
+                        : null,
                 trailing: _required.contains(sections[i])
                     ? const Tooltip(
                         message: 'Always printed', child: Icon(Icons.lock_outline, size: 18))
@@ -430,7 +552,12 @@ class _PaperPreview extends StatelessWidget {
                       child: SizedBox(
                         width: chars * 7.2,
                         child: Column(children: [
-                          const Icon(Icons.qr_code_2, size: 64),
+                          Icon(Icons.qr_code_2,
+                              size: l.qrSize == 's'
+                                  ? 44
+                                  : l.qrSize == 'l'
+                                      ? 96
+                                      : 64),
                           if (l.text.isNotEmpty)
                             Text(l.text,
                                 style: const TextStyle(

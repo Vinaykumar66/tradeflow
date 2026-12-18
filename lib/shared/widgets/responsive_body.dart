@@ -20,23 +20,35 @@ class ResponsiveBody extends StatelessWidget {
     return LayoutBuilder(builder: (context, c) {
       if (c.maxWidth < kWideBreakpoint) return child; // phone: unchanged
       final theme = Theme.of(context);
-      return Align(
-        alignment: Alignment.topCenter,
-        // Fixed size (full height, limited width) so lists, Expanded and
-        // floating buttons inside behave exactly as on a phone
-        child: SizedBox(
-          width: c.maxWidth < maxWidth ? c.maxWidth : maxWidth,
-          height: c.maxHeight.isFinite ? c.maxHeight : null,
-          child: Theme(
-            data: theme.copyWith(
-              visualDensity: VisualDensity.compact,
-              inputDecorationTheme:
-                  theme.inputDecorationTheme.copyWith(isDense: true),
-            ),
-            child: child,
-          ),
+      // 18.12: full width like the invoice item screen (the centred narrow
+      // column did not look good). Wide screens only get compact fields and
+      // buttons; side-by-side fields come from ResponsiveRow.
+      return Theme(
+        data: theme.copyWith(
+          visualDensity: VisualDensity.compact,
+          inputDecorationTheme:
+              theme.inputDecorationTheme.copyWith(isDense: true),
         ),
+        child: child,
       );
+      // [kept from before] return Align(
+      // [kept from before] alignment: Alignment.topCenter,
+      // [kept from before] // Fixed size (full height, limited width) so lists, Expanded and
+      // [kept from before] // floating buttons inside behave exactly as on a phone
+      // [kept from before] child: SizedBox(
+      // [kept from before] width: c.maxWidth < maxWidth ? c.maxWidth : maxWidth,
+      // [kept from before] height: c.maxHeight.isFinite ? c.maxHeight : null,
+      // [kept from before] child: Theme(
+      // [kept from before] data: theme.copyWith(
+      // [kept from before] visualDensity: VisualDensity.compact,
+      // [kept from before] inputDecorationTheme:
+      // [kept from before] theme.inputDecorationTheme.copyWith(isDense: true),
+      // [kept from before] ),
+      // [kept from before] child: child,
+      // [kept from before] ),
+      // [kept from before] ),
+      // [kept from before] );
+
     });
   }
 }

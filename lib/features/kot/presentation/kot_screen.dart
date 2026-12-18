@@ -17,6 +17,7 @@ import '../../business/application/business_providers.dart';
 import '../../invoices/presentation/widgets/product_picker_sheet.dart';
 import '../application/kot_providers.dart';
 import '../data/kot_printer.dart';
+import '../../catalog/data/bundle_repository.dart';
 import '../data/kot_repository.dart';
 
 class KotScreen extends ConsumerStatefulWidget {
@@ -66,8 +67,27 @@ class _KotScreenState extends ConsumerState<KotScreen> {
     if (mounted) setState(() => _loadingWaiter = false);
   }
 
+  // Bundle / combo: its items go on the KOT (kitchen sees the dishes)
+  Future<void> _addBundle(Product bundle) async {
+    try {
+      final lines = await BundleRepository().expand(bundle);
+      if (!mounted) return;
+      if (lines.isEmpty) {
+        _snack('"${bundle.name}" has no items yet', error: true);
+        return;
+      }
+      setState(() => _items = [..._items, ...lines]);
+    } catch (e) {
+      if (mounted) _snack('Could not add the bundle: $e', error: true);
+    }
+  }
+
   // Add a product (or +1 if it is already on this KOT)
   void _addProduct(Product p) {
+    if (p.isBundle) {
+      _addBundle(p);
+      return;
+    }
     final i = _items.indexWhere((it) => it.productId == p.id);
     setState(() {
       if (i >= 0) {

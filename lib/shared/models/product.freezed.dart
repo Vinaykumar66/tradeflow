@@ -68,7 +68,13 @@ mixin _$Product {
   String? get shortCode =>
       throw _privateConstructorUsedError; // Menu marker for restaurants: 'veg', 'non_veg', 'egg' or null
   @JsonKey(name: 'food_type')
-  String? get foodType => throw _privateConstructorUsedError;
+  String? get foodType =>
+      throw _privateConstructorUsedError; // Bundle / combo (BOM): sold as its components; the bundle holds no stock
+  @JsonKey(name: 'is_bundle')
+  bool get isBundle =>
+      throw _privateConstructorUsedError; // % taken off every component's price when sold as this bundle
+  @JsonKey(name: 'bundle_discount_pct')
+  double get bundleDiscountPct => throw _privateConstructorUsedError;
   @JsonKey(name: 'created_at')
   DateTime? get createdAt => throw _privateConstructorUsedError;
   @JsonKey(name: 'updated_at')
@@ -134,6 +140,8 @@ abstract class $ProductCopyWith<$Res> {
       @JsonKey(name: 'item_type') String itemType,
       @JsonKey(name: 'short_code') String? shortCode,
       @JsonKey(name: 'food_type') String? foodType,
+      @JsonKey(name: 'is_bundle') bool isBundle,
+      @JsonKey(name: 'bundle_discount_pct') double bundleDiscountPct,
       @JsonKey(name: 'created_at') DateTime? createdAt,
       @JsonKey(name: 'updated_at') DateTime? updatedAt,
       @JsonKey(name: 'created_by') String? createdBy,
@@ -190,6 +198,8 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
     Object? itemType = null,
     Object? shortCode = freezed,
     Object? foodType = freezed,
+    Object? isBundle = null,
+    Object? bundleDiscountPct = null,
     Object? createdAt = freezed,
     Object? updatedAt = freezed,
     Object? createdBy = freezed,
@@ -311,6 +321,14 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
           ? _value.foodType
           : foodType // ignore: cast_nullable_to_non_nullable
               as String?,
+      isBundle: null == isBundle
+          ? _value.isBundle
+          : isBundle // ignore: cast_nullable_to_non_nullable
+              as bool,
+      bundleDiscountPct: null == bundleDiscountPct
+          ? _value.bundleDiscountPct
+          : bundleDiscountPct // ignore: cast_nullable_to_non_nullable
+              as double,
       createdAt: freezed == createdAt
           ? _value.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
@@ -394,6 +412,8 @@ abstract class _$$ProductImplCopyWith<$Res> implements $ProductCopyWith<$Res> {
       @JsonKey(name: 'item_type') String itemType,
       @JsonKey(name: 'short_code') String? shortCode,
       @JsonKey(name: 'food_type') String? foodType,
+      @JsonKey(name: 'is_bundle') bool isBundle,
+      @JsonKey(name: 'bundle_discount_pct') double bundleDiscountPct,
       @JsonKey(name: 'created_at') DateTime? createdAt,
       @JsonKey(name: 'updated_at') DateTime? updatedAt,
       @JsonKey(name: 'created_by') String? createdBy,
@@ -448,6 +468,8 @@ class __$$ProductImplCopyWithImpl<$Res>
     Object? itemType = null,
     Object? shortCode = freezed,
     Object? foodType = freezed,
+    Object? isBundle = null,
+    Object? bundleDiscountPct = null,
     Object? createdAt = freezed,
     Object? updatedAt = freezed,
     Object? createdBy = freezed,
@@ -569,6 +591,14 @@ class __$$ProductImplCopyWithImpl<$Res>
           ? _value.foodType
           : foodType // ignore: cast_nullable_to_non_nullable
               as String?,
+      isBundle: null == isBundle
+          ? _value.isBundle
+          : isBundle // ignore: cast_nullable_to_non_nullable
+              as bool,
+      bundleDiscountPct: null == bundleDiscountPct
+          ? _value.bundleDiscountPct
+          : bundleDiscountPct // ignore: cast_nullable_to_non_nullable
+              as double,
       createdAt: freezed == createdAt
           ? _value.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
@@ -648,6 +678,8 @@ class _$ProductImpl implements _Product {
       @JsonKey(name: 'item_type') this.itemType = 'goods',
       @JsonKey(name: 'short_code') this.shortCode,
       @JsonKey(name: 'food_type') this.foodType,
+      @JsonKey(name: 'is_bundle') this.isBundle = false,
+      @JsonKey(name: 'bundle_discount_pct') this.bundleDiscountPct = 0.0,
       @JsonKey(name: 'created_at') required this.createdAt,
       @JsonKey(name: 'updated_at') this.updatedAt,
       @JsonKey(name: 'created_by') this.createdBy,
@@ -745,6 +777,14 @@ class _$ProductImpl implements _Product {
   @override
   @JsonKey(name: 'food_type')
   final String? foodType;
+// Bundle / combo (BOM): sold as its components; the bundle holds no stock
+  @override
+  @JsonKey(name: 'is_bundle')
+  final bool isBundle;
+// % taken off every component's price when sold as this bundle
+  @override
+  @JsonKey(name: 'bundle_discount_pct')
+  final double bundleDiscountPct;
   @override
   @JsonKey(name: 'created_at')
   final DateTime? createdAt;
@@ -793,7 +833,7 @@ class _$ProductImpl implements _Product {
 
   @override
   String toString() {
-    return 'Product(id: $id, name: $name, businessId: $businessId, sku: $sku, category: $category, barcode: $barcode, brand: $brand, code: $code, description: $description, imageUrl: $imageUrl, unit: $unit, costPrice: $costPrice, sellingPrice: $sellingPrice, mrp: $mrp, taxCodeId: $taxCodeId, taxRate: $taxRate, taxType: $taxType, taxInclusive: $taxInclusive, stockQty: $stockQty, reorderLevel: $reorderLevel, reorderQty: $reorderQty, expiryDate: $expiryDate, isActive: $isActive, trackInventory: $trackInventory, itemType: $itemType, shortCode: $shortCode, foodType: $foodType, createdAt: $createdAt, updatedAt: $updatedAt, createdBy: $createdBy, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode, batchNo: $batchNo, mfr: $mfr, drugSchedule: $drugSchedule, roundOff: $roundOff, extraFields: $extraFields, templateSnapshot: $templateSnapshot)';
+    return 'Product(id: $id, name: $name, businessId: $businessId, sku: $sku, category: $category, barcode: $barcode, brand: $brand, code: $code, description: $description, imageUrl: $imageUrl, unit: $unit, costPrice: $costPrice, sellingPrice: $sellingPrice, mrp: $mrp, taxCodeId: $taxCodeId, taxRate: $taxRate, taxType: $taxType, taxInclusive: $taxInclusive, stockQty: $stockQty, reorderLevel: $reorderLevel, reorderQty: $reorderQty, expiryDate: $expiryDate, isActive: $isActive, trackInventory: $trackInventory, itemType: $itemType, shortCode: $shortCode, foodType: $foodType, isBundle: $isBundle, bundleDiscountPct: $bundleDiscountPct, createdAt: $createdAt, updatedAt: $updatedAt, createdBy: $createdBy, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode, batchNo: $batchNo, mfr: $mfr, drugSchedule: $drugSchedule, roundOff: $roundOff, extraFields: $extraFields, templateSnapshot: $templateSnapshot)';
   }
 
   @override
@@ -845,6 +885,10 @@ class _$ProductImpl implements _Product {
                 other.shortCode == shortCode) &&
             (identical(other.foodType, foodType) ||
                 other.foodType == foodType) &&
+            (identical(other.isBundle, isBundle) ||
+                other.isBundle == isBundle) &&
+            (identical(other.bundleDiscountPct, bundleDiscountPct) ||
+                other.bundleDiscountPct == bundleDiscountPct) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
             (identical(other.updatedAt, updatedAt) ||
@@ -898,6 +942,8 @@ class _$ProductImpl implements _Product {
         itemType,
         shortCode,
         foodType,
+        isBundle,
+        bundleDiscountPct,
         createdAt,
         updatedAt,
         createdBy,
@@ -956,6 +1002,8 @@ abstract class _Product implements Product {
       @JsonKey(name: 'item_type') final String itemType,
       @JsonKey(name: 'short_code') final String? shortCode,
       @JsonKey(name: 'food_type') final String? foodType,
+      @JsonKey(name: 'is_bundle') final bool isBundle,
+      @JsonKey(name: 'bundle_discount_pct') final double bundleDiscountPct,
       @JsonKey(name: 'created_at') required final DateTime? createdAt,
       @JsonKey(name: 'updated_at') final DateTime? updatedAt,
       @JsonKey(name: 'created_by') final String? createdBy,
@@ -1045,7 +1093,15 @@ abstract class _Product implements Product {
       get shortCode; // Menu marker for restaurants: 'veg', 'non_veg', 'egg' or null
   @override
   @JsonKey(name: 'food_type')
-  String? get foodType;
+  String?
+      get foodType; // Bundle / combo (BOM): sold as its components; the bundle holds no stock
+  @override
+  @JsonKey(name: 'is_bundle')
+  bool
+      get isBundle; // % taken off every component's price when sold as this bundle
+  @override
+  @JsonKey(name: 'bundle_discount_pct')
+  double get bundleDiscountPct;
   @override
   @JsonKey(name: 'created_at')
   DateTime? get createdAt;

@@ -22,6 +22,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../features/auth/application/auth_providers.dart' as AuthProvider;
 import '../../../shared/models/product.dart';
 import 'package:flutter/services.dart'; // input formatters for short code
+import 'bundle_components_screen.dart';
 import '../../../shared/models/tax_code.dart';
 import '../../../shared/utils/appbar_helper.dart';
 import '../../../shared/widgets/field_guard.dart';
@@ -70,6 +71,8 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
   bool _trackInventory = true;
   // 'goods' (tangible, can track stock) or 'service' (dish, installation…)
   String _itemType = 'goods';
+  // Bundle / combo (BOM): components are set in the Bundle screen
+  bool _isBundle = false;
   // Restaurants only: 'veg', 'non_veg', 'egg' or null
   String? _foodType;
   // Short code for fast billing (e.g. MC, 101)
@@ -104,6 +107,7 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
     _descCtrl.text = p.description ?? '';
     _trackInventory = p.trackInventory;
     _itemType = p.itemType;
+    _isBundle = p.isBundle;
     _foodType = p.foodType;
     _shortCodeCtrl.text = p.shortCode ?? '';
     // Keep the saved tax code when editing (it was lost before)
@@ -275,6 +279,9 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
       // A service never tracks stock (database rule products_service_no_stock_chk)
       trackInventory: _itemType == 'service' ? false : _trackInventory,
       itemType: _itemType,
+      isBundle: _isBundle,
+      // keep the saved discount (changed in the Bundle screen)
+      bundleDiscountPct: widget.product?.bundleDiscountPct ?? 0,
       shortCode: _shortCodeCtrl.text, // cleaned to uppercase in toInsertMap()
       foodType: _foodType,
       // This was missing before, so "Selling price includes tax" was never saved
@@ -576,6 +583,38 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
               }),
             ),
           ),
+
+          // ── Bundle / combo (BOM) ─────────────────────────────────────
+          SwitchListTile(
+            title: const Text('This is a bundle / combo'),
+            subtitle: const Text(
+                'Sold as its items, e.g. Breakfast combo or TV + installation'),
+            value: _isBundle,
+            onChanged: (v) => setState(() {
+              _isBundle = v;
+              if (v) _trackInventory = false; // items keep the stock
+            }),
+          ),
+          if (_isBundle)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.account_tree_outlined),
+                  label: Text(_isEditing
+                      ? 'Bundle items and discount'
+                      : 'Save first, then add the bundle items'),
+                  onPressed: !_isEditing
+                      ? null
+                      : () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => BundleComponentsScreen(
+                                  bundle: widget.product!.copyWith(
+                                      isBundle: true))))),
+              ),
+            ),
 
           // ── Short code for fast billing ───────────────────────────────
           Padding(

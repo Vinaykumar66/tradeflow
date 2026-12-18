@@ -37,6 +37,9 @@ _$ProductImpl _$$ProductImplFromJson(Map<String, dynamic> json) =>
       itemType: json['item_type'] as String? ?? 'goods',
       shortCode: json['short_code'] as String?,
       foodType: json['food_type'] as String?,
+      isBundle: json['is_bundle'] as bool? ?? false,
+      bundleDiscountPct:
+          (json['bundle_discount_pct'] as num?)?.toDouble() ?? 0.0,
       createdAt: json['created_at'] == null
           ? null
           : DateTime.parse(json['created_at'] as String),
@@ -84,6 +87,8 @@ Map<String, dynamic> _$$ProductImplToJson(_$ProductImpl instance) =>
       'item_type': instance.itemType,
       'short_code': instance.shortCode,
       'food_type': instance.foodType,
+      'is_bundle': instance.isBundle,
+      'bundle_discount_pct': instance.bundleDiscountPct,
       'created_at': instance.createdAt?.toIso8601String(),
       'updated_at': instance.updatedAt?.toIso8601String(),
       'created_by': instance.createdBy,

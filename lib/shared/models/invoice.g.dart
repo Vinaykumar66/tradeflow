@@ -161,6 +161,8 @@ _$InvoiceItemImpl _$$InvoiceItemImplFromJson(Map<String, dynamic> json) =>
       hsnSacCode: json['hsn_sac_code'] as String?,
       commodityCode: json['commodity_code'] as String?,
       originalItemId: json['original_item_id'] as String?,
+      bundleProductId: json['bundle_product_id'] as String?,
+      bundleName: json['bundle_name'] as String?,
     );
 
 Map<String, dynamic> _$$InvoiceItemImplToJson(_$InvoiceItemImpl instance) =>
@@ -196,4 +198,6 @@ Map<String, dynamic> _$$InvoiceItemImplToJson(_$InvoiceItemImpl instance) =>
       'hsn_sac_code': instance.hsnSacCode,
       'commodity_code': instance.commodityCode,
       'original_item_id': instance.originalItemId,
+      'bundle_product_id': instance.bundleProductId,
+      'bundle_name': instance.bundleName,
     };
