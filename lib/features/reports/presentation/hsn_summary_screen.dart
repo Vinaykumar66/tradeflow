@@ -40,6 +40,11 @@ class HsnSummaryScreen extends ConsumerWidget {
 //sales add to the totl
             for (final inv in invoices) {
               for (final item in inv.items) {
+                // Bundle items at zero value (D-34): the bundle line carries
+                // the value and GST, so its Rs 0 item lines are skipped
+                if (item.bundleProductId != null && item.lineTotal == 0) {
+                  continue;
+                }
                 final key = item.hsnSacCode ?? 'Not Specified';
                 if (item.hsnSacCode == null) {
                   missingCount++;
@@ -58,6 +63,11 @@ class HsnSummaryScreen extends ConsumerWidget {
 
             for (final note in creditNotes) {
               for (final item in note.items) {
+                // Bundle items at zero value (D-34): the bundle line carries
+                // the value and GST, so its Rs 0 item lines are skipped
+                if (item.bundleProductId != null && item.lineTotal == 0) {
+                  continue;
+                }
                 final key = item.hsnSacCode ?? 'Not Specified';
                 final r = byHsn.putIfAbsent(key, () => _HsnRow());
                 r.quantity -= item.quantity;
@@ -79,6 +89,14 @@ class HsnSummaryScreen extends ConsumerWidget {
                       .read(gstReportPeriodNotifierProvider.notifier)
                       .next()),
               const SizedBox(height: 16),
+              // Scope note (R-07)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text(
+                    'Bundles are counted once, under the HSN of the bundle line; '
+                    'their items listed at zero value are not counted.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey)),
+              ),
               if (missingCount > 0)
                 Container(
                     padding: const EdgeInsets.all(12),

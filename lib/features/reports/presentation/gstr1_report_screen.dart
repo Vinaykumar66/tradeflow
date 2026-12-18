@@ -33,6 +33,11 @@ class Gstr1ReportScreen extends ConsumerWidget {
             final b2cByRate = <double, int>{};
             for (final inv in b2c) {
               for (final item in inv.items) {
+                // Bundle items at zero value (D-34): the bundle line carries
+                // the value and GST, so its Rs 0 item lines are skipped
+                if (item.bundleProductId != null && item.lineTotal == 0) {
+                  continue;
+                }
                 b2cByRate[item.taxRate] =
                     (b2cByRate[item.taxRate] ?? 0) + item.lineTotal;
               }
@@ -47,6 +52,11 @@ class Gstr1ReportScreen extends ConsumerWidget {
             final cdnurByRate = <double, int>{};
             for (final note in cdnur) {
               for (final item in note.items) {
+                // Bundle items at zero value (D-34): the bundle line carries
+                // the value and GST, so its Rs 0 item lines are skipped
+                if (item.bundleProductId != null && item.lineTotal == 0) {
+                  continue;
+                }
                 cdnurByRate[item.taxRate] =
                     (cdnurByRate[item.taxRate] ?? 0) + item.lineTotal;
               }
