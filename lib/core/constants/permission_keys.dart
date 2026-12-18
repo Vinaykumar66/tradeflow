@@ -11,6 +11,8 @@ abstract class AppScreenKeys {
   static const String admin = 'admin';
   static const String catalog = 'catalog';
   static const String purchases = 'purchases';
+  // Hotels: Tables & KOT tab (own switch in Permission Settings)
+  static const String kot = 'kot';
 }
 
 abstract class AppFieldKeys {

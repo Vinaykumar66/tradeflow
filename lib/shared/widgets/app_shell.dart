@@ -106,12 +106,14 @@ const _allTabs = [
       screenKey: AppScreenKeys.dashboard,
       icon: Icons.home_outlined,
       activeIcon: Icons.home_rounded),
-  // Hotels: waiters take orders here. Needs Invoices → Create permission.
+  // Hotels: waiters take orders here. Own switch in Permission Settings:
+  // TABLES & KOT → View (old settings follow Invoices → Create).
   _Tab(
       path: AppRoutes.kot,
       label: 'Tables & KOT',
-      screenKey: AppScreenKeys.invoices,
-      action: PermissionAction.create,
+      // screenKey: AppScreenKeys.invoices,
+      // action: PermissionAction.create,
+      screenKey: AppScreenKeys.kot,
       restaurantOnly: true,
       icon: Icons.table_restaurant_outlined,
       activeIcon: Icons.table_restaurant),

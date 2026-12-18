@@ -271,8 +271,10 @@ GoRouter appRouter(Ref ref) {
           GoRoute(
               path: AppRoutes.kot,
               builder: (_, __) => const RequirePermission(
-                  screenKey: AppScreenKeys.invoices,
-                  action: PermissionAction.create,
+                  // screenKey: AppScreenKeys.invoices,
+                  // action: PermissionAction.create,
+                  screenKey: AppScreenKeys.kot,
+                  action: PermissionAction.view,
                   child: RunningTablesScreen())),
           GoRoute(
               path: AppRoutes.invoices,

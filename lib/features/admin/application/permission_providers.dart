@@ -10,13 +10,27 @@ part 'permission_providers.g.dart';
 
 bool isFullAccessRole(String? role) => role == 'owner' || role == 'admin';
 
+/// Settings saved before the "Tables & KOT" switch existed have no 'kot'
+/// entry. Until the owner/admin sets it, it follows Invoices → Create
+/// (the rule used before), so nobody loses the tab.
+RolePermissionSet withKotDefault(RolePermissionSet p) {
+  if (p.screen(AppScreenKeys.kot) != null) return p;
+  final allowed = p.canCreate(AppScreenKeys.invoices);
+  return p.copyWith(screens: [
+    ...p.screens,
+    ScreenPermission(
+        screenKey: AppScreenKeys.kot, canView: allowed, canCreate: allowed),
+  ]);
+}
+
 /// Permissions to use for a restricted role (salesperson, waiter, …).
 /// A role with NO saved row in role_permissions (e.g. the Waiter role made
 /// automatically for hotels) gets the starter set: Dashboard + Invoices.
 /// Before this, "no row" meant "show every tab", so a waiter saw Admin.
 RolePermissionSet? effectivePermissions(
     RolePermissionSet? saved, String? businessId, String? role) {
-  if (saved != null) return saved;
+  // if (saved != null) return saved;
+  if (saved != null) return withKotDefault(saved);
   if (businessId == null || role == null || role.isEmpty) return null;
   return switch (role) {
     'salesperson' => DefaultPermissions.salesperson(businessId),

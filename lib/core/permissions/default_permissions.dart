@@ -59,6 +59,13 @@ class DefaultPermissions {
               canCreate: true,
               canEdit: true,
               canDelete: true),
+          // Hotels: Tables & KOT tab
+          const ScreenPermission(
+              screenKey: AppScreenKeys.kot,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
         ],
         fields: [
           // Admin sees all sensitive fields
@@ -260,9 +267,15 @@ class DefaultPermissions {
         for (final s in base.screens)
           ScreenPermission(
             screenKey: s.screenKey,
+            // canView: s.screenKey == AppScreenKeys.dashboard ||
+            //     s.screenKey == AppScreenKeys.invoices,
+            // canCreate: s.screenKey == AppScreenKeys.invoices,
+            // A waiter also starts with the Tables & KOT tab
             canView: s.screenKey == AppScreenKeys.dashboard ||
-                s.screenKey == AppScreenKeys.invoices,
-            canCreate: s.screenKey == AppScreenKeys.invoices,
+                s.screenKey == AppScreenKeys.invoices ||
+                (s.screenKey == AppScreenKeys.kot && roleValue == 'waiter'),
+            canCreate: s.screenKey == AppScreenKeys.invoices ||
+                (s.screenKey == AppScreenKeys.kot && roleValue == 'waiter'),
             canEdit: false,
             canDelete: false,
           ),

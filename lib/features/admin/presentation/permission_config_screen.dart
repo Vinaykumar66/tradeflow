@@ -301,10 +301,23 @@ class _RolePermissionTabState extends ConsumerState<_RolePermissionTab> {
               child: Text('Could not load permissions: $e',
                   textAlign: TextAlign.center))),
       data: (perms) {
-        _editing ??= perms ?? _defaultFor(bizId);
+        // _editing ??= perms ?? _defaultFor(bizId);
+        // Every screen is listed, also ones added after the role was saved
+        // (e.g. Tables & KOT)
+        _editing ??= _withAllScreens(perms ?? _defaultFor(bizId), bizId);
         return _buildForm();
       },
     );
+  }
+
+  RolePermissionSet _withAllScreens(RolePermissionSet p, String bizId) {
+    final withKot = withKotDefault(p); // old rows: follow Invoices → Create
+    final have = withKot.screens.map((s) => s.screenKey).toSet();
+    final missing = DefaultPermissions.admin(bizId)
+        .screens
+        .where((s) => !have.contains(s.screenKey))
+        .map((s) => ScreenPermission(screenKey: s.screenKey, canView: false));
+    return withKot.copyWith(screens: [...withKot.screens, ...missing]);
   }
 
   // Used only when a role has no saved permissions yet
@@ -416,7 +429,10 @@ class _ScreenPermissionTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                permission.screenKey.toUpperCase(),
+                // permission.screenKey.toUpperCase(),
+                permission.screenKey == AppScreenKeys.kot
+                    ? 'TABLES & KOT (hotels)'
+                    : permission.screenKey.toUpperCase(),
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),

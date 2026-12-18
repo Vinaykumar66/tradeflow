@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tradeflow/features/invoices/presentation/create_invoice_screen.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -71,12 +72,8 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
     }
 
     return Scaffold(
-      appBar: AppBar(
-        // title: const Text('Invoices'),
-
-        backgroundColor: Color(0xF0FFFFFF),
-        title: const Text(style: TextStyle(color: Colors.black), 'Invoices'),
-        // Hotels / restaurants: open the Tables & KOT screen
+      appBar: CustomAppBar(
+        title: 'Invoices',
         actions: [
           if (biz?.isRestaurant ?? false)
             Padding(
@@ -91,13 +88,39 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
               ),
             ),
         ],
-
         bottom: TabBar(
           controller: _tabCtrl,
           isScrollable: true,
           tabs: _tabs.map((t) => Tab(text: t.label)).toList(),
         ),
       ),
+      // AppBar(
+      //   // title: const Text('Invoices'),
+
+      //   backgroundColor: Color(0xF0FFFFFF),
+      //   title: const Text(style: TextStyle(color: Colors.black), 'Invoices'),
+      //   // Hotels / restaurants: open the Tables & KOT screen
+      //   actions: [
+      //     if (biz?.isRestaurant ?? false)
+      //       Padding(
+      //         padding: const EdgeInsets.only(right: 8),
+      //         child: TextButton.icon(
+      //           icon: const Icon(Icons.table_restaurant_outlined),
+      //           label: const Text('Tables & KOT'),
+      //           onPressed: () => Navigator.push(
+      //               context,
+      //               MaterialPageRoute(
+      //                   builder: (_) => const RunningTablesScreen())),
+      //         ),
+      //       ),
+      //   ],
+
+      //   bottom: TabBar(
+      //     controller: _tabCtrl,
+      //     isScrollable: true,
+      //     tabs: _tabs.map((t) => Tab(text: t.label)).toList(),
+      //   ),
+      // ),
       body: DraggableFabArea(
         fab: FloatingActionButton.extended(
             onPressed: () => context.push(AppRoutes.createInvoice),

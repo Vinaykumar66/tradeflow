@@ -39,8 +39,8 @@ class _RunningTablesScreenState extends ConsumerState<RunningTablesScreen> {
 
   void _openTable(RestaurantTable t, List<Invoice> kots) {
     if (kots.isEmpty) {
-      Navigator.push(context,
-          MaterialPageRoute(builder: (_) => KotScreen(table: t)));
+      Navigator.push(
+          context, MaterialPageRoute(builder: (_) => KotScreen(table: t)));
     } else {
       Navigator.push(context,
           MaterialPageRoute(builder: (_) => TableOrdersScreen(table: t)));
@@ -60,7 +60,10 @@ class _RunningTablesScreenState extends ConsumerState<RunningTablesScreen> {
     }
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Tables & KOT'),
+      appBar: const CustomAppBar(
+        title: 'Tables & KOT',
+        showBackButton: false,
+      ),
       body: tablesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
@@ -138,7 +141,9 @@ class _RunningTablesScreenState extends ConsumerState<RunningTablesScreen> {
                             ? AppColors.primary.withValues(alpha: 0.12)
                             : Colors.white,
                         border: Border.all(
-                            color: busy ? AppColors.primary : Colors.grey.shade300),
+                            color: busy
+                                ? AppColors.primary
+                                : Colors.grey.shade300),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
@@ -152,7 +157,9 @@ class _RunningTablesScreenState extends ConsumerState<RunningTablesScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            busy ? '${list.length} KOT · ${_fmt(biz, amount)}' : 'Free',
+                            busy
+                                ? '${list.length} KOT · ${_fmt(biz, amount)}'
+                                : 'Free',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -236,7 +243,8 @@ class _TableOrdersScreenState extends ConsumerState<TableOrdersScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Cancel KOT ${KotRepository.shortNo(kot)}?'),
-        content: const Text('It stays on record as cancelled and is not billed.'),
+        content:
+            const Text('It stays on record as cancelled and is not billed.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -303,8 +311,9 @@ class _TableOrdersScreenState extends ConsumerState<TableOrdersScreen> {
     }
     setState(() => _billing = true);
     try {
-      final bill = await ref.read(kotRepositoryProvider).convertToBill(
-          biz: biz, kots: chosen, tipPaise: tip, createdBy: uid);
+      final bill = await ref
+          .read(kotRepositoryProvider)
+          .convertToBill(biz: biz, kots: chosen, tipPaise: tip, createdBy: uid);
       if (!mounted) return;
       // Replace this screen with the new invoice (print / payment there)
       Navigator.pushReplacement(
@@ -326,87 +335,90 @@ class _TableOrdersScreenState extends ConsumerState<TableOrdersScreen> {
         .fold<int>(0, (s, k) => s + k.total);
 
     return Scaffold(
-      appBar: CustomAppBar(
-          title: 'Table ${widget.table.tableNo}',
-          actions: [
-            IconButton(
-                tooltip: 'Add KOT',
-                icon: const Icon(Icons.add_circle_outline),
-                onPressed: _addKot),
-          ]),
+      appBar: CustomAppBar(title: 'Table ${widget.table.tableNo}', actions: [
+        IconButton(
+            tooltip: 'Add KOT',
+            icon: const Icon(Icons.add_circle_outline),
+            onPressed: _addKot),
+      ]),
       // Wide screens: centred and compact
-      body: ResponsiveBody(maxWidth: 900, child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _kots.isEmpty
-              ? Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Text('No open KOTs on this table'),
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                        icon: const Icon(Icons.add),
-                        label: const Text('New KOT'),
-                        onPressed: _addKot),
-                  ]),
-                )
-              : ListView(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  children: [
-                    for (final k in _kots)
-                      Card(
-                        margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                        child: Column(children: [
-                          CheckboxListTile(
-                            value: _ticked.contains(k.id),
-                            onChanged: (v) => setState(() => v == true
-                                ? _ticked.add(k.id)
-                                : _ticked.remove(k.id)),
-                            controlAffinity: ListTileControlAffinity.leading,
-                            title: Text(
-                                'KOT ${KotRepository.shortNo(k)} · ${_fmt(biz, k.total)}',
-                                style:
-                                    const TextStyle(fontWeight: FontWeight.bold)),
-                            subtitle: Text([
-                              if ((k.waiterName ?? '').isNotEmpty)
-                                [k.waiterCode, k.waiterName]
-                                    .whereType<String>()
-                                    .join(' – '),
-                              if ((k.notes ?? '').isNotEmpty) 'Note: ${k.notes}',
-                            ].join('\n')),
-                            secondary: PopupMenuButton<String>(
-                              onSelected: (v) async {
-                                if (v == 'cancel') return _cancel(k);
-                                final biz = ref
-                                    .read(activeBusinessProvider)
-                                    .asData
-                                    ?.value;
-                                if (biz == null) return;
-                                try {
-                                  await KotPrinter.print(k, biz);
-                                } catch (e) {
-                                  _snack('Could not print: $e', error: true);
-                                }
-                              },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(
-                                    value: 'print',
-                                    child: Text('Reprint KOT')),
-                                PopupMenuItem(
-                                    value: 'cancel',
-                                    child: Text('Cancel KOT')),
-                              ],
-                            ),
+      body: ResponsiveBody(
+          maxWidth: 900,
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _kots.isEmpty
+                  ? Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const Text('No open KOTs on this table'),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                            icon: const Icon(Icons.add),
+                            label: const Text('New KOT'),
+                            onPressed: _addKot),
+                      ]),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      children: [
+                        for (final k in _kots)
+                          Card(
+                            margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                            child: Column(children: [
+                              CheckboxListTile(
+                                value: _ticked.contains(k.id),
+                                onChanged: (v) => setState(() => v == true
+                                    ? _ticked.add(k.id)
+                                    : _ticked.remove(k.id)),
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                title: Text(
+                                    'KOT ${KotRepository.shortNo(k)} · ${_fmt(biz, k.total)}',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold)),
+                                subtitle: Text([
+                                  if ((k.waiterName ?? '').isNotEmpty)
+                                    [k.waiterCode, k.waiterName]
+                                        .whereType<String>()
+                                        .join(' – '),
+                                  if ((k.notes ?? '').isNotEmpty)
+                                    'Note: ${k.notes}',
+                                ].join('\n')),
+                                secondary: PopupMenuButton<String>(
+                                  onSelected: (v) async {
+                                    if (v == 'cancel') return _cancel(k);
+                                    final biz = ref
+                                        .read(activeBusinessProvider)
+                                        .asData
+                                        ?.value;
+                                    if (biz == null) return;
+                                    try {
+                                      await KotPrinter.print(k, biz);
+                                    } catch (e) {
+                                      _snack('Could not print: $e',
+                                          error: true);
+                                    }
+                                  },
+                                  itemBuilder: (_) => const [
+                                    PopupMenuItem(
+                                        value: 'print',
+                                        child: Text('Reprint KOT')),
+                                    PopupMenuItem(
+                                        value: 'cancel',
+                                        child: Text('Cancel KOT')),
+                                  ],
+                                ),
+                              ),
+                              for (final it in k.items)
+                                ListTile(
+                                  dense: true,
+                                  title: Text(it.name),
+                                  trailing: Text(
+                                      '× ${it.quantity == it.quantity.roundToDouble() ? it.quantity.toStringAsFixed(0) : it.quantity}'),
+                                ),
+                            ]),
                           ),
-                          for (final it in k.items)
-                            ListTile(
-                              dense: true,
-                              title: Text(it.name),
-                              trailing: Text(
-                                  '× ${it.quantity == it.quantity.roundToDouble() ? it.quantity.toStringAsFixed(0) : it.quantity}'),
-                            ),
-                        ]),
-                      ),
-                  ],
-                )),
+                      ],
+                    )),
       bottomNavigationBar: _kots.isEmpty
           ? null
           : SafeArea(
