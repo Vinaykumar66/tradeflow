@@ -33,6 +33,15 @@ class LineDocBuilder {
     // Business header is added automatically unless the design has its own
     // custom lines (designer) – then the user decides what goes on top.
     final hasCustomLines = sections.any((s) => s.startsWith('lines:'));
+    // A design made in the receipt designer prints only its own blocks:
+    // no preset footer lines (e.g. "Thank you for choosing us !",
+    // "MRPs in this bill...") that the designer does not show.
+    // _designer = hasCustomLines;
+    _designer = sections.any((s) =>
+        s.startsWith('lines:') ||
+        s.startsWith('qr:') ||
+        s.startsWith('rule:') ||
+        s == 'blank');
     if (!sections.contains('header') && !hasCustomLines) {
       sections.insert(0, 'header');
     }
@@ -451,8 +460,16 @@ class LineDocBuilder {
       out.add(_ruleLine());
     }
     // 2. The fixed footer lines of the design
-    for (final l in cfg.strings('footer_lines')) {
-      _text(l, center: center);
+    // ↓↓ [kept from before] old code, replaced below – safe to delete later
+    // for (final l in cfg.strings('footer_lines')) {
+    //   _text(l, center: center);
+    // }
+    // ↑↑ [kept from before] end
+    // Not for designer designs: there, closing text is a custom-lines block
+    if (!_designer) {
+      for (final l in cfg.strings('footer_lines')) {
+        _text(l, center: center);
+      }
     }
     // 3. Greetings
     _blocks(kPositionFooter);
@@ -505,6 +522,9 @@ class LineDocBuilder {
       }
     }
   }
+
+  // true = design made in the receipt designer (has custom lines)
+  bool _designer = false;
 
   // Filled in build(): links printed by designer "QR code" blocks
   Set<String> _linkBlockData = {};

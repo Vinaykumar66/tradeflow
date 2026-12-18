@@ -31,7 +31,8 @@ const _fixedBlocks = <String, String>{
   'items': 'Items',
   'totals': 'Totals',
   'gst_summary': 'GST summary table',
-  'footer': 'Footer messages',
+  // 'footer': 'Footer messages',
+  'footer': 'Messages tab text (shop rules, greetings)',
   'qr': 'QR codes – all together (old style)',
 };
 

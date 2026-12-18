@@ -109,7 +109,7 @@ class _UpgradePrompt extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
               'Your ${tier.storageLimitLabel} storage limit is full. '
-              'Upgrade your plan to continue uploading files.',
+              'Upgrade your plan to continue uploading images/files.\nProduct images, and other files will not be saved until you upgrade.',
               style: const TextStyle(fontSize: 13)),
           const SizedBox(height: 12),
           SizedBox(
