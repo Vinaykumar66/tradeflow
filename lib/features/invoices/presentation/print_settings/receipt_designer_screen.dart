@@ -103,7 +103,15 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
     final q = Map<String, dynamic>.from((blocks[id] as Map?) ?? const {});
     final upi = q['kind'] == 'upi';
     final captionCtrl = TextEditingController(text: '${q['caption'] ?? ''}');
-    final linkCtrl = TextEditingController(text: '${q['data'] ?? ''}');
+    // final linkCtrl = TextEditingController(text: '${q['data'] ?? ''}');
+    // Empty block → start with the link from Design tab "QR code at the bottom"
+    final designLinks = cfg.specs('footer_qrs');
+    final designLink =
+        designLinks.isEmpty ? '' : '${designLinks.first['data'] ?? ''}';
+    final linkCtrl = TextEditingController(
+        text: '${q['data'] ?? ''}'.trim().isNotEmpty
+            ? '${q['data']}'
+            : designLink);
     var size = '${q['size'] ?? 'm'}';
     final saved = await showDialog<bool>(
       context: context,

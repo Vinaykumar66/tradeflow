@@ -145,7 +145,7 @@ final Map<String, dynamic> kPresetVinLogo = {
   'footer': 'SUBJECT TO BENGALURU JURISDICTION'
 };
 
-// ── 80mm receipt: sweet stall is the base ──
+// ── 80mm receipt──
 const kReceiptRetail = <String, dynamic>{
   'layout': 'receipt',
   'paper_mm': 80,
@@ -208,7 +208,7 @@ const kReceiptRetail = <String, dynamic>{
     'change': 'CHANGE'
   },
   'big_keys': ['total'],
-  'footer_lines': ['Thank you for choosing us !', 'Please visit again'],
+  // 'footer_lines': ['Thank you for choosing us !', 'Please visit again'],
 };
 
 // ── 80mm pharmacy receipt (Apollo) ──

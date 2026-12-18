@@ -43,6 +43,13 @@ class LineDocBuilder {
     }
     if (!sections.contains('items')) sections.add('items');
     if (!sections.contains('totals')) sections.add('totals');
+    // Links already printed by a designer "QR code" block. The old-style
+    // "QR codes – all together" block skips these, so one link is not
+    // printed twice with two different texts.
+    _linkBlockData = {
+      for (final s in sections)
+        if (s.startsWith('qr:')) _linkOf(s.substring(3)),
+    }..remove('');
     for (final s in sections) {
       switch (s) {
         case 'header':
@@ -491,8 +498,31 @@ class LineDocBuilder {
     if (v.upiData != null) add(PrintLine('Scan to pay via UPI', qr: v.upiData));
     for (final q in cfg.specs('footer_qrs')) {
       final d = '${q['data'] ?? ''}';
-      if (d.isNotEmpty) add(PrintLine('${q['label'] ?? ''}', qr: d));
+      // if (d.isNotEmpty) add(PrintLine('${q['label'] ?? ''}', qr: d));
+      // skip a link that a designer "QR code" block already prints
+      if (d.isNotEmpty && !_linkBlockData.contains(d.trim())) {
+        add(PrintLine('${q['label'] ?? ''}', qr: d));
+      }
     }
+  }
+
+  // Filled in build(): links printed by designer "QR code" blocks
+  Set<String> _linkBlockData = {};
+
+  // Link of the Design tab field "QR code at the bottom" ('' if none)
+  String get _designTabLink {
+    final f = cfg.specs('footer_qrs');
+    return f.isEmpty ? '' : '${f.first['data'] ?? ''}'.trim();
+  }
+
+  // Link a designer "QR with a link" block prints ('' for UPI blocks).
+  // Empty link in the block → uses the Design tab link.
+  String _linkOf(String id) {
+    final blocks = (cfg.toJson()['qr_blocks'] as Map?) ?? const {};
+    final q = Map<String, dynamic>.from((blocks[id] as Map?) ?? const {});
+    if ('${q['kind'] ?? 'link'}' == 'upi') return '';
+    final own = '${q['data'] ?? ''}'.trim();
+    return own.isNotEmpty ? own : _designTabLink;
   }
 
   // One QR from the designer: {kind: 'upi'|'link', data: link,
@@ -503,7 +533,9 @@ class LineDocBuilder {
     final blocks = (cfg.toJson()['qr_blocks'] as Map?) ?? const {};
     final q = Map<String, dynamic>.from((blocks[id] as Map?) ?? const {});
     final kind = '${q['kind'] ?? 'link'}';
-    final data = kind == 'upi' ? v.upiData : '${q['data'] ?? ''}'.trim();
+    // final data = kind == 'upi' ? v.upiData : '${q['data'] ?? ''}'.trim();
+    // Link left empty in the block → the Design tab link is used
+    final data = kind == 'upi' ? v.upiData : _linkOf(id);
     if (data == null || data.isEmpty) return; // nothing to print
     final caption = _fill('${q['caption'] ?? ''}') ?? '';
     out.add(PrintLine(caption, qr: data, qrSize: '${q['size'] ?? 'm'}'));

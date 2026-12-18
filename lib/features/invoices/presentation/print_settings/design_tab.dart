@@ -245,13 +245,42 @@ class DesignTab extends ConsumerWidget {
             decoration: const InputDecoration(
                 labelText: 'Link to show as a QR (website, Google review...)',
                 border: OutlineInputBorder()),
+            // ↓↓ [kept from before] old code, replaced below – safe to delete later
+            // onChanged: (v) => notifier.set(
+            //     'footer_qrs',
+            //     v.trim().isEmpty
+            //         ? <Map<String, String>>[]
+            //         : [
+            //             {'data': v.trim(), 'label': 'Scan me'}
+            //           ])),
+            // ↑↑ [kept from before] end
+            // Keeps the text typed below (was always reset to 'Scan me')
             onChanged: (v) => notifier.set(
                 'footer_qrs',
                 v.trim().isEmpty
                     ? <Map<String, String>>[]
                     : [
-                        {'data': v.trim(), 'label': 'Scan me'}
+                        {
+                          'data': v.trim(),
+                          'label': qrLinks.isEmpty
+                              ? 'Scan me'
+                              : '${qrLinks.first['label'] ?? 'Scan me'}'
+                        }
                       ])),
+        // Text printed under this QR
+        if (qrLinks.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          TextFormField(
+              key: ValueKey('qr-label-${editor.version}'),
+              initialValue: '${qrLinks.first['label'] ?? 'Scan me'}',
+              decoration: const InputDecoration(
+                  labelText: 'Text under the QR',
+                  hintText: 'Scan to review us',
+                  border: OutlineInputBorder()),
+              onChanged: (v) => notifier.set('footer_qrs', [
+                    {'data': '${qrLinks.first['data'] ?? ''}', 'label': v}
+                  ])),
+        ],
       ],
 
       // ───────────── Dot matrix ─────────────

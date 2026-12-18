@@ -85,8 +85,8 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
       // Kitchen paper width: each hotel picks the size of ITS kitchen printer
       // (saved for the business in print_prefs.kitchen_paper_mm)
 
-      const SizedBox(height: 12),
-      const Divider(height: 32),
+      // const SizedBox(height: 12),
+      // const Divider(height: 32),
 
       if (biz.isRestaurant)
         Padding(
