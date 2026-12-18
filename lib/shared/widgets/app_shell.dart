@@ -47,6 +47,58 @@ class _Tab {
   });
 }
 
+/// Path of the first tab this member may open (same rules as the tab bar).
+/// Used when the Home/Dashboard is not allowed for the role.
+String? firstAllowedTabPath(WidgetRef ref) {
+  final role = ref.watch(currentMemberProvider).asData?.value?.roleValue;
+  final biz = ref.watch(activeBusinessProvider).asData?.value;
+  final perms = effectivePermissions(
+      ref.watch(currentRolePermissionsProvider).asData?.value, biz?.id, role);
+  for (final tab in _allTabs) {
+    if (tab.restaurantOnly && !(biz?.isRestaurant ?? false)) continue;
+    if (isFullAccessRole(role)) return tab.path;
+    if (perms == null) continue;
+    final ok = tab.action == PermissionAction.create
+        ? perms.canCreate(tab.screenKey)
+        : perms.canView(tab.screenKey);
+    if (ok) return tab.path;
+  }
+  return null;
+}
+
+/// Wraps the Dashboard (the page shown right after login).
+/// If the role may not see the Dashboard, jump to the first allowed tab
+/// instead (before: the Dashboard was shown after login until something
+/// else was clicked).
+class DashboardGate extends ConsumerWidget {
+  final Widget child;
+  const DashboardGate({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final member = ref.watch(currentMemberProvider);
+    if (member.isLoading || ref.watch(currentRolePermissionsProvider).isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final allowed = ref.watch(hasScreenPermissionProvider(
+        AppScreenKeys.dashboard, PermissionAction.view));
+    if (allowed) return child;
+    final path = firstAllowedTabPath(ref);
+    if (path != null && path != AppRoutes.dashboard) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.go(path);
+      });
+      return const Center(child: CircularProgressIndicator());
+    }
+    return const Center(
+        child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+                'Your role has no screens yet. Ask the owner or admin to allow some in Permission Settings.',
+                textAlign: TextAlign.center)));
+  }
+}
+
 const _allTabs = [
   _Tab(
       path: AppRoutes.dashboard,

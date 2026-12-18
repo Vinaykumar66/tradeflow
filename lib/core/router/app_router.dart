@@ -184,7 +184,10 @@ GoRouter appRouter(Ref ref) {
         routes: [
           GoRoute(
               path: AppRoutes.dashboard,
-              builder: (_, __) => const DashboardScreen()),
+              // builder: (_, __) => const DashboardScreen()),
+              // Roles without Dashboard go to their first allowed tab
+              builder: (_, __) =>
+                  const DashboardGate(child: DashboardScreen())),
           GoRoute(
               path: AppRoutes.inventory,
               builder: (_, __) => const InventoryScreen()),

@@ -53,8 +53,22 @@ class SavedDesignsBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final editor = ref.watch(templateEditorProvider(layout));
     final notifier = ref.read(templateEditorProvider(layout).notifier);
-    final designs =
-        ref.watch(savedDesignsProvider(layout)).asData?.value ?? const [];
+    // final designs =
+    //     ref.watch(savedDesignsProvider(layout)).asData?.value ?? const [];
+    final designsAsync = ref.watch(savedDesignsProvider(layout));
+    if (designsAsync.hasError) {
+      // show the real reason instead of "None saved yet"
+      debugPrint('My saved designs failed: ${designsAsync.error}');
+    }
+    var designs = designsAsync.asData?.value ?? const <DesignInfo>[];
+    // The design open in the editor is always in the list, even if the list
+    // query returned nothing (e.g. it is still loading)
+    if (editor.rowId != null && !designs.any((d) => d.id == editor.rowId)) {
+      designs = [
+        ...designs,
+        DesignInfo(editor.rowId!, editor.name ?? 'Default', true)
+      ];
+    }
     final current = designs.any((d) => d.id == editor.rowId) ? editor.rowId : null;
 
     Future<void> saveAsNew() async {
@@ -81,10 +95,14 @@ class SavedDesignsBar extends ConsumerWidget {
             initialValue: current,
             isExpanded: true,
             isDense: true,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
                 labelText: 'My saved designs',
-                border: OutlineInputBorder(),
-                isDense: true),
+                border: const OutlineInputBorder(),
+                isDense: true,
+                errorText: designsAsync.hasError
+                    ? 'Could not load: ${designsAsync.error}'
+                    : null,
+                errorMaxLines: 3),
             hint: Text(designs.isEmpty ? 'None saved yet' : 'Choose a design'),
             items: [
               for (final d in designs)

@@ -21,12 +21,15 @@ class DesignInfo {
 class TemplateRepository {
   // ── Named designs (several per layout; one is the default = in use) ──
   Future<List<DesignInfo>> listDesigns(String bizId, String layout) async {
+    // [kept from before] .select('id, name, is_default, created_at')
+    // [kept from before] .filter('document_type', 'is', null)
+    // All designs of this layout for the business (any document type),
+    // so a design saved for one document type is listed too
     final rows = await supabase
         .from('invoice_templates')
-        .select('id, name, is_default, created_at')
+        .select('id, name, is_default, created_at, document_type')
         .eq('business_id', bizId)
         .eq('layout_key', layout)
-        .filter('document_type', 'is', null)
         .order('created_at');
     return [
       for (final r in rows)

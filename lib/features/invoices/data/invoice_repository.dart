@@ -52,10 +52,17 @@ class InvoiceRepository implements IInvoiceRepository {
     FiscalCalendar fiscal = FiscalCalendar.calendarYear;
     final d = on ?? DateTime.now();
     final id = _uuid.v4();
+
+    // R-08: keep a copy of the designs in use today (A4, receipt, dot matrix
+    // + messages) on the invoice. Reprints later look exactly the same, even
+    // after the design is changed or another saved design is chosen.
+    // Printing already reads this copy (TemplateRepository.resolve).
+    // A problem here must never stop the sale: then it simply prints with
+    // the current design, as before.
     Map<String, dynamic>? designCopy;
     try {
-      designCopy =
-          await TemplateRepository().snapshot(inv.businessId, inv.documentType);
+      designCopy = await TemplateRepository()
+          .snapshot(inv.businessId, inv.documentType);
     } catch (e) {
       debugPrint('Design copy not saved (invoice still saved): $e');
     }
@@ -92,7 +99,7 @@ class InvoiceRepository implements IInvoiceRepository {
       'credit_reason': inv.creditReason,
       'restock_items': inv.restockItems,
       'extra_fields': inv.extraFields,
-      'template_snapshot': designCopy,
+      'template_snapshot': designCopy, // R-08 (null = use current design)
     };
     await supabase.from(SupabaseTables.invoices).insert(map);
 
