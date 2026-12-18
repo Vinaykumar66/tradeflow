@@ -10,7 +10,8 @@ import 'template_config.dart';
 
 class TaxRow {
   final double rate;
-  int cgst = 0, sgst = 0, igst = 0, ugst = 0, other = 0;
+  // taxable = value before tax for this rate (used by the GST summary)
+  int taxable = 0, cgst = 0, sgst = 0, igst = 0, ugst = 0, other = 0;
   TaxRow(this.rate);
 }
 
@@ -127,6 +128,7 @@ class InvoiceView {
       });
 
       final tr = tax.putIfAbsent(it.taxRate, () => TaxRow(it.taxRate));
+      tr.taxable += tx;
       tr.cgst += it.cgstAmount;
       tr.sgst += it.sgstAmount;
       tr.igst += it.igstAmount;
@@ -229,6 +231,40 @@ class InvoiceView {
     ].join('   ');
     put('table_waiter', tw);
     if ((inv.kotRefs ?? '').isNotEmpty) put('kot_line', 'KOT: ${inv.kotRefs}');
+    // ── More values for the receipt designer ($name$ in custom lines) ──
+    final addr = v.sellerAddressLines;
+    for (var i = 0; i < 4; i++) {
+      put('address_${i + 1}', i < addr.length ? addr[i] : null);
+    }
+    put('address', addr.join(', '));
+    put('city', biz.city);
+    put('pincode', biz.pincode);
+    put('state', biz.state);
+    for (final e in v.extraIds) {
+      // e.g. FSSAI → $fssai$, CIN No → $cin_no$
+      final k = e.$1.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+          .replaceAll(RegExp(r'^_|_$'), '');
+      if (k.isNotEmpty) put(k, e.$2);
+    }
+    put('doc_title', v.title.isEmpty ? 'TAX INVOICE' : v.title);
+    put('time', fmtDate(inv.issueDate, 'hh:mm a'));
+    put('cashier', vals['cashier']);
+    put('subtotal', m(v.taxable));
+    put('taxable', m(v.taxable));
+    put('tax_total', m(inv.taxAmount));
+    put('cgst_total', inv.cgstTotal > 0 ? m(inv.cgstTotal) : null);
+    put('sgst_total', inv.sgstTotal > 0 ? m(inv.sgstTotal) : null);
+    put('igst_total', inv.igstTotal > 0 ? m(inv.igstTotal) : null);
+    put('round_off', v.roundOff != 0 ? m(v.roundOff) : null);
+    put('tip', v.tip > 0 ? m(v.tip) : null);
+    put('total', m(v.grand));
+    put('paid', inv.amountPaid > 0 ? m(inv.amountPaid) : null);
+    put('balance', inv.balanceDue > 0 ? m(inv.balanceDue) : null);
+    put('amount_words', v.words);
+    put('item_count', '${v.itemCount}');
+    put('qty_total', v.qtyTotal.toStringAsFixed(cfg.integer('qty_decimals')));
+    put('notes', inv.notes);
+
     final vars = {
       'customer_name': vals['customer_name'] ?? '',
       'invoice_no': inv.invoiceNumber,

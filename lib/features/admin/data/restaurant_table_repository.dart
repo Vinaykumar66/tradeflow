@@ -2,6 +2,7 @@
 // Kept by the owner/admin; waiters pick a table when taking a KOT.
 
 import '../../../core/supabase/supabase_client.dart';
+import 'package:flutter/foundation.dart';
 
 class RestaurantTable {
   final String id;
@@ -105,9 +106,23 @@ class RestaurantTableRepository {
       supabase.from('restaurant_tables').delete().eq('id', id);
 
   // Delete several tables at once (checkbox selection)
-  Future<void> deleteTables(List<String> ids) async {
-    if (ids.isEmpty) return;
-    await supabase.from('restaurant_tables').delete().inFilter('id', ids);
+  Future<int> deleteTables(List<String> ids) async {
+    var deleted = 0;
+    Object? firstError;
+    for (final id in ids) {
+      try {
+        await supabase.from('restaurant_tables').delete().eq('id', id);
+        deleted++;
+      } catch (e) {
+        debugPrint('Delete table $id failed: $e');
+        firstError ??= e;
+      }
+    }
+    if (firstError != null) {
+      throw TableException(
+          '$deleted of ${ids.length} deleted. Error: $firstError');
+    }
+    return deleted;
   }
 
   // Adds T1..Tn in one go (skips numbers that already exist)

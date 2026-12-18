@@ -396,6 +396,111 @@ const kGridRetail = <String, dynamic>{
   ],
 };
 
+// ── 80mm restaurant receipt, built with the designer blocks ──
+// Same look as the sample bill: own header lines, TAX INVOICE, bill details,
+// items, totals, GST summary table, app/website line and QR.
+final Map<String, dynamic> kReceiptRestaurant = {
+  ...kReceiptRetail,
+  'title': 'TAX INVOICE',
+  'rule_char': '-',
+  'show_gst_summary': true,
+  'sections': [
+    'lines:top',
+    'rule',
+    'lines:title',
+    'rule',
+    'lines:details',
+    'rule',
+    'items',
+    'rule',
+    'totals',
+    'gst_summary',
+    'lines:bottom',
+    'qr',
+  ],
+  'line_blocks': {
+    'top': [
+      {'t': r'$seller_name$', 'a': 'c', 'b': true},
+      {'t': r'$address_1$', 'a': 'c'},
+      {'t': r'$address_2$', 'a': 'c'},
+      {'t': r'$address_3$', 'a': 'c'},
+      {'t': r'$city$ $pincode$', 'a': 'c'},
+      {'t': r'Mobile: $seller_phone$', 'a': 'c'},
+      {'t': r'GSTIN $seller_gstin$', 'a': 'c'},
+      {'t': r'CIN No $cin$', 'a': 'c'},
+      {'t': r'FSSAI $fssai$', 'a': 'c'},
+    ],
+    'title': [
+      {'t': r'$doc_title$', 'a': 'c', 'b': true},
+    ],
+    'details': [
+      {'t': r'Invoice No: $invoice_no$'},
+      {'t': r'Date: $date$', 'r': r'Time: $time$'},
+      {'t': r'Cashier: $cashier$', 'r': r'Table: $table_no$'},
+      {'t': r'Waiter: $waiter$', 'r': r'KOT: $kot_refs$'},
+    ],
+    'bottom': [
+      {'t': 'Order Online Using OUR APP', 'a': 'c'},
+    ],
+  },
+  'item_header': true,
+  'item_lines': [
+    [
+      {'k': 'name', 'w': 0, 'h': 'Item'},
+      {'k': 'qty', 'w': 6, 'a': 'r', 'h': 'Qty'},
+      {'k': 'rate_incl', 'w': 9, 'a': 'r', 'h': 'Rate'},
+      {'k': 'line_total', 'w': 10, 'a': 'r', 'h': 'Amount'}
+    ],
+  ],
+  'totals': ['subtotal', 'round_off', 'total', 'payment_mode'],
+  'labels': {'subtotal': 'Sub Total :', 'total': 'Net Bill Amount:'},
+  'big_keys': ['total'],
+  'footer_lines': <String>[],
+};
+
+// Variables the designer offers as chips ($key$ in a custom line)
+const kDesignerVariables = <String, String>{
+  'seller_name': 'Business name',
+  'address_1': 'Address line 1',
+  'address_2': 'Address line 2',
+  'address_3': 'Address line 3',
+  'city': 'City',
+  'pincode': 'PIN code',
+  'state': 'State',
+  'seller_phone': 'Phone',
+  'seller_email': 'Email',
+  'seller_gstin': 'GSTIN',
+  'fssai': 'FSSAI (from Details tab)',
+  'cin': 'CIN (from Details tab)',
+  'doc_title': 'Bill title',
+  'invoice_no': 'Invoice number',
+  'date': 'Date',
+  'time': 'Time',
+  'datetime': 'Date and time',
+  'cashier': 'Cashier',
+  'customer_name': 'Customer name',
+  'customer_phone': 'Customer phone',
+  'customer_gstin': 'Customer GSTIN',
+  'table_no': 'Table number',
+  'waiter': 'Waiter (code + name)',
+  'kot_refs': 'KOT numbers',
+  'subtotal': 'Sub total',
+  'tax_total': 'Total GST',
+  'cgst_total': 'CGST total',
+  'sgst_total': 'SGST total',
+  'igst_total': 'IGST total',
+  'round_off': 'Round off',
+  'tip': 'Tip',
+  'total': 'Net amount',
+  'paid': 'Amount paid',
+  'balance': 'Balance due',
+  'payment_mode': 'Payment mode',
+  'amount_words': 'Amount in words',
+  'item_count': 'Number of items',
+  'qty_total': 'Total quantity',
+  'notes': 'Notes',
+};
+
 final Map<String, Map<String, dynamic>> kLayoutDefaults = {
   'a4_tax_invoice': kVinA4,
   'receipt': kReceiptRetail,
@@ -406,6 +511,7 @@ final Map<String, Map<String, dynamic>> kPresets = {
   'tally_a4_upi': kPresetVinUpi,
   'receipt_retail': kReceiptRetail,
   'receipt_pharmacy': kReceiptPharmacy,
+  'receipt_restaurant': kReceiptRestaurant,
   'grid_pharmacy': kGridRetail
 };
 

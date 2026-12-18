@@ -6,6 +6,8 @@ import 'package:tradeflow/features/business/application/business_providers.dart'
 import 'package:tradeflow/features/invoices/application/print_service.dart';
 import 'package:tradeflow/features/invoices/templates/print_prefs.dart';
 import 'package:tradeflow/shared/models/business.dart';
+import 'package:tradeflow/features/invoices/application/template_editor_provider.dart';
+import '../thermal_printer_pairing_screen.dart';
 
 class PrinterTab extends ConsumerStatefulWidget {
   final VoidCallback onOpenThermalPairing;
@@ -58,6 +60,7 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
             'Narrow roll paper, Bluetooth printer'),
       formatOption(
           kPrintFormatDotMatrix, 'Dot matrix', 'Continuous stationery'),
+      const Divider(height: 32),
       if (PlatformCapabilities.supportsThermalPrinter)
         Align(
             alignment: Alignment.centerLeft,
@@ -65,6 +68,48 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
                 icon: const Icon(Icons.bluetooth),
                 label: const Text('Pair or change the thermal printer'),
                 onPressed: widget.onOpenThermalPairing)),
+      // Hotels: KOTs print on a separate kitchen printer (this device only)
+      SizedBox(
+          height:
+              PlatformCapabilities.supportsThermalPrinter && biz.isRestaurant
+                  ? 10
+                  : 3),
+      if (PlatformCapabilities.supportsThermalPrinter && biz.isRestaurant)
+        Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+                icon: const Icon(Icons.soup_kitchen_outlined),
+                label: const Text('Pair the kitchen (KOT) printer'),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const ThermalPrinterPairingScreen(
+                            kitchen: true))))),
+      const Divider(height: 32),
+      Text('Thermal receipt', style: Theme.of(context).textTheme.titleMedium),
+      // Tax split on the Bluetooth receipt (saved in the receipt design)
+      Builder(builder: (context) {
+        final editor = ref.watch(templateEditorProvider('receipt'));
+        final n = ref.read(templateEditorProvider('receipt').notifier);
+        return SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Print GST summary (tax split)'),
+          subtitle: const Text(
+              'Taxable value, CGST %, CGST, SGST %, SGST for each rate'),
+          value: editor.config.flag('show_gst_summary'),
+          onChanged: editor.loading || editor.saving
+              ? null
+              : (v) async {
+                  n.set('show_gst_summary', v);
+                  final ok = await n.save();
+                  if (!ok && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(
+                            'Could not save: ${ref.read(templateEditorProvider('receipt')).error}')));
+                  }
+                },
+        );
+      }),
       const Divider(height: 32),
       Text('Dot matrix alignment',
           style: Theme.of(context).textTheme.titleMedium),

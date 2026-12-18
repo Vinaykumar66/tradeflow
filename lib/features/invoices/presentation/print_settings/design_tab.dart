@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tradeflow/features/invoices/application/template_editor_provider.dart';
 import 'package:tradeflow/features/invoices/templates/template_config.dart';
+import 'receipt_designer_screen.dart';
 
 // Ready-made starting points, per layout
 const _presetsByLayout = {
@@ -13,7 +14,8 @@ const _presetsByLayout = {
   },
   'receipt': {
     'receipt_retail': 'Retail receipt',
-    'receipt_pharmacy': 'Pharmacy receipt'
+    'receipt_pharmacy': 'Pharmacy receipt',
+    'receipt_restaurant': 'Restaurant receipt (with GST summary)'
   },
   'text_grid': {'grid_pharmacy': 'Dot matrix pharmacy bill'},
 };
@@ -203,6 +205,14 @@ class DesignTab extends ConsumerWidget {
 
       // ───────────── Receipt ─────────────
       if (layout == 'receipt') ...[
+        // No-code designer: own header lines, separators, $variables$, order
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          icon: const Icon(Icons.design_services_outlined),
+          label: const Text('Open receipt designer'),
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const ReceiptDesignerScreen())),
+        ),
         heading('Paper'),
         SegmentedButton<int>(segments: const [
           ButtonSegment(value: 58, label: Text('58 mm')),

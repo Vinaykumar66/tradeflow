@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _kPrefKeyPairedPrinter = 'thermal_printer_mac_address';
+import '../data/printers/thermal_invoice_printer.dart'; // printer keys
 
 class ThermalPrinterPairingScreen extends StatefulWidget {
-  const ThermalPrinterPairingScreen({super.key});
+  // kitchen = pick the KOT (kitchen) printer instead of the billing printer
+  final bool kitchen;
+  const ThermalPrinterPairingScreen({super.key, this.kitchen = false});
 
   @override
   State<ThermalPrinterPairingScreen> createState() =>
@@ -14,6 +16,8 @@ class ThermalPrinterPairingScreen extends StatefulWidget {
 
 class _ThermalPrinterPairingScreenState
     extends State<ThermalPrinterPairingScreen> {
+  String get _prefKey =>
+      widget.kitchen ? kPrefKeyKitchenPrinter : kPrefKeyPairedPrinter;
   List<BluetoothInfo> _devices = [];
   String? _savedMac;
   bool _loading = true;
@@ -29,28 +33,28 @@ class _ThermalPrinterPairingScreenState
     final paired = await PrintBluetoothThermal.pairedBluetooths;
     setState(() {
       _devices = paired;
-      _savedMac = prefs.getString(_kPrefKeyPairedPrinter);
+      _savedMac = prefs.getString(_prefKey);
       _loading = false;
     });
   }
 
   Future<void> _select(BluetoothInfo device) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kPrefKeyPairedPrinter, device.macAdress);
+    await prefs.setString(_prefKey, device.macAdress);
     setState(() {
       _savedMac = device.macAdress;
     });
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${device.name} saved as your printer.')));
+          SnackBar(content: Text(widget.kitchen ? '${device.name} saved as the kitchen (KOT) printer.' : '${device.name} saved as your printer.')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(title: const Text('Thermal Printer'), actions: [
+        appBar: AppBar(title: Text(widget.kitchen ? 'Kitchen (KOT) printer' : 'Thermal Printer'), actions: [
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
         ]),
         body: _loading

@@ -122,6 +122,9 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
   // A blank value ('' or spaces) counts as "not given", so a customer saved
   // with an empty state no longer causes IGST on a local sale.
   String? _buyerStateOr(String? fallback) =>
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] _customer?.state ?? widget.editInvoice?.placeOfSupply ?? fallback;
+      // ↑↑ [kept from before] end
       _blankToNull(_customer?.state) ??
       _blankToNull(widget.editInvoice?.placeOfSupply) ??
       _blankToNull(fallback);
@@ -231,6 +234,29 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
       }
     }
     return null;
+  }
+
+  // SAVE: bill only, payment can be recorded later from the invoice
+  Future<void> _saveOnly() {
+    _recordPaymentLater = true;
+    return _save();
+  }
+
+  // Save & record payment: uses the Payment fields at the bottom of the
+  // screen (amount, method, reference). Amount defaults to the full total.
+  Future<void> _saveAndRecordPayment(String sym) async {
+    final amt = double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0;
+    if (amt <= 0) {
+      // nothing typed: take the full bill amount
+      setState(() =>
+          _paymentAmountCtrl.text = (_grandTotal / 100).toStringAsFixed(2));
+    }
+    _recordPaymentLater = false; // _save() records the payment
+    try {
+      await _save();
+    } finally {
+      _recordPaymentLater = true;
+    }
   }
 
   Future<void> _save() async {
@@ -463,24 +489,62 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
             },
           ),
           actions: [
+            // SAVE saves the bill. For a Tax Invoice the ▾ arrow also offers
+            // "Save & record payment" (replaces the old switch at the bottom).
             Padding(
-              padding: const EdgeInsets.all(8.0),
+              // ↓↓ [kept from before] old code, replaced below – safe to delete later
+              // [kept from before] padding: const EdgeInsets.all(8.0),
+              // ↑↑ [kept from before] end
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: TextButton(
-                  onPressed: saving ? null : _save,
+                  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                  // [kept from before] onPressed: saving ? null : _save,
+                  // ↑↑ [kept from before] end
+                  onPressed: saving ? null : _saveOnly,
                   child: saving
                       ? const SizedBox(
                           height: 18,
                           width: 18,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
-                      : Text(
-                          !_recordPaymentLater
-                              ? 'SAVE & UPDATE PAYMENT'
-                              : 'SAVE',
-                          style: const TextStyle(
+                          // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                          // [kept from before] child: CircularProgressIndicator(
+                          // [kept from before] strokeWidth: 2, color: Colors.white))
+                          // [kept from before] : Text(
+                          // [kept from before] !_recordPaymentLater
+                          // [kept from before] ? 'SAVE & UPDATE PAYMENT'
+                          // [kept from before] : 'SAVE',
+                          // [kept from before] style: const TextStyle(
+                          // ↑↑ [kept from before] end
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('SAVE',
+                          style: TextStyle(
                               color: Color(0xFF2F4F4F),
                               fontWeight: FontWeight.bold))),
             ),
+            if (_docType == kDocTypeInvoice)
+              PopupMenuButton<String>(
+                tooltip: 'More save options',
+                enabled: !saving,
+                icon: const Icon(Icons.arrow_drop_down,
+                    color: Color(0xFF2F4F4F)),
+                onSelected: (v) =>
+                    v == 'pay' ? _saveAndRecordPayment(sym) : _saveOnly(),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                      value: 'save',
+                      child: ListTile(
+                          leading: Icon(Icons.save_outlined),
+                          title: Text('Save'),
+                          contentPadding: EdgeInsets.zero)),
+                  PopupMenuItem(
+                      value: 'pay',
+                      child: ListTile(
+                          leading: Icon(Icons.payments_outlined),
+                          title: Text('Save & record payment'),
+                          contentPadding: EdgeInsets.zero)),
+                ],
+              )
+            else
+              const SizedBox(width: 8),
           ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         // Document type
@@ -659,20 +723,43 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
           const Divider(height: 32),
           Text('Payment', style: AppTextStyles.h3),
           const SizedBox(height: 4),
-          SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              // title: const Text('Record payment now'),
-              title: const Text('Record payment later'),
-              subtitle: const Text(
-                  'For counter/POS sales — otherwise use Record Payment later'),
-              value: _recordPaymentLater,
-              onChanged: (v) => setState(() {
-                    _recordPaymentLater = v;
-                    if (!v)
-                      _paymentAmountCtrl.text =
-                          (_grandTotal / 100).toStringAsFixed(2);
-                  })),
-          if (!_recordPaymentLater) ...[
+          // ↓↓ [kept from before] old code, replaced below – safe to delete later
+          // [kept from before] SwitchListTile(
+          // [kept from before] contentPadding: EdgeInsets.zero,
+          // [kept from before] // title: const Text('Record payment now'),
+          // [kept from before] title: const Text('Record payment later'),
+          // [kept from before] subtitle: const Text(
+          // [kept from before] 'For counter/POS sales — otherwise use Record Payment later'),
+          // [kept from before] value: _recordPaymentLater,
+          // [kept from before] onChanged: (v) => setState(() {
+          // [kept from before] _recordPaymentLater = v;
+          // [kept from before] if (!v)
+          // [kept from before] _paymentAmountCtrl.text =
+          // [kept from before] (_grandTotal / 100).toStringAsFixed(2);
+          // [kept from before] })),
+          // [kept from before] if (!_recordPaymentLater) ...[
+          // ↑↑ [kept from before] end
+          // "Record payment later" switch replaced by the app bar menu:
+          // SAVE ▾ → "Save" (no payment) or "Save & record payment" (uses
+          // the fields below). Old switch kept for reference:
+          // SwitchListTile(
+          // contentPadding: EdgeInsets.zero,
+          // // title: const Text('Record payment now'),
+          // title: const Text('Record payment later'),
+          // subtitle: const Text(
+          // 'For counter/POS sales — otherwise use Record Payment later'),
+          // value: _recordPaymentLater,
+          // onChanged: (v) => setState(() {
+          // _recordPaymentLater = v;
+          // if (!v)
+          // _paymentAmountCtrl.text =
+          // (_grandTotal / 100).toStringAsFixed(2);
+          // })),
+          const Text(
+              'Filled in only when you choose SAVE ▾ → Save & record payment',
+              style: TextStyle(color: Colors.grey, fontSize: 12)),
+          // if (!_recordPaymentLater) ...[
+          ...[
             const SizedBox(height: 8),
             Row(children: [
               Expanded(

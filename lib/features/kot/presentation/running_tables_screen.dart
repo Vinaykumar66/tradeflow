@@ -18,6 +18,7 @@ import '../../auth/application/auth_providers.dart';
 import '../../business/application/business_providers.dart';
 import '../../invoices/presentation/invoice_detail_screen.dart';
 import '../application/kot_providers.dart';
+import '../data/kot_printer.dart';
 import '../data/kot_repository.dart';
 import 'kot_screen.dart';
 
@@ -369,10 +370,29 @@ class _TableOrdersScreenState extends ConsumerState<TableOrdersScreen> {
                                     .join(' – '),
                               if ((k.notes ?? '').isNotEmpty) 'Note: ${k.notes}',
                             ].join('\n')),
-                            secondary: IconButton(
-                                tooltip: 'Cancel KOT',
-                                icon: const Icon(Icons.cancel_outlined),
-                                onPressed: () => _cancel(k)),
+                            secondary: PopupMenuButton<String>(
+                              onSelected: (v) async {
+                                if (v == 'cancel') return _cancel(k);
+                                final biz = ref
+                                    .read(activeBusinessProvider)
+                                    .asData
+                                    ?.value;
+                                if (biz == null) return;
+                                try {
+                                  await KotPrinter.print(k, biz);
+                                } catch (e) {
+                                  _snack('Could not print: $e', error: true);
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                    value: 'print',
+                                    child: Text('Reprint KOT')),
+                                PopupMenuItem(
+                                    value: 'cancel',
+                                    child: Text('Cancel KOT')),
+                              ],
+                            ),
                           ),
                           for (final it in k.items)
                             ListTile(

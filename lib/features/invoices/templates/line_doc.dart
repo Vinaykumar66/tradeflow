@@ -23,7 +23,17 @@ class LineDocBuilder {
     final sections = [
       ...cfg.strings('sections')
     ]; // the essentials can never be configured away
-    if (!sections.contains('header')) sections.insert(0, 'header');
+    // Business header is added automatically unless the design has its own
+    // custom lines (designer) – then the user decides what goes on top.
+    final hasCustomLines = sections.any((s) => s.startsWith('lines:'));
+    if (!sections.contains('header') && !hasCustomLines) {
+      sections.insert(0, 'header');
+    }
+    // "Show GST summary" switch (Printer tab): add it after the totals
+    if (cfg.flag('show_gst_summary') && !sections.contains('gst_summary')) {
+      final at = sections.indexOf('totals');
+      sections.insert(at < 0 ? sections.length : at + 1, 'gst_summary');
+    }
     if (!sections.contains('items')) sections.add('items');
     if (!sections.contains('totals')) sections.add('totals');
     for (final s in sections) {
@@ -33,7 +43,9 @@ class LineDocBuilder {
         case 'title':
           _text(v.title, bold: true, center: true);
         case 'rule':
-          out.add(PrintLine('-' * chars));
+          out.add(_ruleLine());
+        case 'gst_summary':
+          _gstSummary();
         case 'meta':
           final metaSpec = cfg.specLines('meta_lines');
           for (final l in metaSpec) {
@@ -56,9 +68,112 @@ class LineDocBuilder {
           _footer();
         case 'qr':
           _qrs();
+        case 'blank':
+          out.add(PrintLine(''));
+        default:
+          // 'lines:<id>' = custom lines from the designer
+          // 'rule:<c>'   = a separator made of character c (e.g. rule:*)
+          if (s.startsWith('lines:')) {
+            _customLines(s.substring(6));
+          } else if (s.startsWith('rule:') && s.length > 5) {
+            out.add(PrintLine(s.substring(5, 6) * chars));
+          }
       }
     }
     return out;
+  }
+
+  // ── Designer helpers ───────────────────────────────────────────────────
+  // Separator line; the character comes from the design (default '-')
+  PrintLine _ruleLine() {
+    final c = cfg.str('rule_char');
+    return PrintLine((c.isEmpty ? '-' : c.substring(0, 1)) * chars);
+  }
+
+  // Replaces $name$ with its value. Returns null when the line uses
+  // variables and ALL of them are empty (so "FSSAI: $fssai$" disappears
+  // for a business without FSSAI).
+  String? _fill(String text) {
+    final re = RegExp(r'\$([a-z0-9_]+)\$');
+    var used = 0, empty = 0;
+    final result = text.replaceAllMapped(re, (m) {
+      used++;
+      final val = v.values[m.group(1)] ?? '';
+      if (val.isEmpty) empty++;
+      return val;
+    });
+    if (used > 0 && used == empty) return null;
+    return result;
+  }
+
+  // Custom lines: {t: text, r: right text, a: l|c|r, b: bold, big: double size}
+  void _customLines(String id) {
+    final blocks = (cfg.toJson()['line_blocks'] as Map?) ?? const {};
+    final lines = (blocks[id] as List?) ?? const [];
+    for (final raw in lines) {
+      final l = Map<String, dynamic>.from(raw as Map);
+      final bold = l['b'] == true;
+      final big = allowBig && l['big'] == true;
+      final left = _fill('${l['t'] ?? ''}');
+      final rightRaw = '${l['r'] ?? ''}';
+      if (rightRaw.isNotEmpty) {
+        // Two columns: left text … right text (e.g. "Net Amount:  185.00")
+        final right = _fill(rightRaw);
+        if (left == null && right == null) continue;
+        _kv(left ?? '', right ?? '', bold: bold, big: big);
+        continue;
+      }
+      if (left == null) continue;
+      if (left.trim().isEmpty) {
+        out.add(PrintLine('')); // an intentional empty line
+        continue;
+      }
+      final w = big ? chars ~/ 2 : chars;
+      final a = '${l['a'] ?? 'l'}';
+      for (final part in _wrap(left, w)) {
+        out.add(PrintLine(a == 'l' ? part : _align(part, w, a).trimRight(),
+            bold: bold, big: big));
+      }
+    }
+  }
+
+  // GST summary table, one row per tax rate (like the sample receipt).
+  // 48+ characters: Taxable | CGST% | CGST | SGST% | SGST on one line.
+  // 32 characters (58 mm): two lines per rate.
+  void _gstSummary() {
+    final rows = v.taxRows.where((r) => r.taxable != 0 || r.cgst + r.sgst + r.igst + r.ugst > 0).toList();
+    if (rows.isEmpty) return;
+    String c(String s, int w, [String a = 'r']) => _align(s, w, a);
+    final igst = rows.any((r) => r.igst > 0);
+    final wide = chars >= 40;
+    _text('GST Summary', center: true, bold: true);
+    out.add(_ruleLine());
+    if (wide) {
+      final w = (chars - 4) ~/ 5; // five columns
+      final last = chars - 4 - w * 4;
+      out.add(PrintLine(igst
+          ? '${c('Taxable', w, 'l')} ${c('IGST%', w)} ${c('IGST Amt', w)}'
+          : '${c('Taxable', w, 'l')} ${c('CGST%', w)} ${c('CGST Amt', w)} ${c('SGST%', w)} ${c('SGST Amt', last)}'));
+      for (final r in rows) {
+        final half = fmtRate(r.rate / 2), full = fmtRate(r.rate);
+        out.add(PrintLine(r.igst > 0
+            ? '${c(v.m(r.taxable), w, 'l')} ${c(full, w)} ${c(v.m(r.igst), w)}'
+            : '${c(v.m(r.taxable), w, 'l')} ${c(half, w)} ${c(v.m(r.cgst), w)} ${c(half, w)} ${c(v.m(r.sgst + r.ugst), last)}'));
+      }
+    } else {
+      for (final r in rows) {
+        _kv('GST ${fmtRate(r.rate)}% Taxable', v.m(r.taxable));
+        if (r.igst > 0) {
+          _kv('  IGST ${fmtRate(r.rate)}%', v.m(r.igst));
+        } else {
+          _kv('  CGST ${fmtRate(r.rate / 2)}%', v.m(r.cgst));
+          _kv('  SGST ${fmtRate(r.rate / 2)}%', v.m(r.sgst + r.ugst));
+        }
+      }
+    }
+    out.add(_ruleLine());
+    final totalTax = rows.fold<int>(0, (s, r) => s + r.cgst + r.sgst + r.igst + r.ugst);
+    _kv('Total GST', v.m(totalTax), bold: true);
   }
 
   // ── helpers ──
@@ -188,10 +303,10 @@ class LineDocBuilder {
       for (final h in hdr) {
         out.add(PrintLine(_align(h, chars, 'l').trimRight()));
       }
-      out.add(PrintLine('-' * chars));
+      out.add(_ruleLine());
     } else if (cfg.flag('item_header')) {
       out.addAll(_row(lines.first, const {}, header: true, bold: true));
-      out.add(PrintLine('-' * chars));
+      out.add(_ruleLine());
     }
     for (final it in v.items) {
       for (final l in lines) {
@@ -232,7 +347,7 @@ class LineDocBuilder {
     for (final k in ks) {
       switch (k) {
         case 'rule':
-          out.add(PrintLine('-' * chars));
+          out.add(_ruleLine());
         case 'counts':
           _kv('Items:${v.itemCount}',
               'Qty:${v.qtyTotal.toStringAsFixed(cfg.integer('qty_decimals'))}');
@@ -244,6 +359,8 @@ class LineDocBuilder {
           _taxLines();
         case 'tax_compact':
           _taxCompact();
+        case 'gst_summary':
+          _gstSummary();
         case 'round_off':
           if (v.roundOff != 0)
             _kv(lb(k, 'Round Off'), Money.signed(v.roundOff, lakh: v.lakh));
@@ -280,7 +397,7 @@ class LineDocBuilder {
   //   final i = v.inv;
   //   if (i.irn != null) {
   //     // an e-invoiced bill must carry its IRN and QR on every print format
-  //     out.add(PrintLine('-' * chars));
+  //     out.add(_ruleLine());
   //     _text('IRN: ${i.irn}');
   //     if (i.ackNumber != null) _text('Ack No: ${i.ackNumber}');
   //     if (i.signedQrCode != null) out.add(PrintLine('', qr: i.signedQrCode));
@@ -292,9 +409,9 @@ class LineDocBuilder {
 
     // 1. Shop rules (no exchange, exchange terms...) between two lines
     if (v.blocksAt(kPositionTerms).isNotEmpty) {
-      out.add(PrintLine('-' * chars));
+      out.add(_ruleLine());
       _blocks(kPositionTerms);
-      out.add(PrintLine('-' * chars));
+      out.add(_ruleLine());
     }
     // 2. The fixed footer lines of the design
     for (final l in cfg.strings('footer_lines')) {
@@ -305,7 +422,7 @@ class LineDocBuilder {
     // 4. An e-invoiced bill must carry its IRN and QR on every print format
     final i = v.inv;
     if (i.irn != null) {
-      out.add(PrintLine('-' * chars));
+      out.add(_ruleLine());
       _text('IRN: ${i.irn}');
       if (i.ackNumber != null) _text('Ack No: ${i.ackNumber}');
       if (i.signedQrCode != null) out.add(PrintLine('', qr: i.signedQrCode));

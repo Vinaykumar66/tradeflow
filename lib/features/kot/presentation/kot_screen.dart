@@ -15,6 +15,7 @@ import '../../auth/application/auth_providers.dart';
 import '../../business/application/business_providers.dart';
 import '../../invoices/presentation/widgets/product_picker_sheet.dart';
 import '../application/kot_providers.dart';
+import '../data/kot_printer.dart';
 import '../data/kot_repository.dart';
 
 class KotScreen extends ConsumerStatefulWidget {
@@ -135,8 +136,17 @@ class _KotScreenState extends ConsumerState<KotScreen> {
             kitchenNote: _noteCtrl.text,
           );
       if (!mounted) return;
-      _snack(
-          'KOT ${KotRepository.shortNo(kot)} saved for table ${widget.table.tableNo}');
+      // Kitchen copy. A printer problem must not lose the saved KOT.
+      var printNote = '';
+      try {
+        await KotPrinter.print(kot, biz);
+      } catch (e) {
+        printNote = ' (not printed: $e)';
+      }
+      if (!mounted) return;
+      _snack('KOT ${KotRepository.shortNo(kot)} saved for table '
+          '${widget.table.tableNo}$printNote',
+          error: printNote.isNotEmpty);
       Navigator.pop(context, kot);
     } catch (e) {
       if (mounted) _snack('Could not save KOT: $e', error: true);

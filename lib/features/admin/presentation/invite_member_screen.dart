@@ -99,7 +99,7 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
       }
 
       if (mounted) {
-        _emailCtrl.clear();
+        // _emailCtrl.clear();
         await _showCode(email, invite.inviteCode, biz.name, emailed);
       }
     } catch (e) {
@@ -149,7 +149,8 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
                   decoration: const InputDecoration(labelText: 'Role'),
                   items: [
                     for (final r in roles)
-                      DropdownMenuItem(value: r.roleValue, child: Text(r.label)),
+                      DropdownMenuItem(
+                          value: r.roleValue, child: Text(r.label)),
                   ],
                   onChanged: (v) => setState(() {
                     _role = v ?? _role;
@@ -160,10 +161,12 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
               SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                      onPressed: (_sending || selected == null) ? null : () {
-                        _role = selected;
-                        _sendInvite();
-                      },
+                      onPressed: (_sending || selected == null)
+                          ? null
+                          : () {
+                              _role = selected;
+                              _sendInvite();
+                            },
                       child: _sending
                           ? const CircularProgressIndicator(color: Colors.white)
                           : const Text('Send Invite'))),
