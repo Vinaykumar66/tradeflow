@@ -19,6 +19,7 @@ import 'package:tradeflow/features/invoices/templates/invoice_view.dart';
 import 'package:tradeflow/features/invoices/templates/line_doc.dart';
 import 'package:tradeflow/features/invoices/templates/template_config.dart';
 import 'package:tradeflow/shared/utils/appbar_helper.dart';
+import 'saved_designs_bar.dart';
 
 const _layout = 'receipt';
 
@@ -183,11 +184,38 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
   }
 
   Future<void> _save() async {
-    final ok = await _n.save();
+    // First save of a new design: ask for a name so it shows in the
+    // "My saved designs" list (Design tab and here)
+    final editor = ref.read(templateEditorProvider(_layout));
+    bool ok;
+    if (editor.rowId == null) {
+      final ctrl = TextEditingController(text: 'My receipt');
+      final name = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Name this design'),
+          content: TextField(controller: ctrl, autofocus: true, maxLength: 40),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+                child: const Text('Save')),
+          ],
+        ),
+      );
+      if (name == null || name.isEmpty) return;
+      ok = await _n.saveAs(name);
+    } else {
+      ok = await _n.save();
+    }
+    ref.invalidate(savedDesignsProvider(_layout));
+    // final ok = await _n.save();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(ok
-            ? 'Receipt design saved'
+            ? 'Receipt design "${ref.read(templateEditorProvider(_layout)).name ?? ''}" saved'
             : 'Could not save: ${ref.read(templateEditorProvider(_layout)).error}')));
   }
 
@@ -207,6 +235,9 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
     final designer = ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
       children: [
+        // Which saved design is open; switch, or save under a new name
+        const SavedDesignsBar(layout: _layout),
+        const SizedBox(height: 12),
         // ── Paper, separator, GST summary ─────────────────────────────
         Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           SegmentedButton<int>(
@@ -334,7 +365,11 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
     );
 
     return Scaffold(
-      appBar: CustomAppBar(title: 'Receipt designer', actions: [
+      appBar: CustomAppBar(
+          title: editor.name == null
+              ? 'Receipt designer'
+              : 'Receipt designer · ${editor.name}',
+          actions: [
         IconButton(
             tooltip: 'Refresh preview',
             icon: const Icon(Icons.refresh),

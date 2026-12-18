@@ -1,3 +1,4 @@
+import 'package:tradeflow/shared/widgets/responsive_body.dart';
 // Team members: role, staff/waiter code (e.g. W01) and active switch.
 // Owner and admin can change other members (database rule
 // business_members_admin_update). The owner row cannot be changed here.
@@ -9,10 +10,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/supabase/supabase_client.dart';
+// ↓↓ [kept from before] old code, replaced below – safe to delete later
+// [kept from before] import '../../../features/business/application/business_providers.dart';
+// ↑↑ [kept from before] end
 import '../../../core/theme/app_colors.dart';
 import '../application/team_setup_providers.dart';
 import '../data/business_role_repository.dart';
 import 'invite_member_screen.dart';
+// ↓↓ [kept from before] old code, replaced below – safe to delete later
+
+// [kept from before] final teamMembersProvider = StreamProvider((ref) {
+// [kept from before] final bizId = ref.watch(activeBusinessProvider).asData?.value?.id;
+// [kept from before] if (bizId == null) return const Stream.empty();
+// [kept from before] return supabase
+// [kept from before] .from('business_members')
+// [kept from before] .stream(primaryKey: ['uid', 'business_id'])
+// [kept from before] .eq('business_id', bizId)
+// [kept from before] .map((rows) => rows);
+// [kept from before] });
+// ↑↑ [kept from before] end
 
 class TeamMembersScreen extends ConsumerWidget {
   const TeamMembersScreen({super.key});
@@ -24,7 +40,12 @@ class TeamMembersScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: const CustomAppBar(title: 'Team Members'),
-      body: DraggableFabArea(
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] body: DraggableFabArea(
+      // ↑↑ [kept from before] end
+      body: ResponsiveBody(
+          maxWidth: 760,
+          child: DraggableFabArea(
         fab: FloatingActionButton.extended(
             onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const InviteMemberScreen())),
@@ -33,6 +54,27 @@ class TeamMembersScreen extends ConsumerWidget {
         child: membersAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('Error: $e')),
+          // ↓↓ [kept from before] old code, replaced below – safe to delete later
+          // [kept from before] data: (members) => ListView.builder(
+          // [kept from before] itemCount: members.length,
+          // [kept from before] itemBuilder: (_, i) {
+          // [kept from before] final m = members[i];
+          // [kept from before] final active = m['is_active'] as bool? ?? true;
+          // [kept from before] return ListTile(
+          // [kept from before] title: Text(m['name'] as String? ?? 'Unnamed'),
+          // [kept from before] subtitle: Text(
+          // [kept from before] '${m['role_value']} - ${active ? 'Active' : 'Inactive'}'),
+          // [kept from before] trailing: Switch(
+          // [kept from before] value: active,
+          // [kept from before] onChanged: (v) async {
+          // [kept from before] await supabase
+          // [kept from before] .from('business_members')
+          // [kept from before] .update({'is_active': v})
+          // [kept from before] .eq('uid', m['uid'])
+          // [kept from before] .eq('business_id', m['business_id']);
+          // [kept from before] }));
+          // [kept from before] }),
+          // ↑↑ [kept from before] end
           data: (members) => members.isEmpty
               ? const Center(child: Text('No team members yet'))
               : ListView.separated(
@@ -43,7 +85,11 @@ class TeamMembersScreen extends ConsumerWidget {
                       _MemberTile(member: members[i], roles: roles),
                 ),
         ),
-      ),
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] ),
+      // [kept from before] // floatingActionButton:
+      // ↑↑ [kept from before] end
+      )),
     );
   }
 }

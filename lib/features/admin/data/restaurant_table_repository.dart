@@ -1,8 +1,8 @@
+import 'package:flutter/foundation.dart';
 // Fixed list of restaurant tables (table restaurant_tables).
 // Kept by the owner/admin; waiters pick a table when taking a KOT.
 
 import '../../../core/supabase/supabase_client.dart';
-import 'package:flutter/foundation.dart';
 
 class RestaurantTable {
   final String id;
@@ -105,7 +105,9 @@ class RestaurantTableRepository {
   Future<void> deleteTable(String id) =>
       supabase.from('restaurant_tables').delete().eq('id', id);
 
-  // Delete several tables at once (checkbox selection)
+  // Delete several tables (checkbox selection), one by one.
+  // (One request with all ids gave "400 Bad Request" – fixed 17.12.2026)
+  // Returns how many were deleted; throws with the first real error.
   Future<int> deleteTables(List<String> ids) async {
     var deleted = 0;
     Object? firstError;

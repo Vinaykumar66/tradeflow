@@ -3,11 +3,27 @@ import '../../../core/constants/permission_keys.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../features/auth/application/auth_providers.dart';
 import '../../../shared/models/permission.dart';
+import '../../../core/permissions/default_permissions.dart';
 import '../../business/application/business_providers.dart';
 
 part 'permission_providers.g.dart';
 
 bool isFullAccessRole(String? role) => role == 'owner' || role == 'admin';
+
+/// Permissions to use for a restricted role (salesperson, waiter, …).
+/// A role with NO saved row in role_permissions (e.g. the Waiter role made
+/// automatically for hotels) gets the starter set: Dashboard + Invoices.
+/// Before this, "no row" meant "show every tab", so a waiter saw Admin.
+RolePermissionSet? effectivePermissions(
+    RolePermissionSet? saved, String? businessId, String? role) {
+  if (saved != null) return saved;
+  if (businessId == null || role == null || role.isEmpty) return null;
+  return switch (role) {
+    'salesperson' => DefaultPermissions.salesperson(businessId),
+    'accountant' => DefaultPermissions.accountant(businessId),
+    _ => DefaultPermissions.forNewRole(businessId, role),
+  };
+}
 
 @riverpod
 Stream<RolePermissionSet?> rolePermissions(
@@ -51,7 +67,14 @@ Stream<RolePermissionSet?> currentRolePermissions(
 bool hasScreenPermission(
     HasScreenPermissionRef ref, String screenKey, PermissionAction action) {
   final role = ref.watch(currentMemberProvider).asData?.value?.roleValue;
-  final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
+  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+  // [kept from before] final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
+  // ↑↑ [kept from before] end
+  // final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
+  final perms = effectivePermissions(
+      ref.watch(currentRolePermissionsProvider).asData?.value,
+      ref.watch(activeBusinessProvider).asData?.value?.id,
+      role);
   // if (role == 'owner') return true;
   if (isFullAccessRole(role)) return true;
   if (perms == null) return false;
@@ -72,7 +95,14 @@ bool canViewField(CanViewFieldRef ref, String fieldKey) {
 
   // if (role == 'owner') return true;
   if (isFullAccessRole(role)) return true;
-  final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
+  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+  // [kept from before] final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
+  // ↑↑ [kept from before] end
+  // final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
+  final perms = effectivePermissions(
+      ref.watch(currentRolePermissionsProvider).asData?.value,
+      ref.watch(activeBusinessProvider).asData?.value?.id,
+      role);
   if (perms == null) return false;
   return perms.canViewField(fieldKey);
 }
@@ -83,7 +113,14 @@ bool canEditField(CanEditFieldRef ref, String fieldKey) {
   final role = ref.watch(currentMemberProvider).asData?.value?.roleValue;
   // if (role == 'owner') return true;
   if (isFullAccessRole(role)) return true;
-  final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
+  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+  // [kept from before] final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
+  // ↑↑ [kept from before] end
+  // final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
+  final perms = effectivePermissions(
+      ref.watch(currentRolePermissionsProvider).asData?.value,
+      ref.watch(activeBusinessProvider).asData?.value?.id,
+      role);
   if (perms == null) return false;
   return perms.canEditField(fieldKey);
 }

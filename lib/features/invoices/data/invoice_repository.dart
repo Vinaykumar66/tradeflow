@@ -163,6 +163,9 @@ class InvoiceRepository implements IInvoiceRepository {
         .eq('business_id', businessId)
         .order('created_at', ascending: false);
     return q.map((rows) {
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] var list = rows.map((r) => Invoice.fromJson(r)).toList();
+      // ↑↑ [kept from before] end
       var list = rows
           .map((r) => Invoice.fromJson(r))
           // KOTs are kitchen orders, not bills: they live in Tables / KOT

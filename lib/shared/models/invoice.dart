@@ -18,8 +18,10 @@ const kDocTypeQuotation = 'quotation';
 const kStatusConverted = 'converted';
 const kDocTypeCreditNote = 'credit_note';
 const kStatusIssued = 'issued';
+// KOT (kitchen order ticket): a waiter's order for a table. Not a tax
+// document; turned into a tax invoice at billing (one or more KOTs → one bill).
 const kDocTypeKot = 'kot';
-const kStatusOpen = 'open';
+const kStatusOpen = 'open'; // KOT waiting to be billed
 
 @freezed
 abstract class Invoice with _$Invoice {
@@ -77,6 +79,7 @@ abstract class Invoice with _$Invoice {
     @Default(<String, dynamic>{})
     Map<String, dynamic> extraFields,
     @JsonKey(name: 'template_snapshot') Map<String, dynamic>? templateSnapshot,
+    // ── Hotel / restaurant (KOT) ─────────────────────────────────────
     @JsonKey(name: 'table_id') String? tableId,
     @JsonKey(name: 'table_no') String? tableNo, // snapshot, e.g. T5
     @JsonKey(name: 'waiter_uid') String? waiterUid,
@@ -164,6 +167,12 @@ extension InvoiceItemX on InvoiceItem {
     final discAmt = (gross * discountPct / 100).round();
     final afterDisc = gross - discAmt;
     final int tax;
+    // ↓↓ [kept from before] old code, replaced below – safe to delete later
+    // [kept from before] // if (taxInclusive) {
+    // [kept from before] if (discAmt > 0) {
+    // [kept from before] // tax = (afterDisc - (afterDisc * 100 / (100 + taxRate)).round());
+    // [kept from before] tax = ((afterDisc * taxRate) / 100).round();
+    // ↑↑ [kept from before] end
     if (taxInclusive) {
       // Price already CONTAINS the tax (e.g. menu price Rs 185 at 5%).
       // Taxable value = price x 100 / (100 + rate) -> 176.19

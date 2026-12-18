@@ -163,10 +163,38 @@ import '../application/permission_providers.dart';
 import '../application/team_setup_providers.dart';
 import '../data/business_role_repository.dart';
 
+// ↓↓ [kept from before] old code, replaced below – safe to delete later
+// [kept from before] class PermissionConfigScreen extends ConsumerStatefulWidget {
+// ↑↑ [kept from before] end
 class PermissionConfigScreen extends ConsumerWidget {
   const PermissionConfigScreen({super.key});
+  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+  // [kept from before] @override
+  // [kept from before] ConsumerState<PermissionConfigScreen> createState() =>
+  // [kept from before] _PermissionConfigScreenState();
+  // [kept from before] }
+
+  // [kept from before] class _PermissionConfigScreenState extends ConsumerState<PermissionConfigScreen>
+  // [kept from before] with SingleTickerProviderStateMixin {
+  // [kept from before] late TabController _tabs;
+  // [kept from before] // final _roles = ['admin', 'salesperson', 'accountant'];
+  // [kept from before] final _roles = ['salesperson', 'accountant'];
+  // [kept from before] String _roleLabel(String r) => r[0].toUpperCase() + r.substring(1);
+  // [kept from before] @override
+  // [kept from before] void initState() {
+  // [kept from before] super.initState();
+  // [kept from before] // Length follows the roles list, so adding a role can't break it
+  // [kept from before] _tabs = TabController(length: _roles.length, vsync: this);
+  // [kept from before] }
+  // ↑↑ [kept from before] end
 
   @override
+  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+  // [kept from before] void dispose() {
+  // [kept from before] _tabs.dispose();
+  // [kept from before] super.dispose();
+  // [kept from before] }
+  // ↑↑ [kept from before] end
   Widget build(BuildContext context, WidgetRef ref) {
     final rolesAsync = ref.watch(businessRolesProvider);
     // Owner and admin always have full access (D-28), so they get no tab.
@@ -174,6 +202,22 @@ class PermissionConfigScreen extends ConsumerWidget {
         .where((r) => !r.isSystem)
         .toList();
 
+  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+  // [kept from before] @override
+  // [kept from before] Widget build(BuildContext context) {
+  // [kept from before] return Scaffold(
+  // [kept from before] appBar: CustomAppBar(
+  // [kept from before] title: 'Permission Settings',
+  // [kept from before] bottom: TabBar(
+  // [kept from before] controller: _tabs,
+  // [kept from before] tabs: _roles.map((r) => Tab(text: _roleLabel(r))).toList(),
+  // [kept from before] // controller: _tabs,
+  // [kept from before] // tabs: const [
+  // [kept from before] //   Tab(text: 'Admin'),
+  // [kept from before] //   Tab(text: 'Salesperson'),
+  // [kept from before] //   Tab(text: 'Accountant'),
+  // [kept from before] // ],
+  // ↑↑ [kept from before] end
     if (rolesAsync.isLoading && roles.isEmpty) {
       return const Scaffold(
           appBar: CustomAppBar(title: 'Permission Settings'),
@@ -203,6 +247,15 @@ class PermissionConfigScreen extends ConsumerWidget {
             tabs: roles.map((r) => Tab(text: r.label)).toList(),
           ),
         ),
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] ),
+      // [kept from before] body: TabBarView(
+      // [kept from before] // FIX: TabBarView must use the same controller as TabBar,
+      // [kept from before] // otherwise it throws "No TabController for TabBarView".
+      // [kept from before] controller: _tabs,
+      // [kept from before] children:
+      // [kept from before] _roles.map((role) => _RolePermissionTab(roleValue: role)).toList(),
+      // ↑↑ [kept from before] end
         body: TabBarView(
           children: roles
               .map((r) => _RolePermissionTab(
@@ -216,6 +269,9 @@ class PermissionConfigScreen extends ConsumerWidget {
 
 class _RolePermissionTab extends ConsumerStatefulWidget {
   final String roleValue;
+  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+  // [kept from before] const _RolePermissionTab({required this.roleValue});
+  // ↑↑ [kept from before] end
   const _RolePermissionTab({super.key, required this.roleValue});
   @override
   ConsumerState<_RolePermissionTab> createState() => _RolePermissionTabState();
@@ -253,7 +309,13 @@ class _RolePermissionTabState extends ConsumerState<_RolePermissionTab> {
 
   // Used only when a role has no saved permissions yet
   RolePermissionSet _defaultFor(String bizId) => switch (widget.roleValue) {
+        // ↓↓ [kept from before] old code, replaced below – safe to delete later
+        // [kept from before] 'admin' => DefaultPermissions.admin(bizId),
+        // ↑↑ [kept from before] end
         'salesperson' => DefaultPermissions.salesperson(bizId),
+        // ↓↓ [kept from before] old code, replaced below – safe to delete later
+        // [kept from before] _ => DefaultPermissions.accountant(bizId),
+        // ↑↑ [kept from before] end
         'accountant' => DefaultPermissions.accountant(bizId),
         // Any role created by the owner/admin (waiter, cashier, …)
         _ => DefaultPermissions.forNewRole(bizId, widget.roleValue),

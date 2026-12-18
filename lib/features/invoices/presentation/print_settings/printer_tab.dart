@@ -60,7 +60,6 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
             'Narrow roll paper, Bluetooth printer'),
       formatOption(
           kPrintFormatDotMatrix, 'Dot matrix', 'Continuous stationery'),
-      const Divider(height: 32),
       if (PlatformCapabilities.supportsThermalPrinter)
         Align(
             alignment: Alignment.centerLeft,
@@ -69,11 +68,6 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
                 label: const Text('Pair or change the thermal printer'),
                 onPressed: widget.onOpenThermalPairing)),
       // Hotels: KOTs print on a separate kitchen printer (this device only)
-      SizedBox(
-          height:
-              PlatformCapabilities.supportsThermalPrinter && biz.isRestaurant
-                  ? 10
-                  : 3),
       if (PlatformCapabilities.supportsThermalPrinter && biz.isRestaurant)
         Align(
             alignment: Alignment.centerLeft,
@@ -83,8 +77,26 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
                 onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) => const ThermalPrinterPairingScreen(
-                            kitchen: true))))),
+                        builder: (_) =>
+                            const ThermalPrinterPairingScreen(kitchen: true))))),
+      // Kitchen paper width: each hotel picks the size of ITS kitchen printer
+      // (saved for the business in print_prefs.kitchen_paper_mm)
+      if (biz.isRestaurant)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(children: [
+            const Expanded(child: Text('Kitchen (KOT) paper width')),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 58, label: Text('58 mm')),
+                ButtonSegment(value: 80, label: Text('80 mm')),
+              ],
+              selected: {biz.printPrefs['kitchen_paper_mm'] == 58 ? 58 : 80},
+              onSelectionChanged: (sel) => save(biz.copyWith(
+                  printPrefs: {...biz.printPrefs, 'kitchen_paper_mm': sel.first})),
+            ),
+          ]),
+        ),
       const Divider(height: 32),
       Text('Thermal receipt', style: Theme.of(context).textTheme.titleMedium),
       // Tax split on the Bluetooth receipt (saved in the receipt design)
@@ -104,8 +116,7 @@ class _PrinterTabState extends ConsumerState<PrinterTab> {
                   final ok = await n.save();
                   if (!ok && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(
-                            'Could not save: ${ref.read(templateEditorProvider('receipt')).error}')));
+                        content: Text('Could not save: ${ref.read(templateEditorProvider('receipt')).error}')));
                   }
                 },
         );

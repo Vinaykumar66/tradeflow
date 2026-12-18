@@ -434,6 +434,11 @@ class _InvoiceDetailBody extends StatelessWidget {
           0) ...[
         // G-30(a): each GST head now has its own label (all said CGST before)
         if (invoice.cgstTotal > 0) _totalRow('CGST', fmt(invoice.cgstTotal)),
+        // ↓↓ [kept from before] old code, replaced below – safe to delete later
+        // [kept from before] if (invoice.sgstTotal > 0) _totalRow('CGST', fmt(invoice.sgstTotal)),
+        // [kept from before] if (invoice.igstTotal > 0) _totalRow('CGST', fmt(invoice.igstTotal)),
+        // [kept from before] if (invoice.ugstTotal > 0) _totalRow('CGST', fmt(invoice.ugstTotal)),
+        // ↑↑ [kept from before] end
         if (invoice.sgstTotal > 0) _totalRow('SGST', fmt(invoice.sgstTotal)),
         if (invoice.igstTotal > 0) _totalRow('IGST', fmt(invoice.igstTotal)),
         if (invoice.ugstTotal > 0) _totalRow('UGST', fmt(invoice.ugstTotal)),

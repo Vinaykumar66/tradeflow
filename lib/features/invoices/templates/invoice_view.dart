@@ -10,6 +10,9 @@ import 'template_config.dart';
 
 class TaxRow {
   final double rate;
+  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+  // [kept from before] int cgst = 0, sgst = 0, igst = 0, ugst = 0, other = 0;
+  // ↑↑ [kept from before] end
   // taxable = value before tax for this rate (used by the GST summary)
   int taxable = 0, cgst = 0, sgst = 0, igst = 0, ugst = 0, other = 0;
   TaxRow(this.rate);

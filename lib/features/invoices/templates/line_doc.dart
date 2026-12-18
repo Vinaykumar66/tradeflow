@@ -23,6 +23,9 @@ class LineDocBuilder {
     final sections = [
       ...cfg.strings('sections')
     ]; // the essentials can never be configured away
+    // ↓↓ [kept from before] old code, replaced below – safe to delete later
+    // [kept from before] if (!sections.contains('header')) sections.insert(0, 'header');
+    // ↑↑ [kept from before] end
     // Business header is added automatically unless the design has its own
     // custom lines (designer) – then the user decides what goes on top.
     final hasCustomLines = sections.any((s) => s.startsWith('lines:'));
@@ -43,10 +46,16 @@ class LineDocBuilder {
         case 'title':
           _text(v.title, bold: true, center: true);
         case 'rule':
+          // ↓↓ [kept from before] old code, replaced below – safe to delete later
+          // [kept from before] out.add(PrintLine('-' * chars));
+          // ↑↑ [kept from before] end
           out.add(_ruleLine());
         case 'gst_summary':
           _gstSummary();
         case 'meta':
+          // ↓↓ [kept from before] old code, replaced below – safe to delete later
+          // [kept from before] for (final l in cfg.specLines('meta_lines')) {
+          // ↑↑ [kept from before] end
           final metaSpec = cfg.specLines('meta_lines');
           for (final l in metaSpec) {
             out.addAll(_row(l, v.values));
@@ -303,9 +312,15 @@ class LineDocBuilder {
       for (final h in hdr) {
         out.add(PrintLine(_align(h, chars, 'l').trimRight()));
       }
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] out.add(PrintLine('-' * chars));
+      // ↑↑ [kept from before] end
       out.add(_ruleLine());
     } else if (cfg.flag('item_header')) {
       out.addAll(_row(lines.first, const {}, header: true, bold: true));
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] out.add(PrintLine('-' * chars));
+      // ↑↑ [kept from before] end
       out.add(_ruleLine());
     }
     for (final it in v.items) {
@@ -347,6 +362,9 @@ class LineDocBuilder {
     for (final k in ks) {
       switch (k) {
         case 'rule':
+          // ↓↓ [kept from before] old code, replaced below – safe to delete later
+          // [kept from before] out.add(PrintLine('-' * chars));
+          // ↑↑ [kept from before] end
           out.add(_ruleLine());
         case 'counts':
           _kv('Items:${v.itemCount}',
@@ -409,8 +427,14 @@ class LineDocBuilder {
 
     // 1. Shop rules (no exchange, exchange terms...) between two lines
     if (v.blocksAt(kPositionTerms).isNotEmpty) {
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] out.add(PrintLine('-' * chars));
+      // ↑↑ [kept from before] end
       out.add(_ruleLine());
       _blocks(kPositionTerms);
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] out.add(PrintLine('-' * chars));
+      // ↑↑ [kept from before] end
       out.add(_ruleLine());
     }
     // 2. The fixed footer lines of the design
@@ -422,6 +446,9 @@ class LineDocBuilder {
     // 4. An e-invoiced bill must carry its IRN and QR on every print format
     final i = v.inv;
     if (i.irn != null) {
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] out.add(PrintLine('-' * chars));
+      // ↑↑ [kept from before] end
       out.add(_ruleLine());
       _text('IRN: ${i.irn}');
       if (i.ackNumber != null) _text('Ack No: ${i.ackNumber}');

@@ -6,6 +6,7 @@ import 'package:tradeflow/features/invoices/templates/template_repository.dart';
 class TemplateEditorState {
   final String layout; // 'a4_tax_invoice' | 'receipt' | 'text_grid'
   final String? rowId; // id of the saved design (null: nothing saved yet)
+  final String? name; // name of the saved design, e.g. "Restaurant bill"
   final Map<String, dynamic>
       overrides; // only what this business changed from the built-in design
   final bool loading, saving, dirty; // dirty = there are unsaved changes
@@ -16,6 +17,7 @@ class TemplateEditorState {
   const TemplateEditorState(
       {required this.layout,
       this.rowId,
+      this.name,
       this.overrides = const {},
       this.loading = false,
       this.saving = false,
@@ -27,6 +29,7 @@ class TemplateEditorState {
 
   TemplateEditorState copyWith(
           {String? rowId,
+          String? name,
           Map<String, dynamic>? overrides,
           bool? loading,
           bool? saving,
@@ -37,6 +40,7 @@ class TemplateEditorState {
       TemplateEditorState(
           layout: layout,
           rowId: rowId ?? this.rowId,
+          name: name ?? this.name,
           overrides: overrides ?? this.overrides,
           loading: loading ?? this.loading,
           saving: saving ?? this.saving,
@@ -64,10 +68,49 @@ class TemplateEditorNotifier
       state = state.copyWith(
           loading: false,
           rowId: row?.id,
+          name: row?.name,
           overrides: row?.config ?? {},
           version: state.version + 1);
     } catch (e) {
       state = state.copyWith(loading: false, error: '$e');
+    }
+  }
+
+  /// Save the current design under a new name; it becomes the one in use.
+  Future<bool> saveAs(String name) async {
+    final bizId = ref.read(activeBusinessProvider).asData?.value?.id;
+    if (bizId == null || name.trim().isEmpty) return false;
+    state = state.copyWith(saving: true, clearError: true);
+    try {
+      final id = await TemplateRepository()
+          .saveAsNew(bizId, arg, name, state.overrides);
+      state = state.copyWith(
+          saving: false, dirty: false, rowId: id, name: name.trim());
+      return true;
+    } catch (e) {
+      state = state.copyWith(saving: false, error: '$e');
+      return false;
+    }
+  }
+
+  /// Open a saved design and use it for printing from now on.
+  Future<bool> openDesign(String id) async {
+    final bizId = ref.read(activeBusinessProvider).asData?.value?.id;
+    if (bizId == null) return false;
+    try {
+      final row = await TemplateRepository().loadRow(id);
+      if (row == null) return false;
+      await TemplateRepository().makeDefault(bizId, arg, id);
+      state = state.copyWith(
+          rowId: row.id,
+          name: row.name,
+          overrides: row.config,
+          dirty: false,
+          version: state.version + 1);
+      return true;
+    } catch (e) {
+      state = state.copyWith(error: '$e');
+      return false;
     }
   }
 

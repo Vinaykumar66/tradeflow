@@ -1,3 +1,4 @@
+import 'package:tradeflow/shared/widgets/responsive_body.dart';
 // Admin → Billing options (owner/admin):
 // type of business, tips, input tax credit, and for hotels/restaurants
 // the GST option, KOT number reset and how the waiter is chosen.
@@ -68,25 +69,21 @@ class _BillingOptionsScreenState extends ConsumerState<BillingOptionsScreen> {
           ValueChanged<String> onChanged) =>
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: ButtonTheme(
-          alignedDropdown: true,
-          child: DropdownButtonFormField<String>(
-            borderRadius: BorderRadius.circular(12.0),
-            key: ValueKey('$label-$value'),
-            isExpanded: true,
-            initialValue: options.containsKey(value) ? value : null,
-            decoration: InputDecoration(
-                labelText: label, border: const OutlineInputBorder()),
-            items: options.entries
-                .map((e) => DropdownMenuItem(
-                    value: e.key,
-                    child: Text(e.value,
-                        maxLines: 2, overflow: TextOverflow.ellipsis)))
-                .toList(),
-            onChanged: (v) {
-              if (v != null) onChanged(v);
-            },
-          ),
+        child: DropdownButtonFormField<String>(
+          key: ValueKey('$label-$value'),
+          isExpanded: true,
+          initialValue: options.containsKey(value) ? value : null,
+          decoration: InputDecoration(
+              labelText: label, border: const OutlineInputBorder()),
+          items: options.entries
+              .map((e) => DropdownMenuItem(
+                  value: e.key,
+                  child: Text(e.value,
+                      maxLines: 2, overflow: TextOverflow.ellipsis)))
+              .toList(),
+          onChanged: (v) {
+            if (v != null) onChanged(v);
+          },
         ),
       );
 
@@ -117,7 +114,9 @@ class _BillingOptionsScreenState extends ConsumerState<BillingOptionsScreen> {
           ),
         ),
       ]),
-      body: ListView(
+      body: ResponsiveBody(
+          maxWidth: 760,
+          child: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           _heading('Business'),
@@ -126,6 +125,7 @@ class _BillingOptionsScreenState extends ConsumerState<BillingOptionsScreen> {
               b.businessType,
               {for (final t in kBusinessTypes) t.value: t.label},
               (v) => _set(b.copyWith(businessType: v))),
+
           _heading('Bills'),
           SwitchListTile(
             title: const Text('Allow tips on bills'),
@@ -141,6 +141,7 @@ class _BillingOptionsScreenState extends ConsumerState<BillingOptionsScreen> {
             value: b.itcEligible,
             onChanged: (v) => _set(b.copyWith(itcEligible: v)),
           ),
+
           if (restaurant) ...[
             _heading('Hotel / restaurant'),
             _dropdown('GST on food', b.restaurantGstOption, _gstOptions, (v) {
@@ -180,7 +181,7 @@ class _BillingOptionsScreenState extends ConsumerState<BillingOptionsScreen> {
             ),
           ],
         ],
-      ),
+      )),
     );
   }
 }

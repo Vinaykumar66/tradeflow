@@ -1,3 +1,4 @@
+import 'package:tradeflow/shared/widgets/responsive_body.dart';
 // Admin → Roles: owner/admin create roles for ANY business type
 // (waiter, cashier, store keeper, technician, …), rename or delete them.
 // What each role may do is set in Permission Settings.
@@ -115,7 +116,9 @@ class RolesScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: const CustomAppBar(title: 'Roles'),
-      body: DraggableFabArea(
+      body: ResponsiveBody(
+          maxWidth: 760,
+          child: DraggableFabArea(
         fab: FloatingActionButton.extended(
             onPressed: () => _add(context, ref, roles),
             icon: const Icon(Icons.add),
@@ -162,7 +165,7 @@ class RolesScreen extends ConsumerWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

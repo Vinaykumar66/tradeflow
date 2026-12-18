@@ -70,22 +70,30 @@ class KotPrinter {
     return out;
   }
 
+  // 58 or 80 mm, chosen per business in Printing → Printer
+  static int paperMm(Business biz) =>
+      biz.printPrefs['kitchen_paper_mm'] == 58 ? 58 : 80;
+
   static Future<void> print(Invoice kot, Business biz) async {
+    final mm = paperMm(biz);
+    final chars = mm == 58 ? 32 : chars80;
     final prefs = await SharedPreferences.getInstance();
     final hasBluetooth = PlatformCapabilities.supportsThermalPrinter &&
         (prefs.getString(kPrefKeyKitchenPrinter) != null ||
             prefs.getString(kPrefKeyPairedPrinter) != null);
 
     if (hasBluetooth) {
-      final bytes = await escPosBytes(buildLines(kot, biz), 80);
+      // final bytes = await escPosBytes(buildLines(kot, biz), 80);
+      final bytes =
+          await escPosBytes(buildLines(kot, biz, chars: chars), mm);
       await sendToBluetoothPrinter(bytes, kitchen: true);
       return;
     }
-    // Web / desktop: 80 mm roll through the normal print dialog
-    final lines = buildLines(kot, biz);
-    final page = PdfPageFormat(80 * PdfPageFormat.mm, double.infinity,
+    // Web / desktop: roll paper (58 / 80 mm) through the normal print dialog
+    final lines = buildLines(kot, biz, chars: chars);
+    final page = PdfPageFormat(mm * PdfPageFormat.mm, double.infinity,
         marginAll: 3 * PdfPageFormat.mm);
-    final doc = linesToPdf(lines, format: page, chars: chars80);
+    final doc = linesToPdf(lines, format: page, chars: chars);
     await Printing.layoutPdf(
         onLayout: (_) => doc.save(),
         name: 'KOT-${KotRepository.shortNo(kot)}');

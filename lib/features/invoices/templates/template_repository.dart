@@ -11,7 +11,82 @@ class TemplateRow {
   const TemplateRow(this.id, this.name, this.config);
 }
 
+// One saved design in the "My saved designs" list
+class DesignInfo {
+  final String id, name;
+  final bool isDefault; // the one used for printing
+  const DesignInfo(this.id, this.name, this.isDefault);
+}
+
 class TemplateRepository {
+  // ── Named designs (several per layout; one is the default = in use) ──
+  Future<List<DesignInfo>> listDesigns(String bizId, String layout) async {
+    final rows = await supabase
+        .from('invoice_templates')
+        .select('id, name, is_default, created_at')
+        .eq('business_id', bizId)
+        .eq('layout_key', layout)
+        .filter('document_type', 'is', null)
+        .order('created_at');
+    return [
+      for (final r in rows)
+        DesignInfo('${r['id']}', '${r['name'] ?? 'Design'}',
+            r['is_default'] == true)
+    ];
+  }
+
+  Future<TemplateRow?> loadRow(String id) async {
+    final r = await supabase
+        .from('invoice_templates')
+        .select()
+        .eq('id', id)
+        .maybeSingle();
+    if (r == null) return null;
+    return TemplateRow('${r['id']}', '${r['name']}',
+        Map<String, dynamic>.from(r['config'] as Map));
+  }
+
+  // Makes one design the one used for printing (others of this layout off)
+  Future<void> makeDefault(String bizId, String layout, String id) async {
+    await supabase
+        .from('invoice_templates')
+        .update({'is_default': false})
+        .eq('business_id', bizId)
+        .eq('layout_key', layout)
+        .filter('document_type', 'is', null);
+    await supabase
+        .from('invoice_templates')
+        .update({'is_default': true}).eq('id', id);
+  }
+
+  // Saves the current design under a NEW name and makes it the one in use
+  Future<String> saveAsNew(String bizId, String layout, String name,
+      Map<String, dynamic> config) async {
+    final id = const Uuid().v4();
+    await supabase
+        .from('invoice_templates')
+        .update({'is_default': false})
+        .eq('business_id', bizId)
+        .eq('layout_key', layout)
+        .filter('document_type', 'is', null);
+    await supabase.from('invoice_templates').insert({
+      'id': id,
+      'business_id': bizId,
+      'name': name.trim(),
+      'layout_key': layout,
+      'is_default': true,
+      'config': config
+    });
+    return id;
+  }
+
+  Future<void> renameDesign(String id, String name) => supabase
+      .from('invoice_templates')
+      .update({'name': name.trim()}).eq('id', id);
+
+  Future<void> deleteDesign(String id) =>
+      supabase.from('invoice_templates').delete().eq('id', id);
+
   // Printing uses the snapshot saved when the invoice was issued. Old invoices keep their look.
   Future<TemplateConfig> resolve(InvoicePrintJob job, String layout) async {
     final snap = job.invoice.templateSnapshot?[layout];

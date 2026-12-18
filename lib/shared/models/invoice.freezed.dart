@@ -104,7 +104,7 @@ mixin _$Invoice {
   Map<String, dynamic> get extraFields => throw _privateConstructorUsedError;
   @JsonKey(name: 'template_snapshot')
   Map<String, dynamic>? get templateSnapshot =>
-      throw _privateConstructorUsedError;
+      throw _privateConstructorUsedError; // ── Hotel / restaurant (KOT) ─────────────────────────────────────
   @JsonKey(name: 'table_id')
   String? get tableId => throw _privateConstructorUsedError;
   @JsonKey(name: 'table_no')
@@ -1004,6 +1004,7 @@ class _$InvoiceImpl implements _Invoice {
     return EqualUnmodifiableMapView(value);
   }
 
+// ── Hotel / restaurant (KOT) ─────────────────────────────────────
   @override
   @JsonKey(name: 'table_id')
   final String? tableId;
@@ -1395,7 +1396,8 @@ abstract class _Invoice implements Invoice {
   Map<String, dynamic> get extraFields;
   @override
   @JsonKey(name: 'template_snapshot')
-  Map<String, dynamic>? get templateSnapshot;
+  Map<String, dynamic>?
+      get templateSnapshot; // ── Hotel / restaurant (KOT) ─────────────────────────────────────
   @override
   @JsonKey(name: 'table_id')
   String? get tableId;

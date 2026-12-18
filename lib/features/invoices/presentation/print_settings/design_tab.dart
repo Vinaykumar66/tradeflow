@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tradeflow/features/invoices/application/template_editor_provider.dart';
 import 'package:tradeflow/features/invoices/templates/template_config.dart';
 import 'receipt_designer_screen.dart';
+import 'saved_designs_bar.dart';
 
 // Ready-made starting points, per layout
 const _presetsByLayout = {
@@ -14,6 +15,9 @@ const _presetsByLayout = {
   },
   'receipt': {
     'receipt_retail': 'Retail receipt',
+    // ↓↓ [kept from before] old code, replaced below – safe to delete later
+    // [kept from before] 'receipt_pharmacy': 'Pharmacy receipt'
+    // ↑↑ [kept from before] end
     'receipt_pharmacy': 'Pharmacy receipt',
     'receipt_restaurant': 'Restaurant receipt (with GST summary)'
   },
@@ -117,6 +121,9 @@ class DesignTab extends ConsumerWidget {
 
     return ListView(padding: const EdgeInsets.all(16), children: [
       LayoutPicker(layout: layout, onChanged: onLayoutChanged),
+      const SizedBox(height: 16),
+      // Named designs: pick one to use, or save the current one under a name
+      SavedDesignsBar(layout: layout),
       const SizedBox(height: 16),
       DropdownButtonFormField<String>(
           value: null,
@@ -279,6 +286,8 @@ class DesignTab extends ConsumerWidget {
               : () async {
                   if (await notifier.save())
                     snack('Design saved. It applies to new invoices.');
+                  // keep the "My saved designs" list up to date
+                  ref.invalidate(savedDesignsProvider(layout));
                 }),
       const SizedBox(height: 8),
       Wrap(spacing: 8, children: [

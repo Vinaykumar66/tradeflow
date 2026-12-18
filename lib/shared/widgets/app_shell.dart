@@ -156,9 +156,28 @@ class AppShell extends ConsumerWidget {
     final showDrawer = useDrawer ?? isWideScreen;
 
     // Filter tabs by permissions — show all while loading
+    // final visibleTabs = _allTabs.where((tab) {
+    //   if (perms == null) return true;
+    //   return perms.canView(tab.screenKey);
+    // }).toList();
+    // Owner/admin: every tab. Other roles: only what Permission Settings
+    // allows. A role with no saved settings gets the starter set
+    // (Dashboard + Invoices), never everything (a waiter saw Admin before).
+    final memberAsync = ref.watch(currentMemberProvider);
+    final role = memberAsync.asData?.value?.roleValue;
+    final effPerms = effectivePermissions(
+        perms, ref.watch(activeBusinessProvider).asData?.value?.id, role);
     final visibleTabs = _allTabs.where((tab) {
-      if (perms == null) return true;
-      return perms.canView(tab.screenKey);
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] if (perms == null) return true;
+      // [kept from before] return perms.canView(tab.screenKey);
+      // ↑↑ [kept from before] end
+      if (isFullAccessRole(role)) return true;
+      // still loading: only the dashboard, so nothing private flashes up
+      if (role == null || effPerms == null) {
+        return tab.screenKey == AppScreenKeys.dashboard;
+      }
+      return effPerms.canView(tab.screenKey);
     }).toList();
 
     // Safe selected index

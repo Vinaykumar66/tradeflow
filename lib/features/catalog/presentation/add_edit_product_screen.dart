@@ -132,6 +132,9 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
       _descCtrl,
       _hsnSacCtrl,
       _commodityCtrl,
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] _codeCtrl
+      // ↑↑ [kept from before] end
       _codeCtrl,
       _shortCodeCtrl
     ]) c.dispose();
@@ -266,6 +269,9 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
       reorderLevel: int.tryParse(_reorderCtrl.text) ?? 10,
       description: _descCtrl.text.trim().isEmpty ? '' : _descCtrl.text.trim(),
       imageUrl: imageUrl,
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] trackInventory: _trackInventory,
+      // ↑↑ [kept from before] end
       // A service never tracks stock (database rule products_service_no_stock_chk)
       trackInventory: _itemType == 'service' ? false : _trackInventory,
       itemType: _itemType,
@@ -300,6 +306,9 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
             ? 'Short code "${cleanShortCode(_shortCodeCtrl.text)}" is already used by another item.'
             : 'Failed to save product: $e';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            // ↓↓ [kept from before] old code, replaced below – safe to delete later
+            // [kept from before] content: Text('Failed to save product: $e'),
+            // ↑↑ [kept from before] end
             content: Text(msg),
             backgroundColor: Colors.red));
       }
@@ -693,6 +702,9 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                   child: DropdownButtonFormField<String>(
                       borderRadius: BorderRadius.circular(12.0),
                       isExpanded: true,
+                      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                      // [kept from before] initialValue: _selectedTaxCodeId,
+                      // ↑↑ [kept from before] end
                       // Only pre-select a code that still exists, else the
                       // dropdown throws an assertion error
                       initialValue: codes.any((c) => c.id == _selectedTaxCodeId)
@@ -739,10 +751,16 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
 
           ListenableBuilder(
               listenable: Listenable.merge(
+                  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                  // [kept from before] [_costCtrl, _taxCtrl]), // your two controllers
+                  // ↑↑ [kept from before] end
                   [_sellCtrl, _taxCtrl]), // selling price + tax rate
               builder: (_, __) => ProductTaxPreview(
                   // Tax is charged on the SELLING price, not the cost price
                   pricePaise:
+                      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                      // [kept from before] ((double.tryParse(_costCtrl.text) ?? 0) * 100).round(),
+                      // ↑↑ [kept from before] end
                       ((double.tryParse(_sellCtrl.text) ?? 0) * 100).round(),
                   rate: double.tryParse(_taxCtrl.text) ?? 0,
                   inclusive: _taxInclusive,
@@ -756,6 +774,13 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
           // Inventory
           Text('Inventory', style: AppTextStyles.h3),
           const SizedBox(height: 12),
+          // ↓↓ [kept from before] old code, replaced below – safe to delete later
+          // [kept from before] SwitchListTile(
+          // [kept from before] title: const Text('Track Inventory'),
+          // [kept from before] subtitle: const Text('Turn off for services'),
+          // [kept from before] value: _trackInventory,
+          // [kept from before] onChanged: (v) => setState(() => _trackInventory = v)),
+          // ↑↑ [kept from before] end
           if (_itemType == 'service')
             const ListTile(
                 leading: Icon(Icons.info_outline),
@@ -767,6 +792,9 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
                 value: _trackInventory,
                 onChanged: (v) => setState(() => _trackInventory = v)),
           const SizedBox(height: 20),
+          // ↓↓ [kept from before] old code, replaced below – safe to delete later
+          // [kept from before] if (_trackInventory) ...[
+          // ↑↑ [kept from before] end
           if (_itemType == 'goods' && _trackInventory) ...[
             _f(_stockCtrl, 'Current Stock Quantity',
                 type: TextInputType.number),

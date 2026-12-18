@@ -21,6 +21,9 @@ class GstSplitCalculator {
     required String? buyerState,
     required int totalTaxPaise,
   }) {
+    // ↓↓ [kept from before] old code, replaced below – safe to delete later
+    // [kept from before] if (sellerState == null || buyerState == null) {
+    // ↑↑ [kept from before] end
     // Missing or blank state on either side -> IGST (safe default).
     // Walk-in sales never reach here blank: the invoice screen passes the
     // business's own state as the buyer state (G-09).

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tradeflow/shared/widgets/responsive_body.dart';
 import 'package:flutter/services.dart'; // Clipboard
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -80,6 +81,16 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
           email: email,
           roleValue: _role,
           invitedByUid: uid);
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] await supabase.functions.invoke('send-reminder-email', body: {
+      // [kept from before] 'to': email,
+      // [kept from before] 'subject': 'You have been invited to join ${biz.name} on TradeFlow',
+      // [kept from before] 'body': 'You have been invited to join ${biz.name}.<br><br>'
+      // [kept from before] 'Download TradeFlow, create and account then enter this invite code: <br><br>'
+      // [kept from before] '<b>${invite.inviteCode}</b><br><br>'
+      // [kept from before] 'This code expires in 7 days.',
+      // [kept from before] });
+      // ↑↑ [kept from before] end
       // The invite (and its code) is saved now. Email is optional: email
       // sending is parked (D-12) and the call fails on web, so a failed
       // email must NOT look like a failed invite. Always show the code.
@@ -99,7 +110,11 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
       }
 
       if (mounted) {
-        // _emailCtrl.clear();
+        // ↓↓ [kept from before] old code, replaced below – safe to delete later
+        // [kept from before] ScaffoldMessenger.of(context)
+        // [kept from before] .showSnackBar(SnackBar(content: Text('Invite sent to $email')));
+        // ↑↑ [kept from before] end
+        _emailCtrl.clear();
         await _showCode(email, invite.inviteCode, biz.name, emailed);
       }
     } catch (e) {
@@ -130,46 +145,74 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
         appBar:
             // AppBar(title: const Text('Invite Team Member')),
             const CustomAppBar(title: 'Invite Team Member'),
-        body: Padding(
+        // ↓↓ [kept from before] old code, replaced below – safe to delete later
+        // [kept from before] body: Padding(
+        // ↑↑ [kept from before] end
+        // body: Padding(
+        // Wide screens: centred, compact, Email and Role side by side
+        body: ResponsiveBody(
+            maxWidth: 720,
+            child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(children: [
+              ResponsiveRow(children: [
               TextField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(labelText: 'Email')),
-              const SizedBox(height: 16),
+              // ↓↓ [kept from before] old code, replaced below – safe to delete later
+              // [kept from before] const SizedBox(height: 16),
+              // ↑↑ [kept from before] end
+              // const SizedBox(height: 16),
               ButtonTheme(
                 alignedDropdown: true,
                 child: DropdownButtonFormField<String>(
                   borderRadius: BorderRadius.circular(12.0),
                   isExpanded: true,
+                  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                  // [kept from before] initialValue: _role,
+                  // ↑↑ [kept from before] end
                   // key: rebuild the field when the roles list changes
                   key: ValueKey('${roles.length}-$selected'),
                   initialValue: selected,
                   decoration: const InputDecoration(labelText: 'Role'),
+                  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                  // [kept from before] items: const [
+                  // [kept from before] DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                  // [kept from before] DropdownMenuItem(
+                  // [kept from before] value: 'salesperson', child: Text('Salesperson')),
+                  // [kept from before] DropdownMenuItem(
+                  // [kept from before] value: 'accountant', child: Text('Accountant')),
+                  // ↑↑ [kept from before] end
                   items: [
                     for (final r in roles)
-                      DropdownMenuItem(
-                          value: r.roleValue, child: Text(r.label)),
+                      DropdownMenuItem(value: r.roleValue, child: Text(r.label)),
                   ],
                   onChanged: (v) => setState(() {
                     _role = v ?? _role;
                   }),
                 ),
               ),
+              ]), // end ResponsiveRow
               const SizedBox(height: 24),
               SizedBox(
+                  // width: double.infinity,
                   width: double.infinity,
+                  height: 44,
                   child: ElevatedButton(
-                      onPressed: (_sending || selected == null)
-                          ? null
-                          : () {
-                              _role = selected;
-                              _sendInvite();
-                            },
+                      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                      // [kept from before] onPressed: _sending ? null : _sendInvite,
+                      // ↑↑ [kept from before] end
+                      onPressed: (_sending || selected == null) ? null : () {
+                        _role = selected;
+                        _sendInvite();
+                      },
                       child: _sending
                           ? const CircularProgressIndicator(color: Colors.white)
                           : const Text('Send Invite'))),
-            ])));
+            // ↓↓ [kept from before] old code, replaced below – safe to delete later
+            // [kept from before] ])));
+            // ↑↑ [kept from before] end
+            ]))));
   }
 }

@@ -1,3 +1,4 @@
+import 'package:tradeflow/shared/widgets/responsive_body.dart';
 // New KOT for one table: waiter → items (short code search) → Save.
 // Waiter comes from Billing options:
 //   'login'    → the logged-in member (their staff code is added automatically)
@@ -207,7 +208,9 @@ class _KotScreenState extends ConsumerState<KotScreen> {
 
     return Scaffold(
       appBar: CustomAppBar(title: 'KOT · Table ${widget.table.tableNo}'),
-      body: Column(children: [
+      body: ResponsiveBody(
+          maxWidth: 760,
+          child: Column(children: [
         _waiterSection(),
         // Search by short code / name → adds the item
         Padding(
@@ -288,7 +291,7 @@ class _KotScreenState extends ConsumerState<KotScreen> {
             ]),
           ),
         ),
-      ]),
+      ])),
     );
   }
 }

@@ -18,6 +18,7 @@ import '../../../features/business/application/business_providers.dart';
 import '../../../shared/widgets/storage_guard.dart';
 import '../../../core/utils/upi_qr_builder.dart';
 import '../../auth/application/auth_providers.dart';
+import '../application/permission_providers.dart';
 
 class BusinessSettingsScreen extends ConsumerStatefulWidget {
   const BusinessSettingsScreen({super.key});
@@ -139,6 +140,21 @@ class _BusinessSettingsScreenState
   Widget build(BuildContext context) {
     final biz = ref.watch(activeBusinessProvider).asData?.value;
     final taxCfg = CountryTaxRegistry.forCountry(biz?.countryCode);
+    // Only owner and admin may change the business or add a new one (D-28).
+    // A waiter/cashier who reaches this screen (old link, typed route) sees
+    // a message instead of the settings.
+    final role = ref.watch(currentMemberProvider).asData?.value?.roleValue;
+    if (role != null && !isFullAccessRole(role)) {
+      return const Scaffold(
+        appBar: CustomAppBar(title: 'Business Settings'),
+        body: Center(
+            child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                    'Only the owner or an admin can manage businesses.',
+                    textAlign: TextAlign.center))),
+      );
+    }
     // ref.watch(supabaseAuthStateProvider);
 
     // final currentUser = supabase.auth.currentUser;

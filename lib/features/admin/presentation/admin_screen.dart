@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/models/business.dart';
 import '../../business/application/business_providers.dart';
 import 'billing_options_screen.dart';
+import '../application/permission_providers.dart';
+import '../../auth/application/auth_providers.dart';
 import 'restaurant_tables_screen.dart';
 import 'roles_screen.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,9 @@ import 'package:tradeflow/core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import 'permission_config_screen.dart';
 
+// ↓↓ [kept from before] old code, replaced below – safe to delete later
+// [kept from before] class AdminScreen extends StatelessWidget {
+// ↑↑ [kept from before] end
 class AdminScreen extends ConsumerWidget {
   const AdminScreen({super.key});
 
@@ -19,9 +24,15 @@ class AdminScreen extends ConsumerWidget {
       context, MaterialPageRoute(builder: (_) => screen));
 
   @override
+  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+  // [kept from before] Widget build(BuildContext context) {
+  // ↑↑ [kept from before] end
   Widget build(BuildContext context, WidgetRef ref) {
     final isRestaurant =
         ref.watch(activeBusinessProvider).asData?.value?.isRestaurant ?? false;
+    // Owner and admin only (D-28)
+    final fullAccess = isFullAccessRole(
+        ref.watch(currentMemberProvider).asData?.value?.roleValue);
     return Scaffold(
       appBar: AppBar(
         iconTheme: const IconThemeData(color: Color(0xFF2F4F4F)),
@@ -40,6 +51,8 @@ class AdminScreen extends ConsumerWidget {
           //       MaterialPageRoute(
           //           builder: (_) => const PermissionConfigScreen())),
           // ),
+          // Owner/admin only (waiters saw Manage Businesses before)
+          if (fullAccess) ...[
           ListTile(
             leading: const Icon(Icons.security_outlined),
             title: const Text('Permission Settings'),
@@ -78,6 +91,7 @@ class AdminScreen extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.businessSettings),
           ),
           const Divider(),
+          ], // end: owner/admin only (permissions, tax, number ranges, businesses)
           ListTile(
             leading: const Icon(Icons.print_rounded),
             title: const Text('Configure default printer'),
@@ -87,6 +101,9 @@ class AdminScreen extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.printerSettings),
           ),
           const Divider(),
+          // Owner/admin only: a waiter or cashier must never manage the team,
+          // roles, billing options or tables, even if Admin is allowed for them.
+          if (fullAccess) ...[
           ListTile(
             leading: const Icon(Icons.group_outlined),
             title: const Text('Manage Team members'),
@@ -123,6 +140,7 @@ class AdminScreen extends ConsumerWidget {
             ),
             const Divider(),
           ],
+          ], // end: owner/admin only (team, roles, billing, tables)
           ListTile(
               leading: const Icon(Icons.print_outlined),
               title: const Text('Printing & templates'),

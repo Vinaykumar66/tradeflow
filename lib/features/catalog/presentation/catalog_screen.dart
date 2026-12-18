@@ -108,6 +108,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           (p.barcode?.toLowerCase().contains(q) ?? false);
       final matchesCategory =
           _selectedCategory == null || p.category == _selectedCategory;
+      // ↓↓ [kept from before] old code, replaced below – safe to delete later
+      // [kept from before] return matchesSearch && matchesCategory;
+      // ↑↑ [kept from before] end
       final matchesType = _selectedType == null || p.itemType == _selectedType;
       return matchesSearch && matchesCategory && matchesType;
     }).toList();
@@ -130,8 +133,10 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   child: TextField(
                 controller: _searchCtrl,
                 decoration: InputDecoration(
-                    hintText:
-                        'Search short code, code, name, SKU or barcode...',
+                    // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                    // [kept from before] hintText: 'Search code, name, SKU or barcode...',
+                    // ↑↑ [kept from before] end
+                    hintText: 'Search short code, code, name, SKU or barcode...',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -151,6 +156,34 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             ]),
           ),
 
+          // ↓↓ [kept from before] old code, replaced below – safe to delete later
+          // [kept from before] // ── CATEGORY FILTER CHIPS ─────────────────────────────────────────
+          // [kept from before] if (categories.isNotEmpty)
+          // [kept from before] SizedBox(
+          // [kept from before] height: 48,
+          // [kept from before] child: ListView(
+          // [kept from before] scrollDirection: Axis.horizontal,
+          // [kept from before] padding:
+          // [kept from before] const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          // [kept from before] children: [
+          // [kept from before] FilterChip(
+          // [kept from before] label: const Text('All'),
+          // [kept from before] selected: _selectedCategory == null,
+          // [kept from before] onSelected: (_) =>
+          // [kept from before] setState(() => _selectedCategory = null)),
+          // [kept from before] const SizedBox(width: 8),
+          // [kept from before] ...categories.map((cat) => Padding(
+          // [kept from before] padding: const EdgeInsets.only(right: 8),
+          // [kept from before] child: FilterChip(
+          // [kept from before] label: Text(cat),
+          // [kept from before] selected: _selectedCategory == cat,
+          // [kept from before] onSelected: (_) =>
+          // [kept from before] setState(() => _selectedCategory = cat)),
+          // [kept from before] )),
+          // [kept from before] ],
+          // [kept from before] ),
+          // [kept from before] ),
+          // ↑↑ [kept from before] end
           // ── FILTER CHIPS: item type + category ────────────────────────────
           // Always shown (Goods / Services work even before any category
           // exists). No fixed height, so large fonts don't clip (R-30).
@@ -170,10 +203,13 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 
               // Category (only when products have categories)
               if (categories.isNotEmpty) ...[
-                const SizedBox(height: 24, child: VerticalDivider(width: 16)),
+                const SizedBox(
+                    height: 24, child: VerticalDivider(width: 16)),
                 _chip('All categories', _selectedCategory == null,
                     () => setState(() => _selectedCategory = null)),
-                ...categories.map((cat) => _chip(cat, _selectedCategory == cat,
+                ...categories.map((cat) => _chip(
+                    cat,
+                    _selectedCategory == cat,
                     () => setState(() => _selectedCategory = cat))),
               ],
             ]),

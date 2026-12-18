@@ -1,3 +1,4 @@
+import 'package:tradeflow/shared/widgets/responsive_body.dart';
 // Tables & KOT (hotels/restaurants).
 // Grid of tables: free or busy (open KOTs, amount, minutes since first KOT).
 //   • Free table → new KOT
@@ -333,7 +334,8 @@ class _TableOrdersScreenState extends ConsumerState<TableOrdersScreen> {
                 icon: const Icon(Icons.add_circle_outline),
                 onPressed: _addKot),
           ]),
-      body: _loading
+      // Wide screens: centred and compact
+      body: ResponsiveBody(maxWidth: 900, child: _loading
           ? const Center(child: CircularProgressIndicator())
           : _kots.isEmpty
               ? Center(
@@ -404,7 +406,7 @@ class _TableOrdersScreenState extends ConsumerState<TableOrdersScreen> {
                         ]),
                       ),
                   ],
-                ),
+                )),
       bottomNavigationBar: _kots.isEmpty
           ? null
           : SafeArea(

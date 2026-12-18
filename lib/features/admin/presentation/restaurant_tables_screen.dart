@@ -1,3 +1,4 @@
+import 'package:tradeflow/shared/widgets/responsive_body.dart';
 // Admin → Tables (hotels/restaurants): the fixed list of tables waiters pick
 // from when taking a KOT. Owner/admin add, edit, deactivate or delete.
 
@@ -5,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tradeflow/shared/utils/appbar_helper.dart';
-import 'package:tradeflow/shared/utils/helper.dart';
 import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../business/application/business_providers.dart';
@@ -73,7 +73,8 @@ class _RestaurantTablesScreenState
               controller: seatsCtrl,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(labelText: 'Seats (optional)'),
+              decoration:
+                  const InputDecoration(labelText: 'Seats (optional)'),
             ),
           ]),
         ),
@@ -175,25 +176,22 @@ class _RestaurantTablesScreenState
   // Delete one table, or all ticked ones (ids)
   Future<void> _deleteIds(BuildContext context, List<String> ids,
       {required String what}) async {
-    final ok = await onWillPop(context, 'Delete $what?',
-        'Old bills keep their table number. To hide a table for a while, switch it off instead.');
-
-    // showDialog<bool>(
-    //   context: context,
-    //   builder: (ctx) => AlertDialog(
-    //     title: Text('Delete $what?'),
-    //     content: const Text(
-    //         'Old bills keep their table number. To hide a table for a while, switch it off instead.'),
-    //     actions: [
-    //       TextButton(
-    //           onPressed: () => Navigator.pop(ctx, false),
-    //           child: const Text('Cancel')),
-    //       FilledButton(
-    //           onPressed: () => Navigator.pop(ctx, true),
-    //           child: const Text('Delete')),
-    //     ],
-    //   ),
-    // );
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete $what?'),
+        content: const Text(
+            'Old bills keep their table number. To hide a table for a while, switch it off instead.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Delete')),
+        ],
+      ),
+    );
     if (ok != true) return;
     try {
       await ref.read(restaurantTableRepositoryProvider).deleteTables(ids);
@@ -222,9 +220,7 @@ class _RestaurantTablesScreenState
         list.sort((a, b) => byNo(b, a));
       case _TableSort.area:
         list.sort((a, b) {
-          final c = (a.area ?? '')
-              .toLowerCase()
-              .compareTo((b.area ?? '').toLowerCase());
+          final c = (a.area ?? '').toLowerCase().compareTo((b.area ?? '').toLowerCase());
           return c != 0 ? c : byNo(a, b);
         });
     }
@@ -246,10 +242,8 @@ class _RestaurantTablesScreenState
           actions: [
             if (selecting) ...[
               IconButton(
-                  tooltip:
-                      allVisibleTicked ? 'Clear selection' : 'Select all shown',
-                  icon: Icon(
-                      allVisibleTicked ? Icons.deselect : Icons.select_all),
+                  tooltip: allVisibleTicked ? 'Clear selection' : 'Select all shown',
+                  icon: Icon(allVisibleTicked ? Icons.deselect : Icons.select_all),
                   onPressed: () => setState(() {
                         if (allVisibleTicked) {
                           _selected.clear();
@@ -279,7 +273,9 @@ class _RestaurantTablesScreenState
                   onPressed: () => _addRange(context, tables)),
             ],
           ]),
-      body: DraggableFabArea(
+      body: ResponsiveBody(
+          maxWidth: 900,
+          child: DraggableFabArea(
         fab: FloatingActionButton.extended(
             onPressed: () => _edit(context),
             icon: const Icon(Icons.add),
@@ -395,8 +391,7 @@ class _RestaurantTablesScreenState
                                                     Icons.delete_outline),
                                                 onPressed: () => _deleteIds(
                                                     context, [t.id],
-                                                    what:
-                                                        'table ${t.tableNo}')),
+                                                    what: 'table ${t.tableNo}')),
                                           ]),
                               );
                             },
@@ -404,7 +399,7 @@ class _RestaurantTablesScreenState
                   ),
                 ]),
         ),
-      ),
+      )),
     );
   }
 }
