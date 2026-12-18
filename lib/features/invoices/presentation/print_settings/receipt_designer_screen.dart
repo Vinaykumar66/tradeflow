@@ -482,6 +482,7 @@ class _ReceiptDesignerScreenState extends ConsumerState<ReceiptDesignerScreen> {
         final design = TemplateConfig(_layout, {
           ...editor.overrides,
           'text_blocks': biz?.printPrefs['text_blocks'] ?? const [],
+          'hide_bundle_items': biz?.printPrefs['hide_bundle_items'] == true,
         });
         List<PrintLine> lines;
         try {

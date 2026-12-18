@@ -155,6 +155,8 @@ class TemplateRepository {
     final prefs =
         Map<String, dynamic>.from((biz['print_prefs'] as Map?) ?? const {});
     overrides['text_blocks'] = prefs['text_blocks'] ?? const [];
+    // Printer settings switch, shared by every layout (saved in the snapshot)
+    overrides['hide_bundle_items'] = prefs['hide_bundle_items'] == true;
     return TemplateConfig(layout, overrides);
   }
 

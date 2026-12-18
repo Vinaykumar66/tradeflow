@@ -77,8 +77,16 @@ class InvoiceView {
     final items = <Map<String, String>>[];
     var qtyTotal = 0.0, mrpValue = 0, exact = 0, taxable = 0;
 
+    // Printer settings → "Show bundle items on the bill" off: the Rs 0
+    // item lines of a bundle are not printed (the bundle line is).
+    final hideBundleItems = cfg.flag('hide_bundle_items');
     for (var i = 0; i < inv.items.length; i++) {
       final it = inv.items[i];
+      if (hideBundleItems &&
+          it.bundleProductId != null &&
+          it.lineTotal == 0) {
+        continue;
+      }
       final tx = it.lineTotal - it.taxAmount;
       final rateIn = it.taxInclusive
           ? it.unitPrice
@@ -101,7 +109,8 @@ class InvoiceView {
       taxable += tx;
 
       items.add({
-        'sl': '${i + 1}',
+        // 'sl': '${i + 1}',
+        'sl': '${items.length + 1}', // counts printed lines only
         'name': it.name,
         'hsn': it.hsnSacCode ?? '',
         'per': it.unit,
