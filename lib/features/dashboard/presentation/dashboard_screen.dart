@@ -9,6 +9,9 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../features/business/application/business_providers.dart';
 import '../application/dashboard_providers.dart';
 import '../../invoices/application/invoice_providers.dart';
+// Quick actions follow Permission Settings
+import '../../../core/constants/permission_keys.dart';
+import '../../admin/application/permission_providers.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -19,6 +22,15 @@ class DashboardScreen extends ConsumerWidget {
     final sym = biz?.currencySymbol ?? '';
     final lakh = biz?.useLakhFormat ?? false;
     final statsAsync = ref.watch(dashboardStatsProvider);
+    // Show a quick action only if the role may Create on that screen
+    // (owner/admin always can – D-28)
+    final canInvoice = ref.watch(hasScreenPermissionProvider(
+        AppScreenKeys.invoices, PermissionAction.create));
+    final canProduct = ref.watch(hasScreenPermissionProvider(
+        AppScreenKeys.catalog, PermissionAction.create));
+    final canCustomer = ref.watch(hasScreenPermissionProvider(
+        AppScreenKeys.customers, PermissionAction.create));
+    final anyAction = canInvoice || canProduct || canCustomer;
 
     // Convenience fomatter
     String fmt(int v) => CurrencyFormatter.format(v, sym: sym, lakh: lakh);
@@ -39,23 +51,47 @@ class DashboardScreen extends ConsumerWidget {
                 Text(_greeting(), style: const TextStyle(color: Colors.grey)),
                 const SizedBox(height: 20),
 
-                _sectionLabel('Quick Actions'),
-                const SizedBox(height: 8),
-                Row(children: [
-                  _quickAction(context,
-                      label: 'New Invoice',
-                      icon: Icons.add_circle_outline,
-                      route: AppRoutes.createInvoice),
-                  _quickAction(context,
-                      label: 'Add Product',
-                      icon: Icons.storefront_outlined,
-                      route: AppRoutes.addProduct),
-                  _quickAction(context,
-                      label: 'Add Customer',
-                      icon: Icons.person_add_outlined,
-                      route: AppRoutes.addCustomer),
-                ]),
-                const SizedBox(height: 20),
+                // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                // _sectionLabel('Quick Actions'),
+                // const SizedBox(height: 8),
+                // Row(children: [
+                //   _quickAction(context,
+                //       label: 'New Invoice',
+                //       icon: Icons.add_circle_outline,
+                //       route: AppRoutes.createInvoice),
+                //   _quickAction(context,
+                //       label: 'Add Product',
+                //       icon: Icons.storefront_outlined,
+                //       route: AppRoutes.addProduct),
+                //   _quickAction(context,
+                //       label: 'Add Customer',
+                //       icon: Icons.person_add_outlined,
+                //       route: AppRoutes.addCustomer),
+                // ]),
+                // const SizedBox(height: 20),
+                // ↑↑ [kept from before] end
+                if (anyAction) ...[
+                  _sectionLabel('Quick Actions'),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    if (canInvoice)
+                      _quickAction(context,
+                          label: 'New Invoice',
+                          icon: Icons.add_circle_outline,
+                          route: AppRoutes.createInvoice),
+                    if (canProduct)
+                      _quickAction(context,
+                          label: 'Add Product',
+                          icon: Icons.storefront_outlined,
+                          route: AppRoutes.addProduct),
+                    if (canCustomer)
+                      _quickAction(context,
+                          label: 'Add Customer',
+                          icon: Icons.person_add_outlined,
+                          route: AppRoutes.addCustomer),
+                  ]),
+                  const SizedBox(height: 20),
+                ],
                 // Revenue cards — 3 in a row
                 _sectionLabel('Revenue'),
                 const SizedBox(height: 8),

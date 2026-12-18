@@ -10,7 +10,22 @@ class StockUpdateSheet extends ConsumerStatefulWidget {
   final Product product;
   const StockUpdateSheet({super.key, required this.product});
 
-  static Future<void> show(BuildContext context, Product product) =>
+  // ↓↓ [kept from before] old code, replaced below – safe to delete later
+  // static Future<void> show(BuildContext context, Product product) =>
+  //     showModalBottomSheet(
+  // ↑↑ [kept from before] end
+  static Future<void> show(BuildContext context, Product product) async {
+    // Services, bundles and "no stock" items have no stock to change
+    // (the database also refuses it). Also covers barcode scan.
+    if (product.stockStatus == StockStatus.notTracked) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('${product.name} does not track stock')));
+      return;
+    }
+    return _openSheet(context, product);
+  }
+
+  static Future<void> _openSheet(BuildContext context, Product product) =>
       showModalBottomSheet(
           context: context,
           isScrollControlled: true,

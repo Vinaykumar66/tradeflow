@@ -74,6 +74,7 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
     return Scaffold(
       appBar: CustomAppBar(
         title: 'Invoices',
+        showBackButton: false,
         actions: [
           if (biz?.isRestaurant ?? false)
             Padding(

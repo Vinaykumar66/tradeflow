@@ -6,13 +6,29 @@ import '../../../shared/models/product.dart';
 
 part 'inventory_providers.g.dart';
 
+// ↓↓ [kept from before] old code, replaced below – safe to delete later
+// @riverpod
+// Stream<List<Product>> inventoryList(InventoryListRef ref) {
+//   final biz = ref.watch(activeBusinessProvider).asData?.value?.id;
+//   if (biz == null) {
+//     return const Stream.empty();
+//   }
+//   return ref.watch(productRepositoryProvider).streamProducts(biz);
+// }
+// ↑↑ [kept from before] end
 @riverpod
-Stream<List<Product>> inventoryList(InventoryListRef ref) {
+Stream<List<Product>> inventoryList(InventoryListRef ref) async* {
   final biz = ref.watch(activeBusinessProvider).asData?.value?.id;
   if (biz == null) {
-    return const Stream.empty();
+    yield []; // R-16: empty list, not Stream.empty() (avoids endless loading)
+    return;
   }
-  return ref.watch(productRepositoryProvider).streamProducts(biz);
+  // Inventory shows only items that track stock.
+  // Services, bundles and "no stock" items are hidden here.
+  yield* ref.watch(productRepositoryProvider).streamProducts(biz).map(
+      (list) => list
+          .where((p) => p.stockStatus != StockStatus.notTracked)
+          .toList());
 }
 
 @riverpod

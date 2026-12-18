@@ -6,7 +6,7 @@ part of 'inventory_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$inventoryListHash() => r'1e7241ee7e739a9e755eb708a1a837b317805666';
+String _$inventoryListHash() => r'5f8c8e8fc2bd2f8ce519883cae9a37c81fa54c2c';
 
 /// See also [inventoryList].
 @ProviderFor(inventoryList)
