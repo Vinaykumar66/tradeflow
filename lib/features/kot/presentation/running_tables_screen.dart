@@ -1,3 +1,5 @@
+import 'package:tradeflow/core/router/app_router.dart';
+import 'package:tradeflow/shared/utils/active_tab.dart';
 import 'package:tradeflow/shared/widgets/responsive_body.dart';
 // Tables & KOT (hotels/restaurants).
 // Grid of tables: free or busy (open KOTs, amount, minutes since first KOT).
@@ -52,7 +54,7 @@ class _RunningTablesScreenState extends ConsumerState<RunningTablesScreen> {
     final biz = ref.watch(activeBusinessProvider).asData?.value;
     final tablesAsync = ref.watch(activeTablesProvider);
     final kots = ref.watch(openKotsProvider).asData?.value ?? const <Invoice>[];
-
+    final tab = activeTabPath(context);
     // Open KOTs grouped by table
     final byTable = <String, List<Invoice>>{};
     for (final k in kots) {
@@ -60,9 +62,9 @@ class _RunningTablesScreenState extends ConsumerState<RunningTablesScreen> {
     }
 
     return Scaffold(
-      appBar: const CustomAppBar(
+      appBar: CustomAppBar(
         title: 'Tables & KOT',
-        showBackButton: false,
+        showBackButton: tab == AppRoutes.kot ? false : true,
       ),
       body: tablesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),

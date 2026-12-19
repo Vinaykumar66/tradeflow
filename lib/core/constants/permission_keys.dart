@@ -13,6 +13,8 @@ abstract class AppScreenKeys {
   static const String purchases = 'purchases';
   // Hotels: Tables & KOT tab (own switch in Permission Settings)
   static const String kot = 'kot';
+  // Purchase Orders (PO, goods receipt, flip to bill) – D-42
+  static const String purchaseOrders = 'purchase_orders';
 }
 
 abstract class AppFieldKeys {

@@ -9,6 +9,8 @@ import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/purchase_bill.dart';
 import '../../../core/utils/gst_period.dart';
 import '../data/purchase_bill_repository.dart';
+import '../../../core/constants/permission_keys.dart';
+import '../../admin/application/permission_providers.dart';
 
 class PurchaseBillsScreen extends ConsumerStatefulWidget {
   const PurchaseBillsScreen({super.key});
@@ -36,6 +38,13 @@ class _PurchaseBillsScreenState extends ConsumerState<PurchaseBillsScreen> {
         title: 'Purchase Bills',
         showBackButton: false,
         actions: [
+          // Purchase Orders (D-42), only for roles that may see them
+          if (ref.watch(hasScreenPermissionProvider(
+              AppScreenKeys.purchaseOrders, PermissionAction.view)))
+            IconButton(
+                icon: const Icon(Icons.assignment_outlined),
+                tooltip: 'Purchase Orders',
+                onPressed: () => context.push(AppRoutes.purchaseOrders)),
           IconButton(
               icon: const Icon(Icons.storefront_outlined),
               tooltip: 'Manage Vendors',

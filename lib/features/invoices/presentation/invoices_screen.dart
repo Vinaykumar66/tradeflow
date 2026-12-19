@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tradeflow/features/invoices/presentation/create_invoice_screen.dart';
+import 'package:tradeflow/shared/utils/active_tab.dart';
 import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/router/app_router.dart';
@@ -54,7 +55,7 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
     final lakh = biz?.useLakhFormat ?? false;
     // Use the invoices stream from the app layer.
     final all = ref.watch(invoiceListProvider()).asData?.value ?? [];
-
+    final tab = activeTabPath(context);
     // Filter by tab and search query
     List<Invoice> filter(String? status) {
       var list = status == null
@@ -74,7 +75,7 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
     return Scaffold(
       appBar: CustomAppBar(
         title: 'Invoices',
-        showBackButton: false,
+        showBackButton: tab == AppRoutes.invoices ? false : true,
         actions: [
           if (biz?.isRestaurant ?? false)
             Padding(

@@ -66,6 +66,10 @@ import 'router_notifier.dart';
 import '../constants/permission_keys.dart';
 import '../../shared/widgets/require_permission.dart';
 import '../../features/kot/presentation/running_tables_screen.dart';
+// Purchase Orders (D-42)
+import '../../features/purchase_orders/presentation/purchase_orders_screen.dart';
+import '../../features/purchase_orders/presentation/purchase_order_screen.dart';
+import '../../features/purchase_orders/presentation/gl_accounts_screen.dart';
 
 part 'app_router.g.dart';
 
@@ -120,6 +124,10 @@ abstract class AppRoutes {
   static const String numberRanges = '/admin/number-ranges';
   // Hotels: Tables & KOT (tab in the shell)
   static const String kot = '/kot';
+  // Purchase Orders (D-42): list, one PO (extra = PO id or null), GL accounts
+  static const String purchaseOrders = '/purchase-orders';
+  static const String purchaseOrderEdit = '/purchase-orders/edit';
+  static const String glAccounts = '/admin/gl-accounts';
 }
 
 // const _publicRoutes = [AppRoutes.login, AppRoutes.signup, AppRoutes.onboarding];
@@ -459,6 +467,27 @@ GoRouter appRouter(Ref ref) {
                 //     builder: (_, s) => PurchaseBillDetailScreen(
                 //         bill: s.extra as PurchaseBill)),
               ]),
+          // Purchase Orders (D-42) – guarded like the other screens (R-35)
+          GoRoute(
+              path: AppRoutes.purchaseOrders,
+              builder: (_, __) => const RequirePermission(
+                  screenKey: AppScreenKeys.purchaseOrders,
+                  action: PermissionAction.view,
+                  child: PurchaseOrdersScreen()),
+              routes: [
+                GoRoute(
+                    path: 'edit',
+                    builder: (_, s) => RequirePermission(
+                        screenKey: AppScreenKeys.purchaseOrders,
+                        // a new PO needs Create; an existing one opens with View
+                        action: s.extra == null
+                            ? PermissionAction.create
+                            : PermissionAction.view,
+                        child: PurchaseOrderScreen(poId: s.extra as String?))),
+              ]),
+          GoRoute(
+              path: AppRoutes.glAccounts,
+              builder: (_, __) => const GlAccountsScreen()),
           GoRoute(
             path: AppRoutes.vendorLedger,
             builder: (_, s) => VendorLedgerScreen(vendor: s.extra as Vendor),

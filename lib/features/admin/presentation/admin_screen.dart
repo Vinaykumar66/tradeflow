@@ -132,6 +132,16 @@ class AdminScreen extends ConsumerWidget {
               onTap: () => _open(context, const BillingOptionsScreen()),
             ),
             const Divider(),
+            // Purchase Orders: chart of accounts for PO lines and charges (D-44)
+            ListTile(
+              leading: const Icon(Icons.account_balance_outlined),
+              title: const Text('GL accounts'),
+              subtitle: const Text(
+                  'Expense and asset accounts for purchase orders'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.glAccounts),
+            ),
+            const Divider(),
             if (isRestaurant) ...[
               ListTile(
                 leading: const Icon(Icons.table_restaurant_outlined),

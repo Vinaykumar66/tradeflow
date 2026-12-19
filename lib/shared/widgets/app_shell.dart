@@ -159,6 +159,13 @@ const _allTabs = [
       screenKey: AppScreenKeys.purchases,
       icon: Icons.local_shipping_outlined,
       activeIcon: Icons.local_shipping),
+  // Purchase Orders (D-42): own switch in Permission Settings
+  _Tab(
+      path: AppRoutes.purchaseOrders,
+      label: 'Purchase Orders',
+      screenKey: AppScreenKeys.purchaseOrders,
+      icon: Icons.assignment_outlined,
+      activeIcon: Icons.assignment),
   _Tab(
       path: AppRoutes.admin,
       label: 'Settings',

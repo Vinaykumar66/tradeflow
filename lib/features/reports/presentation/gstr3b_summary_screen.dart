@@ -4,6 +4,8 @@ import '../application/gst_report_providers.dart';
 import '../data/csv_export_service.dart';
 import '../presentation/widget/gst_period_picker.dart';
 import '../../business/application/business_providers.dart';
+import '../../purchase_orders/application/purchase_order_providers.dart';
+import '../../purchase_orders/domain/purchase_order_models.dart';
 
 // Step 5: business cannot claim input tax credit (Billing options)
 Widget itcNotAllowedBanner(int purchaseTaxPaise) => Container(
@@ -32,6 +34,16 @@ class Gstr3bSummaryScreen extends ConsumerWidget {
     //commented on 07/10/2026
 
     final dataAsync = ref.watch(gstr3bDataProvider);
+    // Non-deductible input tax of the period (PO lines / bill lines, D-46)
+    final bizIdForItc = ref.watch(activeBusinessProvider).asData?.value?.id;
+    final blocked = bizIdForItc == null
+        ? ItcBlocked.zero
+        : ref
+                .watch(itcBlockedProvider(
+                    (bizId: bizIdForItc, start: period.start, end: period.end)))
+                .asData
+                ?.value ??
+            ItcBlocked.zero;
     return Scaffold(
       appBar: AppBar(title: const Text('GSTR-3B - Tax Liability')),
       body: dataAsync.when(
@@ -73,6 +85,11 @@ class Gstr3bSummaryScreen extends ConsumerWidget {
           // dropped (R-07).
           final itcAllowed = ref.watch(activeBusinessProvider).asData?.value?.itcEligible ?? true;
           final purchaseTax = inCgst + inSgst + inIgst + inUgst;
+          // D-46: tax on lines marked non-deductible is never input credit
+          inCgst -= blocked.cgst;
+          inSgst -= blocked.sgst;
+          inIgst -= blocked.igst;
+          inUgst -= blocked.ugst;
           if (!itcAllowed) {
             inCgst = 0;
             inSgst = 0;
@@ -112,6 +129,8 @@ class Gstr3bSummaryScreen extends ConsumerWidget {
             _row('Output Tax (Sales)', _rs(taxLiability)),
             _row('Less: Credit Notes (Tax)', '-${_rs(cnTax)}'),
             _row('Net Output Tax', _rs(netOutputTax)),
+            if (itcAllowed && blocked.total > 0)
+              _row('Not claimed: non-deductible GST', _rs(blocked.total)),
             _row('Input Tax Credit (Purchases)', '-${_rs(totalInputTax)}'),
             const Divider(),
             _row('Net Tax Payable', _rs(netPayable), bold: true),

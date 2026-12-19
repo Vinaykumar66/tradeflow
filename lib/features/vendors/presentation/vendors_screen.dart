@@ -5,6 +5,7 @@ import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import 'package:tradeflow/shared/models/vendor.dart';
 import 'package:tradeflow/features/master_codes/presentation/master_code_field.dart';
+import 'package:tradeflow/shared/utils/active_tab.dart';
 import '../../../core/router/app_router.dart';
 import '../application/vendor_providers.dart';
 
@@ -41,11 +42,14 @@ class _VendorsScreenState extends ConsumerState<VendorsScreen> {
   @override
   Widget build(BuildContext context) {
     final vendorsAsync = ref.watch(vendorListProvider);
-
+    final tab = activeTabPath(context); // e.g. "/invoices"
+    // if (isTabActive(context, AppRoutes.kot)) {
+    //   // the user is on Tables & KOT or a screen opened from it
+    // }
     return Scaffold(
-      appBar: const CustomAppBar(
+      appBar: CustomAppBar(
         title: 'Vendors',
-        showBackButton: false,
+        showBackButton: tab == AppRoutes.vendors ? false : true,
       ),
       body: DraggableFabArea(
         fab: FloatingActionButton.extended(

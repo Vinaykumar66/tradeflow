@@ -1,3 +1,5 @@
+import 'package:tradeflow/core/router/app_router.dart';
+import 'package:tradeflow/shared/utils/active_tab.dart';
 import 'package:tradeflow/shared/widgets/responsive_body.dart';
 // New KOT for one table: waiter → items (short code search) → Save.
 // Waiter comes from Billing options:
@@ -165,7 +167,8 @@ class _KotScreenState extends ConsumerState<KotScreen> {
         printNote = ' (not printed: $e)';
       }
       if (!mounted) return;
-      _snack('KOT ${KotRepository.shortNo(kot)} saved for table '
+      _snack(
+          'KOT ${KotRepository.shortNo(kot)} saved for table '
           '${widget.table.tableNo}$printNote',
           error: printNote.isNotEmpty);
       Navigator.pop(context, kot);
@@ -221,97 +224,101 @@ class _KotScreenState extends ConsumerState<KotScreen> {
   @override
   Widget build(BuildContext context) {
     final biz = ref.watch(activeBusinessProvider).asData?.value;
+    final tab = activeTabPath(context);
     String fmt(int p) => CurrencyFormatter.format(p,
         sym: biz?.currencySymbol ?? '', lakh: biz?.useLakhFormat ?? true);
     final total = _items.fold<int>(
         0, (s, it) => s + it.recalculate().lineTotal); // display only
 
     return Scaffold(
-      appBar: CustomAppBar(title: 'KOT · Table ${widget.table.tableNo}'),
+      appBar: CustomAppBar(
+        title: 'KOT · Table ${widget.table.tableNo}',
+        showBackButton: tab == AppRoutes.kot ? false : true,
+      ),
       body: ResponsiveBody(
           maxWidth: 760,
           child: Column(children: [
-        _waiterSection(),
-        // Search by short code / name → adds the item
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-          child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48)),
-            icon: const Icon(Icons.search),
-            label: const Text('Add item (short code, name…)'),
-            onPressed: _pickItems,
-          ),
-        ),
-        Expanded(
-          child: _items.isEmpty
-              ? const Center(
-                  child: Text('No items yet',
-                      style: TextStyle(color: Colors.grey)))
-              : ListView.separated(
-                  itemCount: _items.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (_, i) {
-                    final it = _items[i];
-                    return ListTile(
-                      title: Text(it.name,
-                          maxLines: 2, overflow: TextOverflow.ellipsis),
-                      subtitle: Text(fmt(it.unitPrice)),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                            tooltip: 'Less',
-                            icon: const Icon(Icons.remove_circle_outline),
-                            onPressed: () => _changeQty(i, -1)),
-                        Text(
-                            it.quantity == it.quantity.roundToDouble()
-                                ? it.quantity.toStringAsFixed(0)
-                                : it.quantity.toString(),
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.bold)),
-                        IconButton(
-                            tooltip: 'More',
-                            icon: const Icon(Icons.add_circle_outline),
-                            onPressed: () => _changeQty(i, 1)),
-                      ]),
-                    );
-                  },
-                ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-          child: TextField(
-            controller: _noteCtrl,
-            decoration: const InputDecoration(
-                labelText: 'Note for kitchen (optional)',
-                hintText: 'e.g. less spicy, no onion',
-                border: OutlineInputBorder(),
-                isDense: true),
-          ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(children: [
-              Expanded(
-                child: Text(
-                    '${_items.length} items · ${fmt(total)}',
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
+            _waiterSection(),
+            // Search by short code / name → adds the item
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48)),
+                icon: const Icon(Icons.search),
+                label: const Text('Add item (short code, name…)'),
+                onPressed: _pickItems,
               ),
-              FilledButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: _saving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.send),
-                label: const Text('Save KOT'),
+            ),
+            Expanded(
+              child: _items.isEmpty
+                  ? const Center(
+                      child: Text('No items yet',
+                          style: TextStyle(color: Colors.grey)))
+                  : ListView.separated(
+                      itemCount: _items.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, i) {
+                        final it = _items[i];
+                        return ListTile(
+                          title: Text(it.name,
+                              maxLines: 2, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(fmt(it.unitPrice)),
+                          trailing:
+                              Row(mainAxisSize: MainAxisSize.min, children: [
+                            IconButton(
+                                tooltip: 'Less',
+                                icon: const Icon(Icons.remove_circle_outline),
+                                onPressed: () => _changeQty(i, -1)),
+                            Text(
+                                it.quantity == it.quantity.roundToDouble()
+                                    ? it.quantity.toStringAsFixed(0)
+                                    : it.quantity.toString(),
+                                style: const TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold)),
+                            IconButton(
+                                tooltip: 'More',
+                                icon: const Icon(Icons.add_circle_outline),
+                                onPressed: () => _changeQty(i, 1)),
+                          ]),
+                        );
+                      },
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              child: TextField(
+                controller: _noteCtrl,
+                decoration: const InputDecoration(
+                    labelText: 'Note for kitchen (optional)',
+                    hintText: 'e.g. less spicy, no onion',
+                    border: OutlineInputBorder(),
+                    isDense: true),
               ),
-            ]),
-          ),
-        ),
-      ])),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(children: [
+                  Expanded(
+                    child: Text('${_items.length} items · ${fmt(total)}',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                  FilledButton.icon(
+                    onPressed: _saving ? null : _save,
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.send),
+                    label: const Text('Save KOT'),
+                  ),
+                ]),
+              ),
+            ),
+          ])),
     );
   }
 }

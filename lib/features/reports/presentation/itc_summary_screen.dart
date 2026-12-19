@@ -4,6 +4,8 @@ import '../../../features/business/application/business_providers.dart';
 import '../../purchases/data/purchase_bill_repository.dart';
 import '../application/gst_report_providers.dart';
 import '../presentation/widget/gst_period_picker.dart';
+import '../../purchase_orders/application/purchase_order_providers.dart';
+import '../../purchase_orders/domain/purchase_order_models.dart';
 
 class ItcSummaryScreen extends ConsumerWidget {
   const ItcSummaryScreen({super.key});
@@ -29,6 +31,24 @@ class ItcSummaryScreen extends ConsumerWidget {
                   igst += b.igstTotal;
                   ugst += b.ugstTotal;
                 }
+                // ↓↓ [kept from before] old code, replaced below – safe to delete later
+                // [kept from before] final totalItc = cgst + sgst + igst + ugst;
+                // ↑↑ [kept from before] end
+                // D-46: tax on non-deductible lines is shown but not claimed
+                final blocked = ref
+                        .watch(itcBlockedProvider((
+                          bizId: bizId,
+                          start: period.start,
+                          end: period.end
+                        )))
+                        .asData
+                        ?.value ??
+                    ItcBlocked.zero;
+                final purchaseTax = cgst + sgst + igst + ugst;
+                cgst -= blocked.cgst;
+                sgst -= blocked.sgst;
+                igst -= blocked.igst;
+                ugst -= blocked.ugst;
                 final totalItc = cgst + sgst + igst + ugst;
 
                 // Step 5: business cannot claim ITC (Billing options)
@@ -67,6 +87,11 @@ class ItcSummaryScreen extends ConsumerWidget {
                   _row('IGST Credit', 'Rs.${(igst / 100).toStringAsFixed(2)}'),
                   _row('UGST Credit', 'Rs.${(ugst / 100).toStringAsFixed(2)}'),
                   const Divider(),
+                  // D-46: purchase tax split into claimable / not claimable
+                  _row('GST on purchase bills',
+                      'Rs.${(purchaseTax / 100).toStringAsFixed(2)}'),
+                  _row('Less: non-deductible GST',
+                      '-Rs.${(blocked.total / 100).toStringAsFixed(2)}'),
                   _row('Total Input Tax Credit',
                       'Rs.${(totalItc / 100).toStringAsFixed(2)}',
                       bold: true),

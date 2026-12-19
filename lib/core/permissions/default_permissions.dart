@@ -66,6 +66,13 @@ class DefaultPermissions {
               canCreate: true,
               canEdit: true,
               canDelete: true),
+          // Purchase Orders (D-42)
+          const ScreenPermission(
+              screenKey: AppScreenKeys.purchaseOrders,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
         ],
         fields: [
           // Admin sees all sensitive fields
