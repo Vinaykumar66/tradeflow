@@ -426,8 +426,9 @@ class _PoCostSheetState extends State<_PoCostSheet> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Spread over the items (landed cost)'),
-                    subtitle:
-                        const Text('Off = post this cost to a GL account'),
+                    subtitle: const Text(
+                        // Off = post this cost to a GL account\n
+                        'On: The charge becomes part of what the goods really cost you. For example, ₹1,000 of freight on an order of ₹30,000 item A + ₹10,000 item B is shared by value: ₹750 to A and ₹250 to B. \nThe Summary tab then shows each item(s) landed cost, including any non-deductible GST.\nOff: The charge is booked to a GL account as an expense (for example, 5100 Freight inward).'),
                     value: c.allocateToItems,
                     onChanged: ro
                         ? null
@@ -447,6 +448,8 @@ class _PoCostSheetState extends State<_PoCostSheet> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('GST is deductible (claim ITC)'),
+                    subtitle: const Text(
+                        'Select if the GST paid on this item is eligible for input tax credit (ITC).'),
                     value: c.itcEligible,
                     onChanged:
                         ro ? null : (v) => setState(() => c.itcEligible = v),

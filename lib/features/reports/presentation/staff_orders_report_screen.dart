@@ -14,6 +14,8 @@ import '../../admin/application/permission_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../business/application/business_providers.dart';
 import '../data/staff_orders_repository.dart';
+import '../application/report_access.dart';
+import '../../../core/constants/permission_keys.dart';
 
 class StaffOrdersReportScreen extends ConsumerStatefulWidget {
   const StaffOrdersReportScreen({super.key});
@@ -167,14 +169,26 @@ class _StaffOrdersReportScreenState
 
   @override
   Widget build(BuildContext context) {
-    // Owner/admin only (D-28) – staff assessment data
-    final role = ref.watch(currentMemberProvider).asData?.value?.roleValue;
-    if (!isFullAccessRole(role)) {
+    // ↓↓ [kept from before] old check: owner/admin only
+    // // Owner/admin only (D-28) – staff assessment data
+    // final role = ref.watch(currentMemberProvider).asData?.value?.roleValue;
+    // if (!isFullAccessRole(role)) {
+    //   return Scaffold(
+    //     appBar: CustomAppBar(title: 'Staff orders report'),
+    //     // AppBar(title: const Text('Staff orders report')),
+    //     body:
+    //         Center(child: Text('Only the owner or admin can see this report.')),
+    //   );
+    // }
+    // ↑↑ [kept from before] end
+    // Permission Settings → STAFF ORDERS REPORT → View (owner/admin always)
+    if (!ref.watch(reportAccessProvider(AppScreenKeys.reportsStaff))) {
       return Scaffold(
         appBar: CustomAppBar(title: 'Staff orders report'),
-        // AppBar(title: const Text('Staff orders report')),
-        body:
-            Center(child: Text('Only the owner or admin can see this report.')),
+        body: const Center(
+            child: Text('No access to this report.\n'
+                'Ask the owner or admin to allow it in Permission Settings.',
+                textAlign: TextAlign.center)),
       );
     }
 

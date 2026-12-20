@@ -60,6 +60,8 @@ import '../../features/reports/presentation/gst_compliance_screen.dart';
 import '../../features/reports/presentation/gstr1_report_screen.dart';
 import '../../features/reports/presentation/hsn_summary_screen.dart';
 import '../../features/reports/presentation/gstr3b_summary_screen.dart';
+import '../../features/reports/presentation/staff_orders_report_screen.dart';
+import '../../features/reports/application/report_access.dart';
 import '../../features/invoices/presentation/print_settings/print_settings_screen.dart';
 
 import 'router_notifier.dart';
@@ -105,6 +107,8 @@ abstract class AppRoutes {
   static const String gstr1Report = '/reports/gst/gstr1';
   static const String hsnSummary = '/reports/gst/hsn';
   static const String gstr3bSummary = '/reports/gst/gstr3b';
+  // Hotels: staff orders report (moved from Admin to Reports)
+  static const String staffOrdersReport = '/reports/staff-orders';
   static const String joinBusiness = '/join-business';
   static const String manageTeamMembers = '/admin/manage-team';
   static const String vendors = '/vendors';
@@ -418,18 +422,47 @@ GoRouter appRouter(Ref ref) {
           GoRoute(
               path: AppRoutes.thermalPairing,
               builder: (_, __) => const ThermalPrinterPairingScreen()),
+          // ↓↓ [kept from before] old code, replaced below – safe to delete later
+          // GoRoute(
+          //     path: AppRoutes.gstCompliance,
+          //     builder: (_, __) => const GstComplianceScreen()),
+          // GoRoute(
+          //     path: AppRoutes.gstr1Report,
+          //     builder: (_, __) => const Gstr1ReportScreen()),
+          // GoRoute(
+          //     path: AppRoutes.hsnSummary,
+          //     builder: (_, __) => const HsnSummaryScreen()),
+          // GoRoute(
+          //     path: AppRoutes.gstr3bSummary,
+          //     builder: (_, __) => const Gstr3bSummaryScreen()),
+          // ↑↑ [kept from before] end
+          // GST reports: need Permission Settings → GST REPORTS → View
           GoRoute(
               path: AppRoutes.gstCompliance,
-              builder: (_, __) => const GstComplianceScreen()),
+              builder: (_, __) => const RequireReportAccess(
+                  reportKey: AppScreenKeys.reportsGst,
+                  child: GstComplianceScreen())),
           GoRoute(
               path: AppRoutes.gstr1Report,
-              builder: (_, __) => const Gstr1ReportScreen()),
+              builder: (_, __) => const RequireReportAccess(
+                  reportKey: AppScreenKeys.reportsGst,
+                  child: Gstr1ReportScreen())),
           GoRoute(
               path: AppRoutes.hsnSummary,
-              builder: (_, __) => const HsnSummaryScreen()),
+              builder: (_, __) => const RequireReportAccess(
+                  reportKey: AppScreenKeys.reportsGst,
+                  child: HsnSummaryScreen())),
           GoRoute(
               path: AppRoutes.gstr3bSummary,
-              builder: (_, __) => const Gstr3bSummaryScreen()),
+              builder: (_, __) => const RequireReportAccess(
+                  reportKey: AppScreenKeys.reportsGst,
+                  child: Gstr3bSummaryScreen())),
+          // Staff orders report: STAFF ORDERS REPORT → View
+          GoRoute(
+              path: AppRoutes.staffOrdersReport,
+              builder: (_, __) => const RequireReportAccess(
+                  reportKey: AppScreenKeys.reportsStaff,
+                  child: StaffOrdersReportScreen())),
           //   GoRoute(
           //       path: AppRoutes.joinBusiness,
           //       builder: (_, __) => const JoinBusinessScreen()),
