@@ -60,12 +60,24 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
 
   void _reload() {
     if (_bizId == null) return;
-    setState(() => _future = ref
+    // ↓↓ [kept from before] the arrow returned the Future from setState,
+    // which Flutter refuses (assert) → the screen never rebuilt → endless spinner
+    // setState(() => _future = ref
+    //     .read(purchaseOrderRepositoryProvider)
+    //     .forReport(_bizId!, _from, _to)
+    //     .then((all) => all
+    //         .where((p) => p.status != kPoDraft && p.status != kPoCancelled)
+    //         .toList()));
+    // ↑↑ [kept from before] end
+    final future = ref
         .read(purchaseOrderRepositoryProvider)
         .forReport(_bizId!, _from, _to)
         .then((all) => all
             .where((p) => p.status != kPoDraft && p.status != kPoCancelled)
-            .toList()));
+            .toList());
+    setState(() {
+      _future = future;
+    });
   }
 
   Future<void> _pickRange() async {

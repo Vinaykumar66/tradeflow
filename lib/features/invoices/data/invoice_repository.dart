@@ -36,6 +36,7 @@ class InvoiceRepository implements IInvoiceRepository {
         kDocTypeEstimate => 'EST',
         kDocTypeQuotation => 'QUO',
         kDocTypeCreditNote => 'CN',
+        kDocTypeSalesOrder => 'SO', // Phase B: SO/2026/0001
         _ => 'DOC',
       };
       final seqResult = await supabase.rpc('get_next_document_number', params: {

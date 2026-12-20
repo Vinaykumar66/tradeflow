@@ -29,7 +29,13 @@ class _BillAgainstPoScreenState extends ConsumerState<BillAgainstPoScreen> {
   String _q = '';
 
   void _reload() {
-    if (_bizId != null) setState(() => _future = _repo.billable(_bizId!));
+    // [kept from before] if (_bizId != null) setState(() => _future = _repo.billable(_bizId!));
+    // (an arrow here returns the Future from setState → Flutter assert)
+    if (_bizId == null) return;
+    final future = _repo.billable(_bizId!);
+    setState(() {
+      _future = future;
+    });
   }
 
   Future<void> _open(PurchaseOrder po) async {
