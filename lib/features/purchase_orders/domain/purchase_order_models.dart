@@ -30,7 +30,7 @@ String accountLabel(String a) => switch (a) {
 String poStatusLabel(String s) => switch (s) {
       kPoDraft => 'Draft',
       kPoReleased => 'Released',
-      kPoPartReceived => 'Part received',
+      kPoPartReceived => 'Partly received',
       kPoReceived => 'Received',
       kPoClosed => 'Closed',
       kPoCancelled => 'Cancelled',
@@ -269,7 +269,8 @@ class PoLine {
         ..ugst = _int(r['ugst_amount'])
         ..lineTotal = _int(r['line_total']);
 
-  Map<String, dynamic> toInsertMap(String poId, String businessId, int lineNo) =>
+  Map<String, dynamic> toInsertMap(
+          String poId, String businessId, int lineNo) =>
       {
         'po_id': poId,
         'business_id': businessId,
@@ -468,7 +469,8 @@ class PurchaseOrder {
       status == kPoReleased ||
       status == kPoPartReceived ||
       status == kPoReceived;
-  bool get canReceive => (status == kPoReleased || status == kPoPartReceived) &&
+  bool get canReceive =>
+      (status == kPoReleased || status == kPoPartReceived) &&
       lines.any((l) => l.openToReceive > 0);
   // a closed PO can still bill what was received
   bool get canBill =>
@@ -612,10 +614,8 @@ class GoodsReceipt {
         notes: r['notes'] as String?,
         lines: [
           for (final i in (r['goods_receipt_items'] as List? ?? const []))
-            GoodsReceiptLine(
-                (i as Map)['po_item_id'] as String? ?? '',
-                i['name'] as String? ?? '',
-                _dbl(i['quantity'])),
+            GoodsReceiptLine((i as Map)['po_item_id'] as String? ?? '',
+                i['name'] as String? ?? '', _dbl(i['quantity'])),
         ],
       );
 }

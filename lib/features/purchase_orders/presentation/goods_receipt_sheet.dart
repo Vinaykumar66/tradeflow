@@ -104,7 +104,8 @@ class _GoodsReceiptSheetState extends State<_GoodsReceiptSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                  Text('Receive goods – ${widget.po.poNumber}',
+                  // [kept from before] Text('Receive goods – ${widget.po.poNumber}',
+                  Text('Goods / service receipt – ${widget.po.poNumber}',
                       style: Theme.of(context).textTheme.titleMedium),
                   const Text(
                       'Stock goes up now for Stock lines. GL lines are only confirmed.',
@@ -145,19 +146,21 @@ class _GoodsReceiptSheetState extends State<_GoodsReceiptSheet> {
                                         fontWeight: FontWeight.w600)),
                                 Text(
                                     'Ordered ${_n(l.quantity)} · received ${_n(l.receivedQty)}'
-                                    '${l.accountType == kAcctGl ? ' · GL' : ''}',
+                                    // [kept from before] '${l.accountType == kAcctGl ? ' · GL' : ''}',
+                                    '${l.accountType == kAcctGl ? ' · service / expense' : ''}',
                                     style: const TextStyle(
                                         fontSize: 11, color: Colors.grey)),
                               ])),
                           const SizedBox(width: 8),
                           SizedBox(
-                              width: 90,
+                              width: 150,
                               child: TextField(
+                                  // intrinsicWidth: true,
                                   controller: _qty[l.id],
                                   keyboardType: kb,
                                   textAlign: TextAlign.right,
                                   decoration: InputDecoration(
-                                      labelText: 'Now (${l.unit})',
+                                      labelText: 'Receive (${l.unit})',
                                       isDense: true))),
                         ])),
                   TextField(

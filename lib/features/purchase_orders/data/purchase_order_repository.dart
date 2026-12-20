@@ -355,6 +355,70 @@ class PurchaseOrderRepository {
     return billId;
   }
 
+  // ── Goods Receipt tab: released POs with open lines (no prices shown) ──
+  Future<List<PurchaseOrder>> openForReceipt(String businessId) async {
+    final rows = await supabase
+        .from('purchase_orders')
+        .select('*, purchase_order_items(*)')
+        .eq('business_id', businessId)
+        .inFilter('status', [kPoReleased, kPoPartReceived])
+        .order('po_date');
+    return [
+      for (final r in rows)
+        PurchaseOrder.fromMap(r)
+          ..lines = [
+            for (final i in (r['purchase_order_items'] as List? ?? const []))
+              PoLine.fromMap(Map<String, dynamic>.from(i as Map))
+          ]
+    ];
+  }
+
+  /// Latest receipts of the business (Goods Receipt tab → Receipts)
+  Future<List<({GoodsReceipt grn, String poId, String poNumber, String vendor})>>
+      recentReceipts(String businessId, {int limit = 100}) async {
+    final rows = await supabase
+        .from('goods_receipts')
+        .select('*, goods_receipt_items(po_item_id, name, quantity), '
+            'purchase_orders(po_number, vendor_name)')
+        .eq('business_id', businessId)
+        .order('receipt_date', ascending: false)
+        .limit(limit);
+    return [
+      for (final r in rows)
+        (
+          grn: GoodsReceipt.fromMap(r),
+          poId: r['po_id'] as String,
+          poNumber: (r['purchase_orders'] as Map?)?['po_number'] as String? ?? '',
+          vendor: (r['purchase_orders'] as Map?)?['vendor_name'] as String? ?? '',
+        )
+    ];
+  }
+
+  // ── Bill against PO (Purchases): POs with received-not-billed lines or
+  //    unbilled charges, for bill posters without PO access ──
+  Future<List<PurchaseOrder>> billable(String businessId) async {
+    final rows = await supabase
+        .from('purchase_orders')
+        .select('*, purchase_order_items(*), purchase_order_costs(*)')
+        .eq('business_id', businessId)
+        .inFilter('status', [kPoReleased, kPoPartReceived, kPoReceived, kPoClosed])
+        .neq('billing_status', kBillFull)
+        .order('po_date');
+    final list = [
+      for (final r in rows)
+        PurchaseOrder.fromMap(r)
+          ..lines = [
+            for (final i in (r['purchase_order_items'] as List? ?? const []))
+              PoLine.fromMap(Map<String, dynamic>.from(i as Map))
+          ]
+          ..costs = [
+            for (final c in (r['purchase_order_costs'] as List? ?? const []))
+              PoCost.fromMap(Map<String, dynamic>.from(c as Map))
+          ]
+    ];
+    return list.where((p) => p.lines.any((l) => l.openToBill > 0)).toList();
+  }
+
   // ── PO reports: POs with their lines, by PO date ──
   Future<List<PurchaseOrder>> forReport(
       String businessId, DateTime from, DateTime to) async {

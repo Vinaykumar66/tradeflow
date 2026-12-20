@@ -15,6 +15,8 @@ import '../../invoices/presentation/create_invoice_screen.dart';
 import '../../purchase_orders/presentation/purchase_orders_screen.dart'
     show PoStatusChip;
 import '../data/sales_order_repository.dart';
+import '../../../core/router/app_router.dart';
+import '../../../shared/utils/active_tab.dart';
 import 'sales_order_screen.dart';
 
 /// All sales orders of the active business (invalidate after a change)
@@ -157,7 +159,12 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
     ]);
 
     return Scaffold(
-      appBar: CustomAppBar(title: 'Sales Orders'),
+      // [kept from before] appBar: CustomAppBar(title: 'Sales Orders'),
+      // As its own tab (request 5) there is no back arrow; opened from
+      // Invoices it keeps one
+      appBar: CustomAppBar(
+          title: 'Sales Orders',
+          showBackButton: activeTabPath(context) != AppRoutes.salesOrders),
       body: canCreate
           ? DraggableFabArea(
               fab: FloatingActionButton.extended(
