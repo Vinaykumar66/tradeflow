@@ -26,12 +26,12 @@ import '../domain/purchase_order_models.dart';
 import 'flip_to_bill_screen.dart';
 import 'goods_receipt_sheet.dart';
 import 'po_line_sheets.dart';
+import 'po_pdf_preview_screen.dart';
 import 'purchase_orders_screen.dart' show PoStatusChip, poStatusColor;
 
 String _n(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
-String _d(DateTime? d) =>
-    d == null ? 'Not set' : '${d.day}/${d.month}/${d.year}';
+String _d(DateTime? d) => d == null ? 'Not set' : '${d.day}/${d.month}/${d.year}';
 
 class PurchaseOrderScreen extends ConsumerStatefulWidget {
   final String? poId; // null = new PO
@@ -59,6 +59,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   final _shipTo = TextEditingController();
   final _notes = TextEditingController();
   final _terms = TextEditingController();
+  final _headerText = TextEditingController(); // text for the vendor
 
   @override
   void initState() {
@@ -68,7 +69,14 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
 
   @override
   void dispose() {
-    for (final c in [_reference, _paymentTerms, _shipTo, _notes, _terms]) {
+    for (final c in [
+      _reference,
+      _paymentTerms,
+      _shipTo,
+      _notes,
+      _terms,
+      _headerText
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -97,6 +105,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
       _shipTo.text = po.shipTo ?? '';
       _notes.text = po.notes ?? '';
       _terms.text = po.terms ?? '';
+      _headerText.text = po.headerText ?? '';
       if (!mounted) return;
       setState(() {
         _po = po;
@@ -145,6 +154,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
     po.shipTo = _shipTo.text;
     po.notes = _notes.text;
     po.terms = _terms.text;
+    po.headerText = _headerText.text;
   }
 
   // ── actions ──────────────────────────────────────────────────────────
@@ -155,8 +165,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
     if (po.lines.any((l) => l.unitPrice <= 0 || l.quantity <= 0)) {
       return 'Every item needs a quantity and a rate.';
     }
-    if (po.lines
-        .any((l) => l.accountType == kAcctGl && l.glAccountId == null)) {
+    if (po.lines.any((l) => l.accountType == kAcctGl && l.glAccountId == null)) {
       return 'A GL line has no GL account.';
     }
     return null;
@@ -187,10 +196,9 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   Future<void> _release() async {
     if (!await _save(quiet: true)) return;
     if (!mounted) return;
-    final ok = await _confirm(
-        'Release ${_po!.poNumber}?',
+    final ok = await _confirm('Release ${_po!.poNumber}?',
         'The lines are locked after release. You can receive goods and bill it. '
-            'To change lines later, set it back to draft (only before anything is received).');
+        'To change lines later, set it back to draft (only before anything is received).');
     if (!ok) return;
     await _run(() => _repo.setStatus(_po!.id, kPoReleased), 'Released');
     if (mounted && _po!.status != kPoDraft) await _sharePdf();
@@ -211,7 +219,11 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
           business: bizRow,
           vendor: venRow,
           lakh: biz?.useLakhFormat ?? true);
-      await PoPdf.share(bytes, po.poNumber);
+      // ↓↓ [kept from before] shared straight away (on web: a download)
+      // await PoPdf.share(bytes, po.poNumber);
+      // ↑↑ [kept from before] end
+      // Preview first; Print and Share buttons are on the preview screen
+      if (mounted) await PoPdfPreviewScreen.open(context, bytes, po.poNumber);
     } catch (e) {
       _toast('Could not make the PDF: $e', error: true);
     } finally {
@@ -286,16 +298,18 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   Future<bool> _confirm(String title, String body) async {
     final r = await showDialog<bool>(
         context: context,
-        builder: (ctx) =>
-            AlertDialog(title: Text(title), content: Text(body), actions: [
-              TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel')),
-              ElevatedButton(
-                  style: kPoButtonStyle,
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Yes')),
-            ]));
+        builder: (ctx) => AlertDialog(
+                title: Text(title),
+                content: Text(body),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('Cancel')),
+                  ElevatedButton(
+                        style: kPoButtonStyle,
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('Yes')),
+                ]));
     return r == true;
   }
 
@@ -399,8 +413,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
     if (line != null && !readOnly) _changed(() => _po!.lines[i] = line);
   }
 
-  Future<void> _editCost(
-      int? i, List<GlAccount> accounts, bool readOnly) async {
+  Future<void> _editCost(int? i, List<GlAccount> accounts, bool readOnly) async {
     final cost = await showPoCostSheet(context,
         cost: i == null ? PoCost(name: 'Freight') : _po!.costs[i],
         accounts: accounts,
@@ -452,6 +465,22 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
         appBar: CustomAppBar(
           title: po.isNew ? 'New Purchase Order' : po.poNumber,
           actions: [
+            // Preview / share PDF (moved here from the bottom bar)
+            if (!po.isNew)
+              IconButton(
+                  tooltip: po.isDraft
+                      ? 'Preview / share draft PDF'
+                      : 'Preview / share PDF',
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  onPressed: _busy ? null : _sharePdf),
+            // Delete (moved here from the bottom menu)
+            if (!po.isNew &&
+                canDelete &&
+                (po.status == kPoDraft || po.status == kPoCancelled))
+              IconButton(
+                  tooltip: 'Delete PO',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: _busy ? null : _delete),
             if (editable)
               TextButton(
                   onPressed: _busy ? null : _save,
@@ -479,8 +508,8 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
                     PoStatusChip(
                         poStatusLabel(po.status), poStatusColor(po.status)),
                     if (!po.isDraft)
-                      PoStatusChip(
-                          billStatusLabel(po.billingStatus), Colors.purple),
+                      PoStatusChip(billStatusLabel(po.billingStatus),
+                          Colors.purple),
                     Text(po.vendorName ?? 'No vendor yet',
                         style: const TextStyle(fontWeight: FontWeight.w600)),
                     Text('Total ${money(po.total)}'),
@@ -520,8 +549,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
                 onChanged: (_) => _dirty = true));
     return ListView(padding: const EdgeInsets.all(16), children: [
       InkWell(
-          onTap:
-              editable && !po.hasMovement ? () => _pickVendor(vendors) : null,
+          onTap: editable && !po.hasMovement ? () => _pickVendor(vendors) : null,
           child: InputDecorator(
               decoration: const InputDecoration(labelText: 'Vendor *'),
               child: Row(children: [
@@ -540,25 +568,31 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
                 style: const TextStyle(fontSize: 12, color: Colors.grey))),
       const SizedBox(height: 8),
       Wrap(spacing: 16, children: [
-        _dateTile(
-            'PO date',
-            po.poDate,
-            editable
-                ? () =>
-                    _pickDate(po.poDate, (d) => po.poDate = d, future: false)
-                : null),
-        _dateTile(
-            'Delivery date',
-            po.deliveryDate,
-            editable
-                ? () => _pickDate(po.deliveryDate, (d) => po.deliveryDate = d)
-                : null),
+        _dateTile('PO date', po.poDate,
+            editable ? () => _pickDate(po.poDate, (d) => po.poDate = d, future: false) : null),
+        _dateTile('Delivery date', po.deliveryDate,
+            editable ? () => _pickDate(po.deliveryDate, (d) => po.deliveryDate = d) : null),
       ]),
       text(_reference, 'Reference (vendor quotation no.)'),
       text(_paymentTerms, 'Payment terms (e.g. 30 days)'),
       text(_shipTo, 'Ship to (blank = your business address)', lines: 2),
-      text(_terms, 'Terms and conditions', lines: 3),
-      text(_notes, 'Notes', lines: 2),
+      // Header text for the vendor + switch to print it on the PO
+      text(_headerText, 'Header text (for the vendor)', lines: 4),
+      SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('Print header text on the PO'),
+          value: po.printHeaderText,
+          onChanged: editable
+              ? (v) => setState(() {
+                    po.printHeaderText = v;
+                    _dirty = true;
+                  })
+              : null),
+      // [kept from before] text(_terms, 'Terms and conditions', lines: 3),
+      text(_terms, 'Terms and conditions (always printed)', lines: 3),
+      // [kept from before] text(_notes, 'Notes', lines: 2),
+      text(_notes, 'Internal notes (not printed)', lines: 2),
       if (po.releasedAt != null)
         Text('Released on ${_d(po.releasedAt!.toLocal())}',
             style: const TextStyle(color: Colors.grey)),
@@ -615,6 +649,24 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
                           '${_n(po.lines[i].quantity)} ${po.lines[i].unit} × ${money(po.lines[i].unitPrice)}'
                           '${po.lines[i].discountPct > 0 ? ' − ${_n(po.lines[i].discountPct)}%' : ''}'
                           ' · GST ${_n(po.lines[i].taxRate)}%'),
+                      // item text (first 2 lines) + printer icon when printed
+                      if ((po.lines[i].description ?? '').isNotEmpty)
+                        Row(children: [
+                          Icon(
+                              po.lines[i].printItemText
+                                  ? Icons.print_outlined
+                                  : Icons.print_disabled_outlined,
+                              size: 14,
+                              color: Colors.grey),
+                          const SizedBox(width: 4),
+                          Expanded(
+                              child: Text(po.lines[i].description!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      fontStyle: FontStyle.italic))),
+                        ]),
                       Text(
                           [
                             po.lines[i].accountType == kAcctGl
@@ -636,7 +688,8 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                       if (editable)
                         InkWell(
-                            onTap: () => _changed(() => po.lines.removeAt(i)),
+                            onTap: () =>
+                                _changed(() => po.lines.removeAt(i)),
                             child: const Icon(Icons.delete_outline, size: 20)),
                     ]))),
     ]);
@@ -681,18 +734,15 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
         const Padding(
             padding: EdgeInsets.all(24),
             child: Center(
-                child:
-                    Text('No charges.', style: TextStyle(color: Colors.grey)))),
+                child: Text('No charges.',
+                    style: TextStyle(color: Colors.grey)))),
     ]);
   }
 
   // ── SUMMARY (tax + costing) ──
   Widget _summaryTab(
       PurchaseOrder po, List<GlAccount> accounts, String Function(int) money) {
-    final itc = po.cgstTotal +
-        po.sgstTotal +
-        po.igstTotal +
-        po.ugstTotal -
+    final itc = po.cgstTotal + po.sgstTotal + po.igstTotal + po.ugstTotal -
         po.itcBlockedTax;
     final landed = po.landedCost();
     Widget row(String l, int v, {bool bold = false}) => Padding(
@@ -745,7 +795,8 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(children: [
               Expanded(child: Text(l.name, overflow: TextOverflow.ellipsis)),
-              Text('${money(landed[l] ?? 0)}'
+              Text(
+                  '${money(landed[l] ?? 0)}'
                   '${l.quantity > 0 ? '  (${money(((landed[l] ?? 0) / l.quantity).round())} / ${l.unit})' : ''}'),
             ])),
       if (perGl.isNotEmpty) ...[
@@ -767,8 +818,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
       PurchaseOrder po, bool canEdit, String Function(int) money) {
     if (po.isNew) {
       return const Center(
-          child:
-              Text('Save the PO first.', style: TextStyle(color: Colors.grey)));
+          child: Text('Save the PO first.', style: TextStyle(color: Colors.grey)));
     }
     final canReverse =
         canEdit && po.status != kPoClosed && po.status != kPoCancelled;
@@ -824,19 +874,20 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   // ── bottom action bar (wraps on narrow screens, R-30) ──
   Widget _actionBar(
       PurchaseOrder po, bool editable, bool canEdit, bool canDelete) {
-    final hasOpenCosts = po.costs.any((c) => !_billedCostIds.contains(c.id));
+    final hasOpenCosts =
+        po.costs.any((c) => !_billedCostIds.contains(c.id));
     // received or billed (lines or charges) → can no longer go back to draft
     final moved = po.hasMovement || _billedCostIds.isNotEmpty;
     final buttons = <Widget>[
       if (editable)
         ElevatedButton.icon(
-            style: kPoButtonStyle,
+                        style: kPoButtonStyle,
             icon: const Icon(Icons.send_outlined),
             label: const Text('Release & share'),
             onPressed: _busy ? null : _release),
       if (po.canReceive && canEdit)
         ElevatedButton.icon(
-            style: kPoButtonStyle,
+                        style: kPoButtonStyle,
             icon: const Icon(Icons.move_to_inbox_outlined),
             label: const Text('Receive goods'),
             onPressed: _busy ? null : _receive),
@@ -845,31 +896,34 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
           canEdit &&
           (po.canBill || hasOpenCosts))
         ElevatedButton.icon(
-            style: kPoButtonStyle,
+                        style: kPoButtonStyle,
             icon: const Icon(Icons.receipt_long_outlined),
             label: const Text('Create bill'),
             onPressed: _busy ? null : _bill),
-      if (!po.isNew && !po.isDraft)
-        OutlinedButton.icon(
-            icon: const Icon(Icons.share_outlined),
-            label: const Text('Share PDF'),
-            onPressed: _busy ? null : _sharePdf),
+      // ↓↓ [kept from before] moved to the top bar (PDF icon)
+      // if (!po.isNew && !po.isDraft)
+      //   OutlinedButton.icon(
+      //       icon: const Icon(Icons.share_outlined),
+      //       label: const Text('Share PDF'),
+      //       onPressed: _busy ? null : _sharePdf),
+      // ↑↑ [kept from before] end
     ];
     final menu = <PopupMenuEntry<String>>[
-      if (!po.isNew && po.isDraft)
-        const PopupMenuItem(
-            value: 'pdf', child: Text('Preview / share draft PDF')),
+      // [kept from before] moved to the top bar (PDF icon)
+      // if (!po.isNew && po.isDraft)
+      //   const PopupMenuItem(value: 'pdf', child: Text('Preview / share draft PDF')),
       if (po.isOpen && canEdit && !moved)
         const PopupMenuItem(value: 'draft', child: Text('Back to draft')),
       if (po.isOpen && canEdit)
-        const PopupMenuItem(
-            value: 'close', child: Text('Close PO (no more receipts)')),
+        const PopupMenuItem(value: 'close', child: Text('Close PO (no more receipts)')),
       if (po.isOpen && canEdit && !moved)
         const PopupMenuItem(value: 'cancel', child: Text('Cancel PO')),
-      if (!po.isNew &&
-          canDelete &&
-          (po.status == kPoDraft || po.status == kPoCancelled))
-        const PopupMenuItem(value: 'delete', child: Text('Delete PO')),
+      // ↓↓ [kept from before] moved to the top bar (delete icon)
+      // if (!po.isNew &&
+      //     canDelete &&
+      //     (po.status == kPoDraft || po.status == kPoCancelled))
+      //   const PopupMenuItem(value: 'delete', child: Text('Delete PO')),
+      // ↑↑ [kept from before] end
     ];
     if (buttons.isEmpty && menu.isEmpty) return const SizedBox.shrink();
 

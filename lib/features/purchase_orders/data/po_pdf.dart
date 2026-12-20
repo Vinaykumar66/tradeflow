@@ -30,15 +30,13 @@ class PoPdf {
     bool lakh = true,
   }) async {
     String m(int p) => CurrencyFormatter.format(p, sym: '', lakh: lakh).trim();
-    String d(DateTime? x) => x == null
-        ? ''
-        : '${x.day.toString().padLeft(2, '0')}/${x.month.toString().padLeft(2, '0')}/${x.year}';
+    String d(DateTime? x) =>
+        x == null ? '' : '${x.day.toString().padLeft(2, '0')}/${x.month.toString().padLeft(2, '0')}/${x.year}';
     String q(double v) =>
         v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
 
     final bizName = _pick(business, ['name']);
-    final bizAddr =
-        _pick(business, ['address', 'address_line1', 'full_address']);
+    final bizAddr = _pick(business, ['address', 'address_line1', 'full_address']);
     final bizState = _pick(business, ['state']);
     final bizGst = _pick(business, ['gstin', 'tax_id', 'gst_number']);
     final venName = po.vendorName ?? _pick(vendor, ['name']);
@@ -60,15 +58,18 @@ class PoPdf {
                 style: style ?? small,
                 textAlign: right ? pw.TextAlign.right : pw.TextAlign.left));
 
-    pw.Widget totalRow(String l, int v, {bool strong = false}) =>
-        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
-          pw.SizedBox(
-              width: 140, child: pw.Text(l, style: strong ? bold : small)),
-          pw.SizedBox(
-              width: 80,
-              child: pw.Text(m(v),
-                  style: strong ? bold : small, textAlign: pw.TextAlign.right)),
-        ]);
+    pw.Widget totalRow(String l, int v, {bool strong = false}) => pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.end,
+            children: [
+              pw.SizedBox(
+                  width: 140,
+                  child: pw.Text(l, style: strong ? bold : small)),
+              pw.SizedBox(
+                  width: 80,
+                  child: pw.Text(m(v),
+                      style: strong ? bold : small,
+                      textAlign: pw.TextAlign.right)),
+            ]);
 
     doc.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
@@ -89,8 +90,8 @@ class PoPdf {
               ])),
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
             pw.Text('PURCHASE ORDER',
-                style:
-                    pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+                style: pw.TextStyle(
+                    fontSize: 16, fontWeight: pw.FontWeight.bold)),
             pw.Text('No: ${po.poNumber}', style: bold),
             pw.Text('Date: ${d(po.poDate)}', style: small),
             if (po.deliveryDate != null)
@@ -111,8 +112,7 @@ class PoPdf {
           pw.Expanded(
               child: pw.Container(
                   padding: const pw.EdgeInsets.all(6),
-                  decoration:
-                      pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
+                  decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
                   child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
@@ -130,8 +130,7 @@ class PoPdf {
           pw.Expanded(
               child: pw.Container(
                   padding: const pw.EdgeInsets.all(6),
-                  decoration:
-                      pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
+                  decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
                   child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
@@ -148,6 +147,11 @@ class PoPdf {
                         ],
                       ]))),
         ]),
+        // header text for the vendor (switch "Print header text")
+        if (po.printHeaderText && (po.headerText ?? '').trim().isNotEmpty) ...[
+          pw.SizedBox(height: 10),
+          pw.Text(po.headerText!.trim(), style: pw.TextStyle(fontSize: 9)),
+        ],
         pw.SizedBox(height: 12),
         pw.Text('Amounts in $currency', style: small),
         pw.SizedBox(height: 4),
@@ -182,7 +186,9 @@ class PoPdf {
                 cell('${i + 1}'),
                 cell([
                   po.lines[i].name,
-                  if ((po.lines[i].description ?? '').isNotEmpty)
+                  // item text only when "Print item text" is on
+                  if (po.lines[i].printItemText &&
+                      (po.lines[i].description ?? '').isNotEmpty)
                     po.lines[i].description!,
                   if (po.lines[i].deliveryDate != null)
                     'Deliver by ${d(po.lines[i].deliveryDate)}',
@@ -223,10 +229,12 @@ class PoPdf {
           pw.Text(po.terms!, style: small),
           pw.SizedBox(height: 8),
         ],
-        if ((po.notes ?? '').isNotEmpty) ...[
-          pw.Text('Notes', style: bold),
-          pw.Text(po.notes!, style: small),
-        ],
+        // ↓↓ [kept from before] notes were printed; they are internal now
+        // if ((po.notes ?? '').isNotEmpty) ...[
+        //   pw.Text('Notes', style: bold),
+        //   pw.Text(po.notes!, style: small),
+        // ],
+        // ↑↑ [kept from before] end
         pw.SizedBox(height: 30),
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
           pw.Text('For $bizName\n\n\nAuthorised signatory', style: small),

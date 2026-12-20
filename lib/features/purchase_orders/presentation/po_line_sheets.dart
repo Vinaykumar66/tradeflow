@@ -16,8 +16,7 @@ String _n(double v) =>
 String _p(int paise) => paise == 0 ? '' : (paise / 100).toStringAsFixed(2);
 int _paise(String t) => ((double.tryParse(t.trim()) ?? 0) * 100).round();
 double _d(String t) => double.tryParse(t.trim()) ?? 0;
-String _date(DateTime? d) =>
-    d == null ? 'Not set' : '${d.day}/${d.month}/${d.year}';
+String _date(DateTime? d) => d == null ? 'Not set' : '${d.day}/${d.month}/${d.year}';
 
 /// Dropdown of active GL accounts (D-44)
 class GlAccountDropdown extends StatelessWidget {
@@ -39,13 +38,13 @@ class GlAccountDropdown extends StatelessWidget {
     if (active.isEmpty) {
       return const Padding(
           padding: EdgeInsets.symmetric(vertical: 8),
-          child: Text('No GL accounts yet. Add them in Settings → GL accounts.',
+          child: Text(
+              'No GL accounts yet. Add them in Settings → GL accounts.',
               style: TextStyle(color: Colors.orange)));
     }
     return DropdownButtonFormField<String>(
-      borderRadius: BorderRadius.all(Radius.circular(20)),
       // a deleted / unknown id must not crash the dropdown
-      initialValue: active.any((a) => a.id == value) ? value : null,
+      value: active.any((a) => a.id == value) ? value : null,
       isExpanded: true,
       decoration: InputDecoration(labelText: label, isDense: true),
       items: [
@@ -188,14 +187,26 @@ class _PoLineSheetState extends State<_PoLineSheet> {
                       readOnly: ro || l.productId != null,
                       decoration: const InputDecoration(
                           labelText: 'Item *', isDense: true)),
-                  const SizedBox(height: 8),
+                  // Item text: free text for this line (spec, brand, size …)
                   TextField(
                       controller: _desc,
                       readOnly: ro,
+                      minLines: 2,
+                      maxLines: 6,
+                      keyboardType: TextInputType.multiline,
                       decoration: const InputDecoration(
-                          labelText: 'Description / specification',
+                          // [kept from before] labelText: 'Description / specification',
+                          labelText: 'Item text (specification, brand, size …)',
                           isDense: true)),
-                  const SizedBox(height: 8),
+                  CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: const Text('Print item text on the PO'),
+                      value: l.printItemText,
+                      onChanged: ro
+                          ? null
+                          : (v) => setState(() => l.printItemText = v ?? true)),
                   Row(children: [
                     field(_qty, 'Qty *', type: kb),
                     const SizedBox(width: 8),
@@ -203,7 +214,6 @@ class _PoLineSheetState extends State<_PoLineSheet> {
                     const SizedBox(width: 8),
                     field(_hsn, 'HSN/SAC', flex: 2),
                   ]),
-                  const SizedBox(height: 8),
                   Row(children: [
                     field(_price, 'Rate (excl. tax) *', type: kb, flex: 2),
                     const SizedBox(width: 8),
@@ -228,7 +238,9 @@ class _PoLineSheetState extends State<_PoLineSheet> {
                           icon: Icon(Icons.account_balance_outlined)),
                     ],
                     // Phase B adds "Sales order"; show it as Stock until then
-                    selected: {l.accountType == kAcctGl ? kAcctGl : kAcctStock},
+                    selected: {
+                      l.accountType == kAcctGl ? kAcctGl : kAcctStock
+                    },
                     onSelectionChanged: ro
                         ? null
                         : (s) => setState(() => l.accountType = s.first),
@@ -285,9 +297,8 @@ class _PoLineSheetState extends State<_PoLineSheet> {
                     if (!ro) ...[
                       const SizedBox(width: 8),
                       ElevatedButton(
-                          style: kPoButtonStyle,
-                          onPressed: _done,
-                          child: const Text('Done')),
+                        style: kPoButtonStyle,
+                          onPressed: _done, child: const Text('Done')),
                     ],
                   ]),
                 ]))));
@@ -372,37 +383,31 @@ class _PoCostSheetState extends State<_PoCostSheet> {
                   Text(ro ? 'Cost (locked)' : 'Cost / charge',
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
-                  ButtonTheme(
-                    alignedDropdown: true,
-                    child: DropdownButtonFormField<String>(
-                      borderRadius: BorderRadius.circular(20),
-                      initialValue: c.costType,
-                      decoration: const InputDecoration(
-                          labelText: 'Type', isDense: true),
-                      items: [
-                        for (final e in kCostTypes.entries)
-                          DropdownMenuItem(value: e.key, child: Text(e.value)),
-                      ],
-                      onChanged: ro
-                          ? null
-                          : (v) => setState(() {
-                                final oldLabel = kCostTypes[c.costType];
-                                c.costType = v ?? 'other';
-                                // keep a typed name, replace the default one
-                                if (_name.text.trim().isEmpty ||
-                                    _name.text.trim() == oldLabel) {
-                                  _name.text = kCostTypes[c.costType] ?? '';
-                                }
-                              }),
-                    ),
+                  DropdownButtonFormField<String>(
+                    value: c.costType,
+                    decoration:
+                        const InputDecoration(labelText: 'Type', isDense: true),
+                    items: [
+                      for (final e in kCostTypes.entries)
+                        DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    ],
+                    onChanged: ro
+                        ? null
+                        : (v) => setState(() {
+                              final oldLabel = kCostTypes[c.costType];
+                              c.costType = v ?? 'other';
+                              // keep a typed name, replace the default one
+                              if (_name.text.trim().isEmpty ||
+                                  _name.text.trim() == oldLabel) {
+                                _name.text = kCostTypes[c.costType] ?? '';
+                              }
+                            }),
                   ),
-                  const SizedBox(height: 8),
                   TextField(
                       controller: _name,
                       readOnly: ro,
                       decoration: const InputDecoration(
                           labelText: 'Name on the PO', isDense: true)),
-                  const SizedBox(height: 8),
                   Row(children: [
                     Expanded(
                         flex: 2,
@@ -422,34 +427,29 @@ class _PoCostSheetState extends State<_PoCostSheet> {
                             decoration: const InputDecoration(
                                 labelText: 'GST %', isDense: true))),
                   ]),
-                  const SizedBox(height: 8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Spread over the items (landed cost)'),
+                    // [kept from before] title: const Text('Spread over the items (landed cost)'),
+                    title: const Text('Add to the cost of the items (landed cost)'),
+                    // [kept from before] subtitle: const Text('Off = post this cost to a GL account'),
                     subtitle: const Text(
-                        // Off = post this cost to a GL account\n
-                        'On: The charge becomes part of what the goods really cost you. For example, ₹1,000 of freight on an order of ₹30,000 item A + ₹10,000 item B is shared by value: ₹750 to A and ₹250 to B. \nThe Summary tab then shows each item(s) landed cost, including any non-deductible GST.\nOff: The charge is booked to a GL account as an expense (for example, 5100 Freight inward).'),
+                        'On: shared over the items by value, so their real cost '
+                        'includes it.  Off: booked to a GL account as an expense.'),
                     value: c.allocateToItems,
                     onChanged: ro
                         ? null
                         : (v) => setState(() => c.allocateToItems = v),
                   ),
-                  const SizedBox(height: 8),
                   if (!c.allocateToItems)
-                    ButtonTheme(
-                      alignedDropdown: true,
-                      child: GlAccountDropdown(
-                          accounts: widget.accounts,
-                          value: c.glAccountId,
-                          onChanged: ro
-                              ? (_) {}
-                              : (v) => setState(() => c.glAccountId = v)),
-                    ),
+                    GlAccountDropdown(
+                        accounts: widget.accounts,
+                        value: c.glAccountId,
+                        onChanged: ro
+                            ? (_) {}
+                            : (v) => setState(() => c.glAccountId = v)),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('GST is deductible (claim ITC)'),
-                    subtitle: const Text(
-                        'Select if the GST paid on this item is eligible for input tax credit (ITC).'),
                     value: c.itcEligible,
                     onChanged:
                         ro ? null : (v) => setState(() => c.itcEligible = v),
@@ -464,9 +464,8 @@ class _PoCostSheetState extends State<_PoCostSheet> {
                     if (!ro) ...[
                       const SizedBox(width: 8),
                       ElevatedButton(
-                          style: kPoButtonStyle,
-                          onPressed: _done,
-                          child: const Text('Done')),
+                        style: kPoButtonStyle,
+                          onPressed: _done, child: const Text('Done')),
                     ],
                   ]),
                 ]))));

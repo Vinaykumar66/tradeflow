@@ -139,7 +139,8 @@ class PoLine {
   String id; // '' until saved
   String? productId;
   String name;
-  String? description;
+  String? description; // item text (multi-line)
+  bool printItemText; // print the item text on the PO PDF
   String? hsnSacCode;
   String unit;
   double quantity;
@@ -164,6 +165,7 @@ class PoLine {
     this.productId,
     required this.name,
     this.description,
+    this.printItemText = true,
     this.hsnSacCode,
     this.unit = 'pcs',
     this.quantity = 1,
@@ -210,6 +212,7 @@ class PoLine {
         productId: productId,
         name: name,
         description: description,
+        printItemText: printItemText,
         hsnSacCode: hsnSacCode,
         unit: unit,
         quantity: quantity,
@@ -235,6 +238,7 @@ class PoLine {
         productId: r['product_id'] as String?,
         name: r['name'] as String? ?? '',
         description: r['description'] as String?,
+        printItemText: r['print_item_text'] as bool? ?? true,
         hsnSacCode: r['hsn_sac_code'] as String?,
         unit: r['unit'] as String? ?? 'pcs',
         quantity: _dbl(r['quantity']),
@@ -255,8 +259,7 @@ class PoLine {
         ..ugst = _int(r['ugst_amount'])
         ..lineTotal = _int(r['line_total']);
 
-  Map<String, dynamic> toInsertMap(
-          String poId, String businessId, int lineNo) =>
+  Map<String, dynamic> toInsertMap(String poId, String businessId, int lineNo) =>
       {
         'po_id': poId,
         'business_id': businessId,
@@ -264,6 +267,7 @@ class PoLine {
         'product_id': _blankToNull(productId), // R-32
         'name': name,
         'description': _blankToNull(description),
+        'print_item_text': printItemText,
         'hsn_sac_code': _blankToNull(hsnSacCode),
         'unit': unit,
         'quantity': quantity,
@@ -392,8 +396,10 @@ class PurchaseOrder {
   String? shipTo;
   String? paymentTerms;
   String? reference;
-  String? notes;
+  String? notes; // internal notes – never printed
   String? terms;
+  String? headerText; // text for the vendor
+  bool printHeaderText; // print the header text on the PO PDF
   DateTime? releasedAt;
   DateTime? createdAt;
 
@@ -422,6 +428,8 @@ class PurchaseOrder {
     this.reference,
     this.notes,
     this.terms,
+    this.headerText,
+    this.printHeaderText = true,
     this.releasedAt,
     this.createdAt,
     this.subtotal = 0,
@@ -444,8 +452,7 @@ class PurchaseOrder {
       status == kPoReleased ||
       status == kPoPartReceived ||
       status == kPoReceived;
-  bool get canReceive =>
-      (status == kPoReleased || status == kPoPartReceived) &&
+  bool get canReceive => (status == kPoReleased || status == kPoPartReceived) &&
       lines.any((l) => l.openToReceive > 0);
   // a closed PO can still bill what was received
   bool get canBill =>
@@ -514,6 +521,8 @@ class PurchaseOrder {
         reference: r['reference'] as String?,
         notes: r['notes'] as String?,
         terms: r['terms'] as String?,
+        headerText: r['header_text'] as String?,
+        printHeaderText: r['print_header_text'] as bool? ?? true,
         releasedAt: _date(r['released_at']),
         createdAt: _date(r['created_at']),
         subtotal: _int(r['subtotal']),
@@ -541,6 +550,8 @@ class PurchaseOrder {
         'reference': _blankToNull(reference),
         'notes': _blankToNull(notes),
         'terms': _blankToNull(terms),
+        'header_text': _blankToNull(headerText),
+        'print_header_text': printHeaderText,
         'subtotal': subtotal,
         'costs_total': costsTotal,
         'cgst_total': cgstTotal,
@@ -585,8 +596,10 @@ class GoodsReceipt {
         notes: r['notes'] as String?,
         lines: [
           for (final i in (r['goods_receipt_items'] as List? ?? const []))
-            GoodsReceiptLine((i as Map)['po_item_id'] as String? ?? '',
-                i['name'] as String? ?? '', _dbl(i['quantity'])),
+            GoodsReceiptLine(
+                (i as Map)['po_item_id'] as String? ?? '',
+                i['name'] as String? ?? '',
+                _dbl(i['quantity'])),
         ],
       );
 }
