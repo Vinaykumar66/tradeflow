@@ -41,10 +41,8 @@ class PurchaseOrderRepository {
         .select()
         .eq('po_id', poId)
         .order('line_no');
-    final costs = await supabase
-        .from('purchase_order_costs')
-        .select()
-        .eq('po_id', poId);
+    final costs =
+        await supabase.from('purchase_order_costs').select().eq('po_id', poId);
     final po = PurchaseOrder.fromMap(row);
     po.lines = [for (final r in items) PoLine.fromMap(r)];
     po.costs = [for (final r in costs) PoCost.fromMap(r)];
@@ -71,8 +69,8 @@ class PurchaseOrderRepository {
     po.recalcTotals();
     String id = po.id;
     if (po.isNew) {
-      final next = await nextNumber(
-          po.businessId, 'purchase_order', 'PO', po.poDate);
+      final next =
+          await nextNumber(po.businessId, 'purchase_order', 'PO', po.poDate);
       final row = await supabase
           .from('purchase_orders')
           .insert({
@@ -102,8 +100,9 @@ class PurchaseOrderRepository {
       ]);
     }
     if (po.costs.isNotEmpty) {
-      await supabase.from('purchase_order_costs').insert(
-          [for (final c in po.costs) c.toInsertMap(id, po.businessId)]);
+      await supabase
+          .from('purchase_order_costs')
+          .insert([for (final c in po.costs) c.toInsertMap(id, po.businessId)]);
     }
     return id;
   }
@@ -173,9 +172,8 @@ class PurchaseOrderRepository {
           'period_key': next.periodKey,
           'receipt_date': receiptDate.toIso8601String().split('T').first,
           'vendor_id': po.vendorId,
-          'delivery_note': (deliveryNote ?? '').trim().isEmpty
-              ? null
-              : deliveryNote!.trim(),
+          'delivery_note':
+              (deliveryNote ?? '').trim().isEmpty ? null : deliveryNote!.trim(),
           'notes': (notes ?? '').trim().isEmpty ? null : notes!.trim(),
         })
         .select('id')
@@ -211,13 +209,11 @@ class PurchaseOrderRepository {
 
   /// Reverse a receipt: the trigger takes the stock back out
   Future<void> reverseReceipt(String grnId) async {
-    final r = await supabase
-        .from('goods_receipts')
-        .delete()
-        .eq('id', grnId)
-        .select();
+    final r =
+        await supabase.from('goods_receipts').delete().eq('id', grnId).select();
     if (r.isEmpty) {
-      throw Exception('The receipt was not reversed. You may not have permission.');
+      throw Exception(
+          'The receipt was not reversed. You may not have permission.');
     }
   }
 
@@ -346,8 +342,9 @@ class PurchaseOrderRepository {
         .single();
     final billId = bill['id'] as String;
     try {
-      await supabase.from('purchase_bill_items').insert(
-          [for (final m in items) {...m, 'purchase_bill_id': billId}]);
+      await supabase.from('purchase_bill_items').insert([
+        for (final m in items) {...m, 'purchase_bill_id': billId}
+      ]);
     } catch (_) {
       await supabase.from('purchase_bills').delete().eq('id', billId);
       rethrow;
@@ -365,7 +362,8 @@ class PurchaseOrderRepository {
     String d(DateTime x) => x.toIso8601String().split('T').first;
     final rows = await supabase
         .from('purchase_bills')
-        .select('itc_blocked_cgst, itc_blocked_sgst, itc_blocked_igst, itc_blocked_ugst')
+        .select(
+            'itc_blocked_cgst, itc_blocked_sgst, itc_blocked_igst, itc_blocked_ugst')
         .eq('business_id', businessId)
         .gte('bill_date', d(start))
         .lte('bill_date', d(end));

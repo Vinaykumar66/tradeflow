@@ -77,7 +77,8 @@ class DashboardGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final member = ref.watch(currentMemberProvider);
-    if (member.isLoading || ref.watch(currentRolePermissionsProvider).isLoading) {
+    if (member.isLoading ||
+        ref.watch(currentRolePermissionsProvider).isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
     final allowed = ref.watch(hasScreenPermissionProvider(
@@ -108,15 +109,7 @@ const _allTabs = [
       activeIcon: Icons.home_rounded),
   // Hotels: waiters take orders here. Own switch in Permission Settings:
   // TABLES & KOT → View (old settings follow Invoices → Create).
-  _Tab(
-      path: AppRoutes.kot,
-      label: 'Tables & KOT',
-      // screenKey: AppScreenKeys.invoices,
-      // action: PermissionAction.create,
-      screenKey: AppScreenKeys.kot,
-      restaurantOnly: true,
-      icon: Icons.table_restaurant_outlined,
-      activeIcon: Icons.table_restaurant),
+
   _Tab(
       path: AppRoutes.catalog,
       label: 'Catalog',
@@ -147,6 +140,15 @@ const _allTabs = [
       screenKey: AppScreenKeys.invoices,
       icon: Icons.receipt_outlined,
       activeIcon: Icons.receipt_rounded),
+  _Tab(
+      path: AppRoutes.kot,
+      label: 'Tables & KOT',
+      // screenKey: AppScreenKeys.invoices,
+      // action: PermissionAction.create,
+      screenKey: AppScreenKeys.kot,
+      restaurantOnly: true,
+      icon: Icons.table_restaurant_outlined,
+      activeIcon: Icons.table_restaurant),
   _Tab(
       path: AppRoutes.reports,
       label: 'Reports',
@@ -415,7 +417,8 @@ class _DrawerLayout extends ConsumerWidget {
                           ref.read(navLayoutProvider.notifier).state = false,
                 ),
                 IconButton(
-                    icon: const Icon(Icons.switch_access_shortcut),
+                    // icon: const Icon(Icons.switch_access_shortcut),
+                    icon: const Icon(Icons.alt_route_outlined),
                     tooltip: 'Switch Business account',
                     onPressed: () => _showBusinessPicker(context, ref)),
                 IconButton(

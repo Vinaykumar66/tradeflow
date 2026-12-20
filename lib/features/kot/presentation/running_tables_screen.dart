@@ -332,17 +332,21 @@ class _TableOrdersScreenState extends ConsumerState<TableOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final biz = ref.watch(activeBusinessProvider).asData?.value;
+
     final billTotal = _kots
         .where((k) => _ticked.contains(k.id))
         .fold<int>(0, (s, k) => s + k.total);
 
     return Scaffold(
-      appBar: CustomAppBar(title: 'Table ${widget.table.tableNo}', actions: [
-        IconButton(
-            tooltip: 'Add KOT',
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: _addKot),
-      ]),
+      appBar: CustomAppBar(
+          title: 'Table ${widget.table.tableNo}',
+          showBackButton: true,
+          actions: [
+            IconButton(
+                tooltip: 'Add KOT',
+                icon: const Icon(Icons.add_circle_outline),
+                onPressed: _addKot),
+          ]),
       // Wide screens: centred and compact
       body: ResponsiveBody(
           maxWidth: 900,

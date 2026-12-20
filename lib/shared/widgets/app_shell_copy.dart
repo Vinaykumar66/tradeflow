@@ -237,7 +237,8 @@ class _DrawerLayout extends ConsumerWidget {
                                 false;
                       }),
                 IconButton(
-                    icon: const Icon(Icons.switch_access_shortcut),
+                    // icon: const Icon(Icons.switch_access_shortcut),
+                    icon: const Icon(Icons.alt_route_outlined),
                     tooltip: 'Switch Business account',
                     onPressed: () => _showBusinessPicker(context, ref)),
                 IconButton(

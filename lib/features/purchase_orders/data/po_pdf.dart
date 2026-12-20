@@ -30,13 +30,15 @@ class PoPdf {
     bool lakh = true,
   }) async {
     String m(int p) => CurrencyFormatter.format(p, sym: '', lakh: lakh).trim();
-    String d(DateTime? x) =>
-        x == null ? '' : '${x.day.toString().padLeft(2, '0')}/${x.month.toString().padLeft(2, '0')}/${x.year}';
+    String d(DateTime? x) => x == null
+        ? ''
+        : '${x.day.toString().padLeft(2, '0')}/${x.month.toString().padLeft(2, '0')}/${x.year}';
     String q(double v) =>
         v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
 
     final bizName = _pick(business, ['name']);
-    final bizAddr = _pick(business, ['address', 'address_line1', 'full_address']);
+    final bizAddr =
+        _pick(business, ['address', 'address_line1', 'full_address']);
     final bizState = _pick(business, ['state']);
     final bizGst = _pick(business, ['gstin', 'tax_id', 'gst_number']);
     final venName = po.vendorName ?? _pick(vendor, ['name']);
@@ -58,18 +60,15 @@ class PoPdf {
                 style: style ?? small,
                 textAlign: right ? pw.TextAlign.right : pw.TextAlign.left));
 
-    pw.Widget totalRow(String l, int v, {bool strong = false}) => pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.end,
-            children: [
-              pw.SizedBox(
-                  width: 140,
-                  child: pw.Text(l, style: strong ? bold : small)),
-              pw.SizedBox(
-                  width: 80,
-                  child: pw.Text(m(v),
-                      style: strong ? bold : small,
-                      textAlign: pw.TextAlign.right)),
-            ]);
+    pw.Widget totalRow(String l, int v, {bool strong = false}) =>
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
+          pw.SizedBox(
+              width: 140, child: pw.Text(l, style: strong ? bold : small)),
+          pw.SizedBox(
+              width: 80,
+              child: pw.Text(m(v),
+                  style: strong ? bold : small, textAlign: pw.TextAlign.right)),
+        ]);
 
     doc.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
@@ -90,8 +89,8 @@ class PoPdf {
               ])),
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
             pw.Text('PURCHASE ORDER',
-                style: pw.TextStyle(
-                    fontSize: 16, fontWeight: pw.FontWeight.bold)),
+                style:
+                    pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
             pw.Text('No: ${po.poNumber}', style: bold),
             pw.Text('Date: ${d(po.poDate)}', style: small),
             if (po.deliveryDate != null)
@@ -112,7 +111,8 @@ class PoPdf {
           pw.Expanded(
               child: pw.Container(
                   padding: const pw.EdgeInsets.all(6),
-                  decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
+                  decoration:
+                      pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
                   child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
@@ -130,7 +130,8 @@ class PoPdf {
           pw.Expanded(
               child: pw.Container(
                   padding: const pw.EdgeInsets.all(6),
-                  decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
+                  decoration:
+                      pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
                   child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [

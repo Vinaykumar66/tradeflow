@@ -105,8 +105,7 @@ class _FlipToBillScreenState extends ConsumerState<FlipToBillScreen> {
       }
       if (q > 0) qty[l.id] = q;
     }
-    final costs =
-        _openCosts.where((c) => _costOn.contains(c.id)).toList();
+    final costs = _openCosts.where((c) => _costOn.contains(c.id)).toList();
     if (qty.isEmpty && costs.isEmpty) {
       _toast('Nothing selected to bill.', error: true);
       return;
@@ -218,8 +217,7 @@ class _FlipToBillScreenState extends ConsumerState<FlipToBillScreen> {
                 contentPadding: EdgeInsets.zero,
                 value: _costOn.contains(c.id),
                 title: Text(c.name),
-                subtitle: Text(
-                    '${money(c.amount)} + GST ${_n(c.taxRate)}%'
+                subtitle: Text('${money(c.amount)} + GST ${_n(c.taxRate)}%'
                     '${c.itcEligible ? '' : ' · non-deductible'}'),
                 onChanged: (v) => setState(() =>
                     v == true ? _costOn.add(c.id) : _costOn.remove(c.id))),
@@ -227,8 +225,7 @@ class _FlipToBillScreenState extends ConsumerState<FlipToBillScreen> {
         const Divider(height: 32),
         _row('Taxable value', money(t.taxable)),
         _row('GST', money(t.tax)),
-        if (t.blocked > 0)
-          _row('  of which non-deductible', money(t.blocked)),
+        if (t.blocked > 0) _row('  of which non-deductible', money(t.blocked)),
         _row('Bill total', money(t.total), bold: true),
         const SizedBox(height: 8),
         const Text(
@@ -243,11 +240,11 @@ class _FlipToBillScreenState extends ConsumerState<FlipToBillScreen> {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(children: [
         Text(l,
-            style:
-                TextStyle(fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+            style: TextStyle(
+                fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
         const Spacer(),
         Text(v,
-            style:
-                TextStyle(fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+            style: TextStyle(
+                fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
       ]));
 }

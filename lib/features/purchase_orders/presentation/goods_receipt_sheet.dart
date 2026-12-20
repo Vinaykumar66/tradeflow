@@ -5,11 +5,13 @@
 import 'package:flutter/material.dart';
 import '../data/purchase_order_repository.dart';
 import '../domain/purchase_order_models.dart';
+import 'po_line_sheets.dart' show kPoButtonStyle;
 
 String _n(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
 
-Future<bool> showGoodsReceiptSheet(BuildContext context, PurchaseOrder po) async {
+Future<bool> showGoodsReceiptSheet(
+    BuildContext context, PurchaseOrder po) async {
   final r = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -29,7 +31,8 @@ class _GoodsReceiptSheetState extends State<_GoodsReceiptSheet> {
       widget.po.lines.where((l) => l.openToReceive > 0).toList();
   // one quantity box per open line, filled with the full open quantity
   late final Map<String, TextEditingController> _qty = {
-    for (final l in _open) l.id: TextEditingController(text: _n(l.openToReceive))
+    for (final l in _open)
+      l.id: TextEditingController(text: _n(l.openToReceive))
   };
   final _note = TextEditingController();
   final _remarks = TextEditingController();
@@ -110,7 +113,8 @@ class _GoodsReceiptSheetState extends State<_GoodsReceiptSheet> {
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.event_outlined),
                       title: const Text('Receipt date'),
-                      subtitle: Text('${_date.day}/${_date.month}/${_date.year}'),
+                      subtitle:
+                          Text('${_date.day}/${_date.month}/${_date.year}'),
                       onTap: () async {
                         final d = await showDatePicker(
                             context: context,
@@ -174,6 +178,7 @@ class _GoodsReceiptSheetState extends State<_GoodsReceiptSheet> {
                         child: const Text('Cancel')),
                     const SizedBox(width: 8),
                     ElevatedButton.icon(
+                        style: kPoButtonStyle,
                         icon: _saving
                             ? const SizedBox(
                                 width: 16,

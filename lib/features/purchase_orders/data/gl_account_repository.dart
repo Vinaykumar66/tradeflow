@@ -16,10 +16,7 @@ class GlAccountRepository {
     if (a.id.isEmpty) {
       await supabase.from('gl_accounts').insert(a.toInsertMap());
     } else {
-      await supabase
-          .from('gl_accounts')
-          .update(a.toInsertMap())
-          .eq('id', a.id);
+      await supabase.from('gl_accounts').update(a.toInsertMap()).eq('id', a.id);
     }
   }
 

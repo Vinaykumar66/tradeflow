@@ -55,15 +55,15 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
   final _searchCtrl = TextEditingController();
   String _query = '';
   // 'open' = released / part received / received, 'all' = everything
-  String _filter = 'open';
+  String _filter = 'all';
 
   static const _filters = <String, String>{
+    'all': 'All',
     'open': 'Open',
     kPoDraft: 'Draft',
     'to_bill': 'To bill',
     kPoClosed: 'Closed',
     kPoCancelled: 'Cancelled',
-    'all': 'All',
   };
 
   @override

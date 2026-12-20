@@ -10,6 +10,7 @@ import '../../auth/application/auth_providers.dart';
 import '../../business/application/business_providers.dart';
 import '../application/purchase_order_providers.dart';
 import '../domain/purchase_order_models.dart';
+import 'po_line_sheets.dart' show kPoButtonStyle;
 
 // Same format as master codes (R-28): A–Z, 0–9, '-' or '/' between characters
 final _codeFormat = RegExp(r'^[A-Z0-9]+([-/][A-Z0-9]+)*$');
@@ -33,7 +34,8 @@ class GlAccountsScreen extends ConsumerWidget {
         context: context,
         builder: (ctx) => StatefulBuilder(
             builder: (ctx, setD) => AlertDialog(
-                  title: Text(existing == null ? 'New GL account' : 'Edit GL account'),
+                  title: Text(
+                      existing == null ? 'New GL account' : 'Edit GL account'),
                   content: SingleChildScrollView(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                     TextField(
@@ -46,13 +48,15 @@ class GlAccountsScreen extends ConsumerWidget {
                     TextField(
                         controller: name,
                         decoration: const InputDecoration(
-                            labelText: 'Name *', hintText: 'e.g. Freight inward')),
+                            labelText: 'Name *',
+                            hintText: 'e.g. Freight inward')),
                     DropdownButtonFormField<String>(
                         value: type,
                         decoration: const InputDecoration(labelText: 'Type'),
                         items: [
                           for (final e in kGlTypes.entries)
-                            DropdownMenuItem(value: e.key, child: Text(e.value)),
+                            DropdownMenuItem(
+                                value: e.key, child: Text(e.value)),
                         ],
                         onChanged: (v) => setD(() => type = v ?? 'expense')),
                     SwitchListTile(
@@ -68,9 +72,12 @@ class GlAccountsScreen extends ConsumerWidget {
                         onPressed: () => Navigator.pop(ctx, false),
                         child: const Text('Cancel')),
                     ElevatedButton(
+                        style: kPoButtonStyle,
                         onPressed: () async {
                           final c = code.text.trim().toUpperCase();
-                          if (c.isEmpty || c.length > 15 || !_codeFormat.hasMatch(c)) {
+                          if (c.isEmpty ||
+                              c.length > 15 ||
+                              !_codeFormat.hasMatch(c)) {
                             setD(() => error =
                                 'Code: up to 15 letters/digits, "-" or "/" only between them.');
                             return;
@@ -80,13 +87,14 @@ class GlAccountsScreen extends ConsumerWidget {
                             return;
                           }
                           try {
-                            await ref.read(glAccountRepositoryProvider).save(GlAccount(
-                                id: existing?.id ?? '',
-                                businessId: bizId,
-                                code: c,
-                                name: name.text.trim(),
-                                accountType: type,
-                                isActive: active));
+                            await ref.read(glAccountRepositoryProvider).save(
+                                GlAccount(
+                                    id: existing?.id ?? '',
+                                    businessId: bizId,
+                                    code: c,
+                                    name: name.text.trim(),
+                                    accountType: type,
+                                    isActive: active));
                             if (ctx.mounted) Navigator.pop(ctx, true);
                           } catch (e) {
                             setD(() => error = '$e'.contains('duplicate')
@@ -111,7 +119,8 @@ class GlAccountsScreen extends ConsumerWidget {
     if (!fullAccess || bizId == null) {
       return Scaffold(
           appBar: CustomAppBar(title: 'GL accounts'),
-          body: const Center(child: Text('Only the owner or admin can manage GL accounts.')));
+          body: const Center(
+              child: Text('Only the owner or admin can manage GL accounts.')));
     }
 
     return Scaffold(
@@ -126,10 +135,15 @@ class GlAccountsScreen extends ConsumerWidget {
                     .addStarterAccounts(bizId);
                 ref.invalidate(glAccountsProvider);
                 if (context.mounted) {
-                  _toast(context, n == 0 ? 'Starter accounts already added' : 'Added $n accounts');
+                  _toast(
+                      context,
+                      n == 0
+                          ? 'Starter accounts already added'
+                          : 'Added $n accounts');
                 }
               } catch (e) {
-                if (context.mounted) _toast(context, 'Could not add: $e', error: true);
+                if (context.mounted)
+                  _toast(context, 'Could not add: $e', error: true);
               }
             }),
       ]),
