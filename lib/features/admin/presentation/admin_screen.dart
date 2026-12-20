@@ -8,7 +8,7 @@ import '../application/permission_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import 'restaurant_tables_screen.dart';
 import 'roles_screen.dart';
-import '../../reports/presentation/staff_orders_report_screen.dart';
+// import '../../reports/presentation/staff_orders_report_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tradeflow/core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -136,8 +136,8 @@ class AdminScreen extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.account_balance_outlined),
               title: const Text('GL accounts'),
-              subtitle: const Text(
-                  'Expense and asset accounts for purchase orders'),
+              subtitle:
+                  const Text('Expense and asset accounts for purchase orders'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(AppRoutes.glAccounts),
             ),
@@ -152,14 +152,14 @@ class AdminScreen extends ConsumerWidget {
               ),
               const Divider(),
               // Staff assessment: orders per waiter / table / day
-              ListTile(
-                leading: const Icon(Icons.leaderboard_outlined),
-                title: const Text('Staff orders report'),
-                subtitle: const Text('Orders by waiter, table and date'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _open(context, const StaffOrdersReportScreen()),
-              ),
-              const Divider(),
+              // ListTile(
+              //   leading: const Icon(Icons.leaderboard_outlined),
+              //   title: const Text('Staff orders report'),
+              //   subtitle: const Text('Orders by waiter, table and date'),
+              //   trailing: const Icon(Icons.chevron_right),
+              //   onTap: () => _open(context, const StaffOrdersReportScreen()),
+              // ),
+              // const Divider(),
             ],
           ], // end: owner/admin only (team, roles, billing, tables)
           ListTile(

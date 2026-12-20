@@ -66,6 +66,18 @@ class DefaultPermissions {
               canCreate: true,
               canEdit: true,
               canDelete: true),
+          const ScreenPermission(
+              screenKey: AppScreenKeys.reportsGst,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
+          const ScreenPermission(
+              screenKey: AppScreenKeys.reportsStaff,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
           // Purchase Orders (D-42)
           const ScreenPermission(
               screenKey: AppScreenKeys.purchaseOrders,

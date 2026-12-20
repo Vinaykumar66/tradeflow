@@ -1,5 +1,3 @@
-import 'package:tradeflow/core/router/app_router.dart';
-import 'package:tradeflow/shared/utils/active_tab.dart';
 import 'package:tradeflow/shared/widgets/responsive_body.dart';
 // New KOT for one table: waiter → items (short code search) → Save.
 // Waiter comes from Billing options:
@@ -36,6 +34,7 @@ class _KotScreenState extends ConsumerState<KotScreen> {
   KotWaiter? _waiter; // chosen / logged-in waiter
   List<KotWaiter> _waiters = []; // dropdown mode
   bool _loadingWaiter = true;
+  String? _myUid; // logged-in user, marked "(you)" in the waiter list
   bool _saving = false;
 
   @override
@@ -55,14 +54,27 @@ class _KotScreenState extends ConsumerState<KotScreen> {
     final uid = ref.read(currentSupabaseUserProvider)?.id;
     if (biz == null || uid == null) return;
     final repo = ref.read(kotRepositoryProvider);
+    // ↓↓ [kept from before] old code, replaced below – safe to delete later
+    // try {
+    //   if (biz.waiterPickMode == 'dropdown') {
+    //     _waiters = await repo.activeWaiters(biz.id);
+    //   } else {
+    //     _waiter = await repo.waiterForUser(biz.id, uid);
+    //     // Not found as a member (should not happen): let them pick
+    //     if (_waiter == null) _waiters = await repo.activeWaiters(biz.id);
+    //   }
+    // } catch (e) {
+    // ↑↑ [kept from before] end
+    // Waiter list is always shown and can always be changed.
+    // Default = the logged-in member, but only when they have a waiter
+    // code. No code (e.g. owner/cashier taking the order) = pick one.
     try {
-      if (biz.waiterPickMode == 'dropdown') {
-        _waiters = await repo.activeWaiters(biz.id);
-      } else {
-        _waiter = await repo.waiterForUser(biz.id, uid);
-        // Not found as a member (should not happen): let them pick
-        if (_waiter == null) _waiters = await repo.activeWaiters(biz.id);
+      _waiters = await repo.activeWaiters(biz.id);
+      final me = _waiters.where((w) => w.uid == uid).toList();
+      if (me.isNotEmpty && (me.first.code ?? '').trim().isNotEmpty) {
+        _waiter = me.first;
       }
+      _myUid = uid;
     } catch (e) {
       debugPrint('Waiter load failed: $e');
     }
@@ -193,17 +205,33 @@ class _KotScreenState extends ConsumerState<KotScreen> {
       // Dropdown mode: pick the waiter (name + code)
       return Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-        child: DropdownButtonFormField<String>(
-          isExpanded: true,
-          initialValue: _waiter?.uid,
-          decoration: const InputDecoration(
-              labelText: 'Waiter *', border: OutlineInputBorder()),
-          items: [
-            for (final w in _waiters)
-              DropdownMenuItem(value: w.uid, child: Text(w.label)),
-          ],
-          onChanged: (uid) => setState(
-              () => _waiter = _waiters.firstWhere((w) => w.uid == uid)),
+        child: ButtonTheme(
+          alignedDropdown: true,
+          child: DropdownButtonFormField<String>(
+            borderRadius: BorderRadius.circular(20),
+            isExpanded: true,
+            initialValue: _waiter?.uid,
+            // decoration: const InputDecoration(
+            //     labelText: 'Waiter *', border: OutlineInputBorder()),
+            decoration: InputDecoration(
+                labelText: 'Waiter *',
+                helperText: _waiter == null
+                    ? 'You have no waiter code – choose who takes this order'
+                    : 'Change it if another waiter takes this order',
+                border: const OutlineInputBorder()),
+            items: [
+              for (final w in _waiters)
+                // DropdownMenuItem(value: w.uid, child: Text(w.label)),
+                DropdownMenuItem(
+                    value: w.uid,
+                    child: Text(
+                        '${(w.code ?? '').isEmpty ? '(no code) ' : ''}${w.label}'
+                        '${w.uid == _myUid ? ' (you)' : ''}',
+                        overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: (uid) => setState(
+                () => _waiter = _waiters.firstWhere((w) => w.uid == uid)),
+          ),
         ),
       );
     }
@@ -224,17 +252,13 @@ class _KotScreenState extends ConsumerState<KotScreen> {
   @override
   Widget build(BuildContext context) {
     final biz = ref.watch(activeBusinessProvider).asData?.value;
-    final tab = activeTabPath(context);
     String fmt(int p) => CurrencyFormatter.format(p,
         sym: biz?.currencySymbol ?? '', lakh: biz?.useLakhFormat ?? true);
     final total = _items.fold<int>(
         0, (s, it) => s + it.recalculate().lineTotal); // display only
 
     return Scaffold(
-      appBar: CustomAppBar(
-        title: 'KOT · Table ${widget.table.tableNo}',
-        showBackButton: tab == AppRoutes.kot ? false : true,
-      ),
+      appBar: CustomAppBar(title: 'KOT · Table ${widget.table.tableNo}'),
       body: ResponsiveBody(
           maxWidth: 760,
           child: Column(children: [

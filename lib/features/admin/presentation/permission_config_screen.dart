@@ -202,22 +202,22 @@ class PermissionConfigScreen extends ConsumerWidget {
         .where((r) => !r.isSystem)
         .toList();
 
-  // ↓↓ [kept from before] old code, replaced below – safe to delete later
-  // [kept from before] @override
-  // [kept from before] Widget build(BuildContext context) {
-  // [kept from before] return Scaffold(
-  // [kept from before] appBar: CustomAppBar(
-  // [kept from before] title: 'Permission Settings',
-  // [kept from before] bottom: TabBar(
-  // [kept from before] controller: _tabs,
-  // [kept from before] tabs: _roles.map((r) => Tab(text: _roleLabel(r))).toList(),
-  // [kept from before] // controller: _tabs,
-  // [kept from before] // tabs: const [
-  // [kept from before] //   Tab(text: 'Admin'),
-  // [kept from before] //   Tab(text: 'Salesperson'),
-  // [kept from before] //   Tab(text: 'Accountant'),
-  // [kept from before] // ],
-  // ↑↑ [kept from before] end
+    // ↓↓ [kept from before] old code, replaced below – safe to delete later
+    // [kept from before] @override
+    // [kept from before] Widget build(BuildContext context) {
+    // [kept from before] return Scaffold(
+    // [kept from before] appBar: CustomAppBar(
+    // [kept from before] title: 'Permission Settings',
+    // [kept from before] bottom: TabBar(
+    // [kept from before] controller: _tabs,
+    // [kept from before] tabs: _roles.map((r) => Tab(text: _roleLabel(r))).toList(),
+    // [kept from before] // controller: _tabs,
+    // [kept from before] // tabs: const [
+    // [kept from before] //   Tab(text: 'Admin'),
+    // [kept from before] //   Tab(text: 'Salesperson'),
+    // [kept from before] //   Tab(text: 'Accountant'),
+    // [kept from before] // ],
+    // ↑↑ [kept from before] end
     if (rolesAsync.isLoading && roles.isEmpty) {
       return const Scaffold(
           appBar: CustomAppBar(title: 'Permission Settings'),
@@ -247,15 +247,15 @@ class PermissionConfigScreen extends ConsumerWidget {
             tabs: roles.map((r) => Tab(text: r.label)).toList(),
           ),
         ),
-      // ↓↓ [kept from before] old code, replaced below – safe to delete later
-      // [kept from before] ),
-      // [kept from before] body: TabBarView(
-      // [kept from before] // FIX: TabBarView must use the same controller as TabBar,
-      // [kept from before] // otherwise it throws "No TabController for TabBarView".
-      // [kept from before] controller: _tabs,
-      // [kept from before] children:
-      // [kept from before] _roles.map((role) => _RolePermissionTab(roleValue: role)).toList(),
-      // ↑↑ [kept from before] end
+        // ↓↓ [kept from before] old code, replaced below – safe to delete later
+        // [kept from before] ),
+        // [kept from before] body: TabBarView(
+        // [kept from before] // FIX: TabBarView must use the same controller as TabBar,
+        // [kept from before] // otherwise it throws "No TabController for TabBarView".
+        // [kept from before] controller: _tabs,
+        // [kept from before] children:
+        // [kept from before] _roles.map((role) => _RolePermissionTab(roleValue: role)).toList(),
+        // ↑↑ [kept from before] end
         body: TabBarView(
           children: roles
               .map((r) => _RolePermissionTab(
@@ -430,9 +430,17 @@ class _ScreenPermissionTile extends StatelessWidget {
             children: [
               Text(
                 // permission.screenKey.toUpperCase(),
-                permission.screenKey == AppScreenKeys.kot
-                    ? 'TABLES & KOT (hotels)'
-                    : permission.screenKey.toUpperCase(),
+                // permission.screenKey == AppScreenKeys.kot
+                //     ? 'TABLES & KOT (hotels)'
+                //     : permission.screenKey.toUpperCase(),
+                switch (permission.screenKey) {
+                  AppScreenKeys.kot => 'TABLES & KOT (hotels)',
+                  AppScreenKeys.reports => 'REPORTS (opens the Reports tab)',
+                  AppScreenKeys.reportsGst =>
+                    'GST REPORTS (GSTR-1, HSN, GSTR-3B)',
+                  AppScreenKeys.reportsStaff => 'STAFF ORDERS REPORT (hotels)',
+                  _ => permission.screenKey.toUpperCase(),
+                },
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),

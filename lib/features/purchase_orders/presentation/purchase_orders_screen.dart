@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tradeflow/shared/utils/active_tab.dart';
 import '../../../core/constants/permission_keys.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -94,6 +95,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
   Widget build(BuildContext context) {
     final biz = ref.watch(activeBusinessProvider).asData?.value;
     final async = ref.watch(purchaseOrderListProvider);
+    final tab = activeTabPath(context);
     final canCreate = ref.watch(hasScreenPermissionProvider(
         AppScreenKeys.purchaseOrders, PermissionAction.create));
     String money(int p) => CurrencyFormatter.format(p,
@@ -190,7 +192,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
     return Scaffold(
       appBar: CustomAppBar(
         title: 'Purchase Orders',
-        showBackButton: false,
+        showBackButton: tab == AppRoutes.purchaseOrders ? false : true,
       ),
       body: canCreate
           ? DraggableFabArea(
