@@ -17,6 +17,13 @@ abstract class AppScreenKeys {
   static const String reportsStaff = 'reports_staff';
   // Purchase Orders (PO, goods receipt, flip to bill) – D-42
   static const String purchaseOrders = 'purchase_orders';
+  static const String salesOrders = 'sales_orders';
+// PO reports, one switch each
+  static const String reportsPoOpen = 'reports_po_open';
+  static const String reportsPoPending = 'reports_po_pending';
+  static const String reportsPoUnbilled = 'reports_po_unbilled';
+  static const String reportsPoVendor = 'reports_po_vendor';
+  static const String goodsReceipts = 'goods_receipts';
 }
 
 abstract class AppFieldKeys {

@@ -4,6 +4,8 @@
 
 import 'package:flutter/material.dart';
 import '../domain/purchase_order_models.dart';
+import '../../../shared/models/tax_code.dart';
+import '../../../shared/widgets/responsive_fields.dart';
 
 /// The app theme makes ElevatedButtons full width (minimum width = infinity).
 /// Inside a Row, Wrap or dialog that has no width limit, so layout fails and
@@ -58,6 +60,46 @@ class GlAccountDropdown extends StatelessWidget {
   }
 }
 
+/// Tax code of a line / charge (change 1). Picking a code sets the GST %.
+/// "Manual rate" (null) lets the user type the % as before.
+class TaxCodeDropdown extends StatelessWidget {
+  final List<TaxCode> codes;
+  final String? value;
+  final ValueChanged<TaxCode?>? onChanged; // null = read only
+  const TaxCodeDropdown(
+      {super.key, required this.codes, required this.value, this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final active = codes.where((c) => c.isActive || c.id == value).toList();
+    return DropdownButtonFormField<String?>(
+      value: active.any((c) => c.id == value) ? value : null,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Tax code', isDense: true),
+      items: [
+        const DropdownMenuItem<String?>(
+            value: null, child: Text('Manual rate (type GST %)')),
+        for (final c in active)
+          DropdownMenuItem<String?>(
+              value: c.id,
+              child: Text(c.displayLabel, overflow: TextOverflow.ellipsis)),
+      ],
+      onChanged: onChanged == null
+          ? null
+          : (id) => onChanged!(
+              id == null ? null : active.firstWhere((c) => c.id == id)),
+    );
+  }
+}
+
+/// First active tax code with this rate (to pre-select one for a product)
+String? taxCodeIdForRate(List<TaxCode> codes, double rate) {
+  for (final c in codes) {
+    if (c.isActive && c.rate == rate) return c.id;
+  }
+  return null;
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // PO LINE
 // ─────────────────────────────────────────────────────────────────────────
@@ -67,6 +109,7 @@ Future<PoLine?> showPoLineSheet(
   required List<GlAccount> accounts,
   required bool readOnly,
   required bool businessItcEligible,
+  List<TaxCode> taxCodes = const [],
 }) =>
     showModalBottomSheet<PoLine>(
         context: context,
@@ -75,18 +118,21 @@ Future<PoLine?> showPoLineSheet(
             line: line.copy(),
             accounts: accounts,
             readOnly: readOnly,
-            businessItcEligible: businessItcEligible));
+            businessItcEligible: businessItcEligible,
+            taxCodes: taxCodes));
 
 class _PoLineSheet extends StatefulWidget {
   final PoLine line;
   final List<GlAccount> accounts;
   final bool readOnly;
   final bool businessItcEligible;
+  final List<TaxCode> taxCodes;
   const _PoLineSheet({
     required this.line,
     required this.accounts,
     required this.readOnly,
     required this.businessItcEligible,
+    this.taxCodes = const [],
   });
   @override
   State<_PoLineSheet> createState() => _PoLineSheetState();
@@ -182,11 +228,69 @@ class _PoLineSheetState extends State<_PoLineSheet> {
                   Text(ro ? 'Line (locked)' : 'Edit line',
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
-                  TextField(
-                      controller: _name,
-                      readOnly: ro || l.productId != null,
-                      decoration: const InputDecoration(
-                          labelText: 'Item *', isDense: true)),
+                  // [kept from before] Item field moved into ResponsiveFields below
+                  // TextField(
+                  //     controller: _name,
+                  //     readOnly: ro || l.productId != null,
+                  //     decoration: const InputDecoration(
+                  //         labelText: 'Item *', isDense: true)),
+                  // Wide screen: two fields per row; phone: one per row
+                  ResponsiveFields(children: [
+                    FullWidthField(
+                        child: TextField(
+                            controller: _name,
+                            readOnly: ro || l.productId != null,
+                            decoration: const InputDecoration(
+                                labelText: 'Item *', isDense: true))),
+                    TextField(
+                        controller: _qty,
+                        readOnly: ro,
+                        keyboardType: kb,
+                        decoration: const InputDecoration(
+                            labelText: 'Qty *', isDense: true)),
+                    TextField(
+                        controller: _unit,
+                        readOnly: ro,
+                        decoration: const InputDecoration(
+                            labelText: 'Unit', isDense: true)),
+                    TextField(
+                        controller: _price,
+                        readOnly: ro,
+                        keyboardType: kb,
+                        decoration: const InputDecoration(
+                            labelText: 'Rate (excl. tax) *', isDense: true)),
+                    TextField(
+                        controller: _disc,
+                        readOnly: ro,
+                        keyboardType: kb,
+                        decoration: const InputDecoration(
+                            labelText: 'Discount %', isDense: true)),
+                    // change 1: tax code decides the GST %
+                    TaxCodeDropdown(
+                        codes: widget.taxCodes,
+                        value: l.taxCodeId,
+                        onChanged: ro
+                            ? null
+                            : (c) => setState(() {
+                                  l.taxCodeId = c?.id;
+                                  if (c != null) _tax.text = _n(c.rate);
+                                })),
+                    TextField(
+                        controller: _tax,
+                        // set by the tax code; typed only for "Manual rate"
+                        readOnly: ro || l.taxCodeId != null,
+                        keyboardType: kb,
+                        decoration: InputDecoration(
+                            labelText: 'GST %',
+                            helperText:
+                                l.taxCodeId != null ? 'From the tax code' : null,
+                            isDense: true)),
+                    TextField(
+                        controller: _hsn,
+                        readOnly: ro,
+                        decoration: const InputDecoration(
+                            labelText: 'HSN/SAC', isDense: true)),
+                  ]),
                   // Item text: free text for this line (spec, brand, size …)
                   TextField(
                       controller: _desc,
@@ -207,39 +311,49 @@ class _PoLineSheetState extends State<_PoLineSheet> {
                       onChanged: ro
                           ? null
                           : (v) => setState(() => l.printItemText = v ?? true)),
-                  Row(children: [
-                    field(_qty, 'Qty *', type: kb),
-                    const SizedBox(width: 8),
-                    field(_unit, 'Unit'),
-                    const SizedBox(width: 8),
-                    field(_hsn, 'HSN/SAC', flex: 2),
-                  ]),
-                  Row(children: [
-                    field(_price, 'Rate (excl. tax) *', type: kb, flex: 2),
-                    const SizedBox(width: 8),
-                    field(_disc, 'Disc %', type: kb),
-                    const SizedBox(width: 8),
-                    field(_tax, 'GST %', type: kb),
-                  ]),
+                  // ↓↓ [kept from before] fixed rows, replaced by ResponsiveFields above
+                  // Row(children: [
+                  //   field(_qty, 'Qty *', type: kb),
+                  //   const SizedBox(width: 8),
+                  //   field(_unit, 'Unit'),
+                  //   const SizedBox(width: 8),
+                  //   field(_hsn, 'HSN/SAC', flex: 2),
+                  // ]),
+                  // Row(children: [
+                  //   field(_price, 'Rate (excl. tax) *', type: kb, flex: 2),
+                  //   const SizedBox(width: 8),
+                  //   field(_disc, 'Disc %', type: kb),
+                  //   const SizedBox(width: 8),
+                  //   field(_tax, 'GST %', type: kb),
+                  // ]),
+                  // ↑↑ [kept from before] end
                   const SizedBox(height: 12),
                   // ── account assignment (D-44) ──
                   const Text('Account assignment',
                       style: TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(
+                    segments: [
+                      const ButtonSegment(
                           value: kAcctStock,
                           label: Text('Stock'),
                           icon: Icon(Icons.inventory_2_outlined)),
-                      ButtonSegment(
+                      const ButtonSegment(
                           value: kAcctGl,
                           label: Text('GL expense'),
                           icon: Icon(Icons.account_balance_outlined)),
+                      // Phase B: only a line taken from a sales order
+                      if (l.soItemId != null)
+                        const ButtonSegment(
+                            value: kAcctSalesOrder,
+                            label: Text('Sales order'),
+                            icon: Icon(Icons.shopping_bag_outlined)),
                     ],
-                    // Phase B adds "Sales order"; show it as Stock until then
+                    // [kept from before] selected: { l.accountType == kAcctGl ? kAcctGl : kAcctStock },
                     selected: {
-                      l.accountType == kAcctGl ? kAcctGl : kAcctStock
+                      l.accountType == kAcctSalesOrder && l.soItemId == null
+                          ? kAcctStock
+                          : l.accountType
                     },
                     onSelectionChanged: ro
                         ? null
@@ -313,19 +427,27 @@ Future<PoCost?> showPoCostSheet(
   required PoCost cost,
   required List<GlAccount> accounts,
   required bool readOnly,
+  List<TaxCode> taxCodes = const [],
 }) =>
     showModalBottomSheet<PoCost>(
         context: context,
         isScrollControlled: true,
         builder: (_) => _PoCostSheet(
-            cost: cost.copy(), accounts: accounts, readOnly: readOnly));
+            cost: cost.copy(),
+            accounts: accounts,
+            readOnly: readOnly,
+            taxCodes: taxCodes));
 
 class _PoCostSheet extends StatefulWidget {
   final PoCost cost;
   final List<GlAccount> accounts;
   final bool readOnly;
+  final List<TaxCode> taxCodes;
   const _PoCostSheet(
-      {required this.cost, required this.accounts, required this.readOnly});
+      {required this.cost,
+      required this.accounts,
+      required this.readOnly,
+      this.taxCodes = const []});
   @override
   State<_PoCostSheet> createState() => _PoCostSheetState();
 }
@@ -408,9 +530,15 @@ class _PoCostSheetState extends State<_PoCostSheet> {
                       readOnly: ro,
                       decoration: const InputDecoration(
                           labelText: 'Name on the PO', isDense: true)),
-                  Row(children: [
-                    Expanded(
-                        flex: 2,
+                  // ↓↓ [kept from before] fixed row, replaced by ResponsiveFields
+                  // Row(children: [
+                  //   Expanded(flex: 2, child: TextField(controller: _amount, …'Amount (excl. tax) *')),
+                  //   const SizedBox(width: 8),
+                  //   Expanded(child: TextField(controller: _tax, …'GST %')),
+                  // ]),
+                  // ↑↑ [kept from before] end
+                  ResponsiveFields(children: [
+                    FullWidthField(
                         child: TextField(
                             controller: _amount,
                             readOnly: ro,
@@ -418,14 +546,24 @@ class _PoCostSheetState extends State<_PoCostSheet> {
                             decoration: const InputDecoration(
                                 labelText: 'Amount (excl. tax) *',
                                 isDense: true))),
-                    const SizedBox(width: 8),
-                    Expanded(
-                        child: TextField(
-                            controller: _tax,
-                            readOnly: ro,
-                            keyboardType: kb,
-                            decoration: const InputDecoration(
-                                labelText: 'GST %', isDense: true))),
+                    TaxCodeDropdown(
+                        codes: widget.taxCodes,
+                        value: c.taxCodeId,
+                        onChanged: ro
+                            ? null
+                            : (t) => setState(() {
+                                  c.taxCodeId = t?.id;
+                                  if (t != null) _tax.text = _n(t.rate);
+                                })),
+                    TextField(
+                        controller: _tax,
+                        readOnly: ro || c.taxCodeId != null,
+                        keyboardType: kb,
+                        decoration: InputDecoration(
+                            labelText: 'GST %',
+                            helperText:
+                                c.taxCodeId != null ? 'From the tax code' : null,
+                            isDense: true)),
                   ]),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,

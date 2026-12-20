@@ -21,6 +21,12 @@ const kAcctStock = 'stock'; // goes to inventory at goods receipt
 const kAcctGl = 'gl'; // expense / asset GL account, no stock
 const kAcctSalesOrder = 'sales_order'; // Phase B: bought for a customer order
 
+String accountLabel(String a) => switch (a) {
+      kAcctGl => 'GL expense',
+      kAcctSalesOrder => 'For sales order',
+      _ => 'Stock',
+    };
+
 String poStatusLabel(String s) => switch (s) {
       kPoDraft => 'Draft',
       kPoReleased => 'Released',
@@ -147,6 +153,7 @@ class PoLine {
   int unitPrice; // paise, before discount, excl. tax
   double discountPct;
   double taxRate;
+  String? taxCodeId; // tax code picked on the line (rate comes from it)
   String accountType;
   String? glAccountId;
   String? soItemId; // Phase B
@@ -172,6 +179,7 @@ class PoLine {
     this.unitPrice = 0,
     this.discountPct = 0,
     this.taxRate = 0,
+    this.taxCodeId,
     this.accountType = kAcctStock,
     this.glAccountId,
     this.soItemId,
@@ -219,6 +227,7 @@ class PoLine {
         unitPrice: unitPrice,
         discountPct: discountPct,
         taxRate: taxRate,
+        taxCodeId: taxCodeId,
         accountType: accountType,
         glAccountId: glAccountId,
         soItemId: soItemId,
@@ -245,6 +254,7 @@ class PoLine {
         unitPrice: _int(r['unit_price']),
         discountPct: _dbl(r['discount_pct']),
         taxRate: _dbl(r['tax_rate']),
+        taxCodeId: r['tax_code_id'] as String?,
         accountType: r['account_type'] as String? ?? kAcctStock,
         glAccountId: r['gl_account_id'] as String?,
         soItemId: r['so_item_id'] as String?,
@@ -274,6 +284,7 @@ class PoLine {
         'unit_price': unitPrice,
         'discount_pct': discountPct,
         'tax_rate': taxRate,
+        'tax_code_id': _blankToNull(taxCodeId),
         'cgst_amount': cgst,
         'sgst_amount': sgst,
         'igst_amount': igst,
@@ -295,6 +306,7 @@ class PoCost {
   String name;
   int amount; // paise, excl. tax
   double taxRate;
+  String? taxCodeId;
   String? glAccountId;
   bool allocateToItems; // true = part of the items' landed cost
   bool itcEligible;
@@ -306,6 +318,7 @@ class PoCost {
     required this.name,
     this.amount = 0,
     this.taxRate = 0,
+    this.taxCodeId,
     this.glAccountId,
     this.allocateToItems = false,
     this.itcEligible = true,
@@ -334,6 +347,7 @@ class PoCost {
         name: name,
         amount: amount,
         taxRate: taxRate,
+        taxCodeId: taxCodeId,
         glAccountId: glAccountId,
         allocateToItems: allocateToItems,
         itcEligible: itcEligible,
@@ -350,6 +364,7 @@ class PoCost {
         name: r['name'] as String? ?? '',
         amount: _int(r['amount']),
         taxRate: _dbl(r['tax_rate']),
+        taxCodeId: r['tax_code_id'] as String?,
         glAccountId: r['gl_account_id'] as String?,
         allocateToItems: r['allocate_to_items'] as bool? ?? false,
         itcEligible: r['itc_eligible'] as bool? ?? true,
@@ -367,6 +382,7 @@ class PoCost {
         'name': name,
         'amount': amount,
         'tax_rate': taxRate,
+        'tax_code_id': _blankToNull(taxCodeId),
         'cgst_amount': cgst,
         'sgst_amount': sgst,
         'igst_amount': igst,

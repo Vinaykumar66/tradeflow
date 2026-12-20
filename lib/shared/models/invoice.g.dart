@@ -163,6 +163,7 @@ _$InvoiceItemImpl _$$InvoiceItemImplFromJson(Map<String, dynamic> json) =>
       originalItemId: json['original_item_id'] as String?,
       bundleProductId: json['bundle_product_id'] as String?,
       bundleName: json['bundle_name'] as String?,
+      soItemId: json['so_item_id'] as String?,
     );
 
 Map<String, dynamic> _$$InvoiceItemImplToJson(_$InvoiceItemImpl instance) =>
@@ -200,4 +201,5 @@ Map<String, dynamic> _$$InvoiceItemImplToJson(_$InvoiceItemImpl instance) =>
       'original_item_id': instance.originalItemId,
       'bundle_product_id': instance.bundleProductId,
       'bundle_name': instance.bundleName,
+      'so_item_id': instance.soItemId,
     };

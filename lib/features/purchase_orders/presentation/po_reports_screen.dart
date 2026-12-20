@@ -14,6 +14,7 @@ import '../../../shared/utils/appbar_helper.dart';
 import '../../business/application/business_providers.dart';
 import '../../admin/application/permission_providers.dart';
 import '../../../core/constants/permission_keys.dart';
+import '../../reports/application/report_access.dart';
 import '../../reports/data/csv_export_service.dart';
 import '../application/purchase_order_providers.dart';
 import '../data/purchase_order_repository.dart';
@@ -26,6 +27,20 @@ String _csvMoney(int p) => (p / 100).toStringAsFixed(2);
 
 // value of a quantity on a line (taxable, after discount)
 int _value(PoLine l, double qty) => (l.netUnitPrice * qty).round();
+
+/// The PO reports, each with its own permission switch, in tab order
+const kPoReportKeys = [
+  AppScreenKeys.reportsPoOpen,
+  AppScreenKeys.reportsPoPending,
+  AppScreenKeys.reportsPoUnbilled,
+  AppScreenKeys.reportsPoVendor,
+];
+const kPoReportTitles = {
+  AppScreenKeys.reportsPoOpen: 'Open POs',
+  AppScreenKeys.reportsPoPending: 'Pending deliveries',
+  AppScreenKeys.reportsPoUnbilled: 'Received not billed',
+  AppScreenKeys.reportsPoVendor: 'By vendor',
+};
 
 class PoReportsScreen extends ConsumerStatefulWidget {
   const PoReportsScreen({super.key});
@@ -67,13 +82,24 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Only roles that may see Purchase Orders (owner/admin always)
-    if (!ref.watch(hasScreenPermissionProvider(
-        AppScreenKeys.purchaseOrders, PermissionAction.view))) {
+    // ↓↓ [kept from before] one switch for all PO reports
+    // if (!ref.watch(hasScreenPermissionProvider(
+    //     AppScreenKeys.purchaseOrders, PermissionAction.view))) { … }
+    // ↑↑ [kept from before] end
+    // Each PO report has its own switch in Permission Settings (same rule as
+    // GST / Staff reports: Reports tab + the report's switch; owner/admin all)
+    final allowed = <String>[
+      for (final k in kPoReportKeys)
+        if (ref.watch(reportAccessProvider(k))) k
+    ];
+    if (allowed.isEmpty) {
       return Scaffold(
           appBar: CustomAppBar(title: 'Purchase order reports'),
           body: const Center(
-              child: Text('Your role cannot see purchase orders.')));
+              child: Text(
+                  'No access to these reports.\n'
+                  'Ask the owner or admin to allow them in Permission Settings.',
+                  textAlign: TextAlign.center)));
     }
     final biz = ref.watch(activeBusinessProvider).asData?.value;
     if (biz?.id != null && biz!.id != _bizId) {
@@ -85,7 +111,8 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
         .trim();
 
     return DefaultTabController(
-      length: 4,
+      // [kept from before] length: 4,
+      length: allowed.length,
       child: Scaffold(
         appBar: CustomAppBar(title: 'Purchase order reports'),
         body: Column(children: [
@@ -97,11 +124,9 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
                   style: TextStyle(fontSize: 11)),
               trailing: const Icon(Icons.edit_outlined, size: 18),
               onTap: _pickRange),
-          const TabBar(isScrollable: true, tabs: [
-            Tab(text: 'Open POs'),
-            Tab(text: 'Pending deliveries'),
-            Tab(text: 'Received not billed'),
-            Tab(text: 'By vendor'),
+          // [kept from before] const TabBar(isScrollable: true, tabs: [ all 4 ]),
+          TabBar(isScrollable: true, tabs: [
+            for (final k in allowed) Tab(text: kPoReportTitles[k]),
           ]),
           Expanded(
               child: FutureBuilder<List<PurchaseOrder>>(
@@ -114,11 +139,16 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
                       return const Center(child: CircularProgressIndicator());
                     }
                     final pos = snap.data!;
+                    // [kept from before] TabBarView(children: [ all 4 ])
                     return TabBarView(children: [
-                      _openPos(pos, money),
-                      _pending(pos),
-                      _notBilled(pos, money),
-                      _byVendor(pos, money),
+                      for (final k in allowed)
+                        switch (k) {
+                          AppScreenKeys.reportsPoOpen => _openPos(pos, money),
+                          AppScreenKeys.reportsPoPending => _pending(pos),
+                          AppScreenKeys.reportsPoUnbilled =>
+                            _notBilled(pos, money),
+                          _ => _byVendor(pos, money),
+                        },
                     ]);
                   })),
         ]),

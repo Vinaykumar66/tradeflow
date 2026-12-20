@@ -11,6 +11,7 @@ import '../../../core/utils/gst_period.dart';
 import '../data/purchase_bill_repository.dart';
 import '../../../core/constants/permission_keys.dart';
 import '../../admin/application/permission_providers.dart';
+import '../../purchase_orders/presentation/bill_against_po_screen.dart';
 
 class PurchaseBillsScreen extends ConsumerStatefulWidget {
   const PurchaseBillsScreen({super.key});
@@ -39,6 +40,15 @@ class _PurchaseBillsScreenState extends ConsumerState<PurchaseBillsScreen> {
         showBackButton: false,
         actions: [
           // Purchase Orders (D-42), only for roles that may see them
+          if (ref.watch(hasScreenPermissionProvider(
+              AppScreenKeys.purchases, PermissionAction.create)))
+            IconButton(
+                icon: const Icon(Icons.fact_check_outlined),
+                tooltip: 'Bill against PO',
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const BillAgainstPoScreen()))),
           if (ref.watch(hasScreenPermissionProvider(
               AppScreenKeys.purchaseOrders, PermissionAction.view)))
             IconButton(

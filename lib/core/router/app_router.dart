@@ -72,6 +72,8 @@ import '../../features/kot/presentation/running_tables_screen.dart';
 import '../../features/purchase_orders/presentation/purchase_orders_screen.dart';
 import '../../features/purchase_orders/presentation/purchase_order_screen.dart';
 import '../../features/purchase_orders/presentation/gl_accounts_screen.dart';
+import '../../features/purchase_orders/presentation/goods_receipts_screen.dart';
+import '../../features/sales_orders/presentation/sales_orders_screen.dart';
 
 part 'app_router.g.dart';
 
@@ -132,6 +134,8 @@ abstract class AppRoutes {
   static const String purchaseOrders = '/purchase-orders';
   static const String purchaseOrderEdit = '/purchase-orders/edit';
   static const String glAccounts = '/admin/gl-accounts';
+  static const String salesOrders = '/sales-orders';
+  static const String goodsReceipts = '/goods-receipts';
 }
 
 // const _publicRoutes = [AppRoutes.login, AppRoutes.signup, AppRoutes.onboarding];
@@ -518,6 +522,19 @@ GoRouter appRouter(Ref ref) {
                             : PermissionAction.view,
                         child: PurchaseOrderScreen(poId: s.extra as String?))),
               ]),
+          GoRoute(
+              path: AppRoutes.goodsReceipts,
+              builder: (_, __) => const RequirePermission(
+                  screenKey: AppScreenKeys.goodsReceipts,
+                  action: PermissionAction.view,
+                  child: GoodsReceiptsScreen())),
+          // Sales Orders tab (request 5)
+          GoRoute(
+              path: AppRoutes.salesOrders,
+              builder: (_, __) => const RequirePermission(
+                  screenKey: AppScreenKeys.salesOrders,
+                  action: PermissionAction.view,
+                  child: SalesOrdersScreen())),
           GoRoute(
               path: AppRoutes.glAccounts,
               builder: (_, __) => const GlAccountsScreen()),

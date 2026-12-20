@@ -39,7 +39,15 @@ class CreateInvoiceArgs {
   final String? docType;
   final Customer? customer;
   final Invoice? editInvoice;
-  const CreateInvoiceArgs({this.docType, this.customer, this.editInvoice});
+  // Phase B: invoice made from a sales order (lines carry soItemId)
+  final List<InvoiceItem>? prefillItems;
+  final Invoice? fromSalesOrder;
+  const CreateInvoiceArgs(
+      {this.docType,
+      this.customer,
+      this.editInvoice,
+      this.prefillItems,
+      this.fromSalesOrder});
 }
 
 class CreateInvoiceScreen extends ConsumerStatefulWidget {
@@ -48,11 +56,16 @@ class CreateInvoiceScreen extends ConsumerStatefulWidget {
   final String initialDocType;
   final Customer? initialCustomer;
   final Invoice? editInvoice;
+  // Phase B: lines from a sales order (open quantities) + the SO itself
+  final List<InvoiceItem>? prefillItems;
+  final Invoice? fromSalesOrder;
   const CreateInvoiceScreen(
       {super.key,
       this.initialDocType = kDocTypeInvoice,
       this.initialCustomer,
-      this.editInvoice});
+      this.editInvoice,
+      this.prefillItems,
+      this.fromSalesOrder});
 
   @override
   ConsumerState<CreateInvoiceScreen> createState() =>
@@ -100,6 +113,22 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
       _extra.addAll(e.extraFields ?? const {});
       _loadDraftItems();
     }
+
+    // Phase B: invoice from a sales order – its open lines, GST worked out
+    // again for this customer; reference to the SO in "Other references"
+    final pre = widget.prefillItems;
+    if (e == null && pre != null && pre.isNotEmpty) {
+      final biz = ref.read(activeBusinessProvider).asData?.value;
+      _items = [
+        for (final i in pre)
+          i.recalculate(
+              sellerState: biz?.state, buyerState: _buyerStateOr(biz?.state))
+      ];
+      final so = widget.fromSalesOrder;
+      if (so != null) {
+        _extra.putIfAbsent('other_references', () => 'SO ${so.invoiceNumber}');
+      }
+    }
   }
 
   Future<void> _loadDraftItems() async {
@@ -145,6 +174,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
         kDocTypeProforma => 'Proforma Invoice',
         kDocTypeEstimate => 'Estimate',
         kDocTypeQuotation => 'Quotation',
+        kDocTypeSalesOrder => 'Sales Order',
         _ => 'Invoice',
       };
 
@@ -257,6 +287,8 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
   Future<String?> _checkStockAvailability() async {
     final bizId = ref.read(activeBusinessProvider).asData?.value?.id;
     if (bizId == null) return null;
+    // A sales order takes no stock (goods may still be bought on a PO)
+    if (_docType == kDocTypeSalesOrder) return null;
     for (final item in _items) {
       if (item.productId == null) continue;
       final product = await ref
@@ -611,6 +643,9 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                       value: kDocTypeEstimate, child: Text('Estimate')),
                   DropdownMenuItem(
                       value: kDocTypeQuotation, child: Text('Quotation')),
+                  // Phase B: customer's order, invoiced later in parts
+                  DropdownMenuItem(
+                      value: kDocTypeSalesOrder, child: Text('Sales Order')),
                 ],
                 onChanged: widget.editInvoice != null
                     ? null // locked: the number prefix depends on the type

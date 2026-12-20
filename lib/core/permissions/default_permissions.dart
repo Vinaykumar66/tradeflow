@@ -78,9 +78,48 @@ class DefaultPermissions {
               canCreate: true,
               canEdit: true,
               canDelete: true),
+
           // Purchase Orders (D-42)
           const ScreenPermission(
               screenKey: AppScreenKeys.purchaseOrders,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
+
+          const ScreenPermission(
+              screenKey: AppScreenKeys.salesOrders,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
+          // PO reports – one switch each
+          const ScreenPermission(
+              screenKey: AppScreenKeys.reportsPoOpen,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
+          const ScreenPermission(
+              screenKey: AppScreenKeys.reportsPoPending,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
+          const ScreenPermission(
+              screenKey: AppScreenKeys.reportsPoUnbilled,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
+          const ScreenPermission(
+              screenKey: AppScreenKeys.reportsPoVendor,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
+          const ScreenPermission(
+              screenKey: AppScreenKeys.goodsReceipts,
               canView: true,
               canCreate: true,
               canEdit: true,

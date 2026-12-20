@@ -141,6 +141,12 @@ const _allTabs = [
       icon: Icons.receipt_outlined,
       activeIcon: Icons.receipt_rounded),
   _Tab(
+      path: AppRoutes.salesOrders,
+      label: 'Sales Orders',
+      screenKey: AppScreenKeys.salesOrders,
+      icon: Icons.shopping_bag_outlined,
+      activeIcon: Icons.shopping_bag),
+  _Tab(
       path: AppRoutes.kot,
       label: 'Tables & KOT',
       // screenKey: AppScreenKeys.invoices,
@@ -168,6 +174,12 @@ const _allTabs = [
       screenKey: AppScreenKeys.purchaseOrders,
       icon: Icons.assignment_outlined,
       activeIcon: Icons.assignment),
+  _Tab(
+      path: AppRoutes.goodsReceipts,
+      label: 'Goods Receipt',
+      screenKey: AppScreenKeys.goodsReceipts,
+      icon: Icons.move_to_inbox_outlined,
+      activeIcon: Icons.move_to_inbox),
   _Tab(
       path: AppRoutes.admin,
       label: 'Settings',

@@ -20,6 +20,10 @@ class ReportsScreen extends ConsumerWidget {
     final canStaff =
         ref.watch(reportAccessProvider(AppScreenKeys.reportsStaff)) &&
             (biz?.isRestaurant ?? false); // staff report is for hotels
+    // Purchase order reports: each has its own switch; the tile shows when
+    // at least one is allowed, the screen shows only the allowed ones
+    final canPo =
+        kPoReportKeys.any((k) => ref.watch(reportAccessProvider(k)));
 
     return Scaffold(
       appBar: AppBar(
@@ -45,7 +49,21 @@ class ReportsScreen extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(AppRoutes.staffOrdersReport)),
         ],
-        if (!canGst && !canStaff)
+        if (canPo) ...[
+          _section(context, 'Purchasing'),
+          ListTile(
+              leading: const Icon(Icons.assignment_outlined),
+              title: const Text('Purchase order reports'),
+              subtitle: const Text(
+                  'Open POs, pending deliveries, received not billed, by vendor'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const PoReportsScreen()))),
+        ],
+        // [kept from before] if (!canGst && !canStaff)
+        if (!canGst && !canStaff && !canPo)
           const Padding(
             padding: EdgeInsets.all(32),
             child: Text(

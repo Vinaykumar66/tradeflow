@@ -65,7 +65,12 @@ class InvoiceDetailScreen extends ConsumerWidget {
               icon: const Icon(Icons.edit_note_outlined),
               tooltip: 'Edit dispatch details',
               onPressed: () => showEditInvoiceDetails(context, ref, invoice)),
+          // [kept from before] if (invoice.documentType != kDocTypeInvoice &&
+          // [kept from before]     invoice.status != kStatusConverted)
+          // A sales order is invoiced line by line from Sales Orders
+          // (partial invoices), not with this one-step conversion.
           if (invoice.documentType != kDocTypeInvoice &&
+              invoice.documentType != kDocTypeSalesOrder &&
               invoice.status != kStatusConverted)
             IconButton(
                 icon: const Icon(Icons.receipt_long_outlined),

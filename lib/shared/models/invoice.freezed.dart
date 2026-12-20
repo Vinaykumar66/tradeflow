@@ -1504,7 +1504,10 @@ mixin _$InvoiceItem {
   @JsonKey(name: 'bundle_product_id')
   String? get bundleProductId => throw _privateConstructorUsedError;
   @JsonKey(name: 'bundle_name')
-  String? get bundleName => throw _privateConstructorUsedError;
+  String? get bundleName =>
+      throw _privateConstructorUsedError; // Invoice line made from a sales order line (Phase B)
+  @JsonKey(name: 'so_item_id')
+  String? get soItemId => throw _privateConstructorUsedError;
 
   /// Serializes this InvoiceItem to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -1555,7 +1558,8 @@ abstract class $InvoiceItemCopyWith<$Res> {
       @JsonKey(name: 'commodity_code') String? commodityCode,
       @JsonKey(name: 'original_item_id') String? originalItemId,
       @JsonKey(name: 'bundle_product_id') String? bundleProductId,
-      @JsonKey(name: 'bundle_name') String? bundleName});
+      @JsonKey(name: 'bundle_name') String? bundleName,
+      @JsonKey(name: 'so_item_id') String? soItemId});
 }
 
 /// @nodoc
@@ -1606,6 +1610,7 @@ class _$InvoiceItemCopyWithImpl<$Res, $Val extends InvoiceItem>
     Object? originalItemId = freezed,
     Object? bundleProductId = freezed,
     Object? bundleName = freezed,
+    Object? soItemId = freezed,
   }) {
     return _then(_value.copyWith(
       id: null == id
@@ -1740,6 +1745,10 @@ class _$InvoiceItemCopyWithImpl<$Res, $Val extends InvoiceItem>
           ? _value.bundleName
           : bundleName // ignore: cast_nullable_to_non_nullable
               as String?,
+      soItemId: freezed == soItemId
+          ? _value.soItemId
+          : soItemId // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 }
@@ -1785,7 +1794,8 @@ abstract class _$$InvoiceItemImplCopyWith<$Res>
       @JsonKey(name: 'commodity_code') String? commodityCode,
       @JsonKey(name: 'original_item_id') String? originalItemId,
       @JsonKey(name: 'bundle_product_id') String? bundleProductId,
-      @JsonKey(name: 'bundle_name') String? bundleName});
+      @JsonKey(name: 'bundle_name') String? bundleName,
+      @JsonKey(name: 'so_item_id') String? soItemId});
 }
 
 /// @nodoc
@@ -1834,6 +1844,7 @@ class __$$InvoiceItemImplCopyWithImpl<$Res>
     Object? originalItemId = freezed,
     Object? bundleProductId = freezed,
     Object? bundleName = freezed,
+    Object? soItemId = freezed,
   }) {
     return _then(_$InvoiceItemImpl(
       id: null == id
@@ -1968,6 +1979,10 @@ class __$$InvoiceItemImplCopyWithImpl<$Res>
           ? _value.bundleName
           : bundleName // ignore: cast_nullable_to_non_nullable
               as String?,
+      soItemId: freezed == soItemId
+          ? _value.soItemId
+          : soItemId // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -2008,7 +2023,8 @@ class _$InvoiceItemImpl implements _InvoiceItem {
       @JsonKey(name: 'commodity_code') this.commodityCode,
       @JsonKey(name: 'original_item_id') this.originalItemId,
       @JsonKey(name: 'bundle_product_id') this.bundleProductId,
-      @JsonKey(name: 'bundle_name') this.bundleName});
+      @JsonKey(name: 'bundle_name') this.bundleName,
+      @JsonKey(name: 'so_item_id') this.soItemId});
 
   factory _$InvoiceItemImpl.fromJson(Map<String, dynamic> json) =>
       _$$InvoiceItemImplFromJson(json);
@@ -2117,10 +2133,14 @@ class _$InvoiceItemImpl implements _InvoiceItem {
   @override
   @JsonKey(name: 'bundle_name')
   final String? bundleName;
+// Invoice line made from a sales order line (Phase B)
+  @override
+  @JsonKey(name: 'so_item_id')
+  final String? soItemId;
 
   @override
   String toString() {
-    return 'InvoiceItem(id: $id, invoiceId: $invoiceId, businessId: $businessId, productId: $productId, name: $name, description: $description, quantity: $quantity, unit: $unit, unitPrice: $unitPrice, mrp: $mrp, discountPct: $discountPct, taxRate: $taxRate, taxInclusive: $taxInclusive, taxAmount: $taxAmount, lineTotal: $lineTotal, sortOrder: $sortOrder, batchNo: $batchNo, mfr: $mfr, drugSchedule: $drugSchedule, expiryDate: $expiryDate, cgstAmount: $cgstAmount, sgstAmount: $sgstAmount, igstAmount: $igstAmount, ugstAmount: $ugstAmount, cgstTotal: $cgstTotal, sgstTotal: $sgstTotal, igstTotal: $igstTotal, ugstTotal: $ugstTotal, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode, originalItemId: $originalItemId, bundleProductId: $bundleProductId, bundleName: $bundleName)';
+    return 'InvoiceItem(id: $id, invoiceId: $invoiceId, businessId: $businessId, productId: $productId, name: $name, description: $description, quantity: $quantity, unit: $unit, unitPrice: $unitPrice, mrp: $mrp, discountPct: $discountPct, taxRate: $taxRate, taxInclusive: $taxInclusive, taxAmount: $taxAmount, lineTotal: $lineTotal, sortOrder: $sortOrder, batchNo: $batchNo, mfr: $mfr, drugSchedule: $drugSchedule, expiryDate: $expiryDate, cgstAmount: $cgstAmount, sgstAmount: $sgstAmount, igstAmount: $igstAmount, ugstAmount: $ugstAmount, cgstTotal: $cgstTotal, sgstTotal: $sgstTotal, igstTotal: $igstTotal, ugstTotal: $ugstTotal, hsnSacCode: $hsnSacCode, commodityCode: $commodityCode, originalItemId: $originalItemId, bundleProductId: $bundleProductId, bundleName: $bundleName, soItemId: $soItemId)';
   }
 
   @override
@@ -2186,7 +2206,9 @@ class _$InvoiceItemImpl implements _InvoiceItem {
             (identical(other.bundleProductId, bundleProductId) ||
                 other.bundleProductId == bundleProductId) &&
             (identical(other.bundleName, bundleName) ||
-                other.bundleName == bundleName));
+                other.bundleName == bundleName) &&
+            (identical(other.soItemId, soItemId) ||
+                other.soItemId == soItemId));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2225,7 +2247,8 @@ class _$InvoiceItemImpl implements _InvoiceItem {
         commodityCode,
         originalItemId,
         bundleProductId,
-        bundleName
+        bundleName,
+        soItemId
       ]);
 
   /// Create a copy of InvoiceItem
@@ -2246,40 +2269,40 @@ class _$InvoiceItemImpl implements _InvoiceItem {
 
 abstract class _InvoiceItem implements InvoiceItem {
   const factory _InvoiceItem(
-          {required final String id,
-          @JsonKey(name: 'invoice_id') required final String invoiceId,
-          @JsonKey(name: 'business_id') required final String businessId,
-          @JsonKey(name: 'product_id') final String? productId,
-          required final String name,
-          final String? description,
-          final double quantity,
-          final String unit,
-          @JsonKey(name: 'unit_price') final int unitPrice,
-          @JsonKey(name: 'mrp') final int mrp,
-          @JsonKey(name: 'discount_pct') final double discountPct,
-          @JsonKey(name: 'tax_rate') final double taxRate,
-          @JsonKey(name: 'tax_inclusive') final bool taxInclusive,
-          @JsonKey(name: 'tax_amount') final int taxAmount,
-          @JsonKey(name: 'line_total') final int lineTotal,
-          @JsonKey(name: 'sort_order') final int sortOrder,
-          @JsonKey(name: 'batch_no') final String? batchNo,
-          @JsonKey(name: 'mfr') final String? mfr,
-          @JsonKey(name: 'drug_schedule') final String? drugSchedule,
-          @JsonKey(name: 'expiry_date') final DateTime? expiryDate,
-          @JsonKey(name: 'cgst_amount') final int cgstAmount,
-          @JsonKey(name: 'sgst_amount') final int sgstAmount,
-          @JsonKey(name: 'igst_amount') final int igstAmount,
-          @JsonKey(name: 'ugst_amount') final int ugstAmount,
-          @JsonKey(name: 'cgst_total') final int cgstTotal,
-          @JsonKey(name: 'sgst_total') final int sgstTotal,
-          @JsonKey(name: 'igst_total') final int igstTotal,
-          @JsonKey(name: 'ugst_total') final int ugstTotal,
-          @JsonKey(name: 'hsn_sac_code') final String? hsnSacCode,
-          @JsonKey(name: 'commodity_code') final String? commodityCode,
-          @JsonKey(name: 'original_item_id') final String? originalItemId,
-          @JsonKey(name: 'bundle_product_id') final String? bundleProductId,
-          @JsonKey(name: 'bundle_name') final String? bundleName}) =
-      _$InvoiceItemImpl;
+      {required final String id,
+      @JsonKey(name: 'invoice_id') required final String invoiceId,
+      @JsonKey(name: 'business_id') required final String businessId,
+      @JsonKey(name: 'product_id') final String? productId,
+      required final String name,
+      final String? description,
+      final double quantity,
+      final String unit,
+      @JsonKey(name: 'unit_price') final int unitPrice,
+      @JsonKey(name: 'mrp') final int mrp,
+      @JsonKey(name: 'discount_pct') final double discountPct,
+      @JsonKey(name: 'tax_rate') final double taxRate,
+      @JsonKey(name: 'tax_inclusive') final bool taxInclusive,
+      @JsonKey(name: 'tax_amount') final int taxAmount,
+      @JsonKey(name: 'line_total') final int lineTotal,
+      @JsonKey(name: 'sort_order') final int sortOrder,
+      @JsonKey(name: 'batch_no') final String? batchNo,
+      @JsonKey(name: 'mfr') final String? mfr,
+      @JsonKey(name: 'drug_schedule') final String? drugSchedule,
+      @JsonKey(name: 'expiry_date') final DateTime? expiryDate,
+      @JsonKey(name: 'cgst_amount') final int cgstAmount,
+      @JsonKey(name: 'sgst_amount') final int sgstAmount,
+      @JsonKey(name: 'igst_amount') final int igstAmount,
+      @JsonKey(name: 'ugst_amount') final int ugstAmount,
+      @JsonKey(name: 'cgst_total') final int cgstTotal,
+      @JsonKey(name: 'sgst_total') final int sgstTotal,
+      @JsonKey(name: 'igst_total') final int igstTotal,
+      @JsonKey(name: 'ugst_total') final int ugstTotal,
+      @JsonKey(name: 'hsn_sac_code') final String? hsnSacCode,
+      @JsonKey(name: 'commodity_code') final String? commodityCode,
+      @JsonKey(name: 'original_item_id') final String? originalItemId,
+      @JsonKey(name: 'bundle_product_id') final String? bundleProductId,
+      @JsonKey(name: 'bundle_name') final String? bundleName,
+      @JsonKey(name: 'so_item_id') final String? soItemId}) = _$InvoiceItemImpl;
 
   factory _InvoiceItem.fromJson(Map<String, dynamic> json) =
       _$InvoiceItemImpl.fromJson;
@@ -2384,7 +2407,10 @@ abstract class _InvoiceItem implements InvoiceItem {
   String? get bundleProductId;
   @override
   @JsonKey(name: 'bundle_name')
-  String? get bundleName;
+  String? get bundleName; // Invoice line made from a sales order line (Phase B)
+  @override
+  @JsonKey(name: 'so_item_id')
+  String? get soItemId;
 
   /// Create a copy of InvoiceItem
   /// with the given fields replaced by the non-null parameter values.

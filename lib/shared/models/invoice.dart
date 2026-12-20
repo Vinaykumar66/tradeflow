@@ -22,6 +22,10 @@ const kStatusIssued = 'issued';
 // document; turned into a tax invoice at billing (one or more KOTs → one bill).
 const kDocTypeKot = 'kot';
 const kStatusOpen = 'open'; // KOT waiting to be billed
+// Sales order (Phase B, D-47): customer's order, no stock, no GST report.
+// Turned into one or more tax invoices; each invoice line points back to
+// the SO line with soItemId. Status: open → 'partial' → converted.
+const kDocTypeSalesOrder = 'sales_order';
 
 @freezed
 abstract class Invoice with _$Invoice {
@@ -139,6 +143,8 @@ abstract class InvoiceItem with _$InvoiceItem {
     // Line came from a bundle / combo (for grouping on screen and print)
     @JsonKey(name: 'bundle_product_id') String? bundleProductId,
     @JsonKey(name: 'bundle_name') String? bundleName,
+    // Invoice line made from a sales order line (Phase B)
+    @JsonKey(name: 'so_item_id') String? soItemId,
   }) = _InvoiceItem;
   factory InvoiceItem.fromJson(Map<String, dynamic> json) =>
       _$InvoiceItemFromJson(json);
@@ -249,6 +255,7 @@ extension InvoiceItemX on InvoiceItem {
         'original_item_id': originalItemId,
         'bundle_product_id': bundleProductId,
         'bundle_name': bundleName,
+        'so_item_id': soItemId, // Phase B: link to the sales order line
         // 'round_off': roundOff,
         // 'extra_fields': extraFields,
         // 'template_snapshot': templateSnapshot,

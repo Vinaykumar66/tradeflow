@@ -14,6 +14,9 @@ import '../../../shared/models/business.dart';
 import '../../kot/presentation/running_tables_screen.dart';
 import 'widgets/invoice_status_badge.dart';
 import '../application/invoice_providers.dart';
+import '../../sales_orders/presentation/sales_orders_screen.dart';
+import '../../../core/constants/permission_keys.dart';
+import '../../admin/application/permission_providers.dart';
 
 class InvoicesScreen extends ConsumerStatefulWidget {
   const InvoicesScreen({super.key});
@@ -54,7 +57,13 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
     final sym = biz?.currencySymbol ?? '';
     final lakh = biz?.useLakhFormat ?? false;
     // Use the invoices stream from the app layer.
-    final all = ref.watch(invoiceListProvider()).asData?.value ?? [];
+    // [kept from before] final all = ref.watch(invoiceListProvider()).asData?.value ?? [];
+    // Sales orders have their own screen (button in the app bar)
+    final all = (ref.watch(invoiceListProvider()).asData?.value ?? [])
+        .where((i) => i.documentType != kDocTypeSalesOrder)
+        .toList();
+    final canSo = ref.watch(hasScreenPermissionProvider(
+        AppScreenKeys.salesOrders, PermissionAction.view));
     final tab = activeTabPath(context);
     // Filter by tab and search query
     List<Invoice> filter(String? status) {
@@ -77,6 +86,19 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
         title: 'Invoices',
         showBackButton: tab == AppRoutes.invoices ? false : true,
         actions: [
+          // Phase B: Sales Orders
+          if (canSo)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton.icon(
+                icon: const Icon(Icons.shopping_bag_outlined),
+                label: const Text('Sales Orders'),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const SalesOrdersScreen())),
+              ),
+            ),
           if (biz?.isRestaurant ?? false)
             Padding(
               padding: const EdgeInsets.only(right: 8),

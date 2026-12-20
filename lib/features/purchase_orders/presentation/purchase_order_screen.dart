@@ -27,6 +27,10 @@ import 'flip_to_bill_screen.dart';
 import 'goods_receipt_sheet.dart';
 import 'po_line_sheets.dart';
 import 'po_pdf_preview_screen.dart';
+import 'so_lines_picker.dart';
+import '../../admin/application/tax_code_providers.dart';
+import '../../../shared/models/tax_code.dart';
+import '../../../shared/widgets/responsive_fields.dart';
 import 'purchase_orders_screen.dart' show PoStatusChip, poStatusColor;
 
 String _n(double v) =>
@@ -35,7 +39,9 @@ String _d(DateTime? d) => d == null ? 'Not set' : '${d.day}/${d.month}/${d.year}
 
 class PurchaseOrderScreen extends ConsumerStatefulWidget {
   final String? poId; // null = new PO
-  const PurchaseOrderScreen({super.key, this.poId});
+  // Phase B: new PO opened from a sales order → its lines are offered at once
+  final String? fromSalesOrderId;
+  const PurchaseOrderScreen({super.key, this.poId, this.fromSalesOrderId});
   @override
   ConsumerState<PurchaseOrderScreen> createState() =>
       _PurchaseOrderScreenState();
@@ -64,7 +70,11 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   @override
   void initState() {
     super.initState();
-    _load(widget.poId);
+    // [kept from before] _load(widget.poId);
+    _load(widget.poId).then((_) {
+      final soId = widget.fromSalesOrderId;
+      if (soId != null && mounted && _po != null) _addFromSalesOrder(soId);
+    });
   }
 
   @override
@@ -375,6 +385,44 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
             }));
   }
 
+  // Tax codes of the business (change 1)
+  List<TaxCode> get _taxCodes =>
+      ref.read(taxCodeListProvider).asData?.value ?? const <TaxCode>[];
+
+  // Phase B: "Add from sales order" (soId null = choose the SO first)
+  Future<void> _addFromSalesOrder(String? soId) async {
+    final po = _po!;
+    final biz = ref.read(activeBusinessProvider).asData?.value;
+    // quantities already on this (unsaved) PO per SO line
+    final inDraft = <String, double>{};
+    for (final l in po.lines) {
+      if (l.soItemId != null) {
+        inDraft[l.soItemId!] = (inDraft[l.soItemId!] ?? 0) + l.quantity;
+      }
+    }
+    try {
+      final pick = await pickFromSalesOrder(context,
+          businessId: po.businessId,
+          soId: soId,
+          taxCodes: _taxCodes,
+          itcEligible: biz?.itcEligible ?? true,
+          alreadyInDraft: inDraft);
+      if (pick == null || pick.lines.isEmpty) return;
+      _changed(() {
+        po.soId ??= pick.soId;
+        po.lines.addAll(pick.lines);
+        if ((po.reference ?? '').isEmpty) {
+          po.reference = 'Against ${pick.soNumber}';
+          _reference.text = po.reference!;
+        }
+      });
+      _toast('Added ${pick.lines.length} line(s) from ${pick.soNumber}. '
+          'Check the vendor rates.');
+    } catch (e) {
+      _toast('Could not load the sales order: $e', error: true);
+    }
+  }
+
   void _addProduct(Product p) {
     final biz = ref.read(activeBusinessProvider).asData?.value;
     _changed(() => _po!.lines.add(PoLine(
@@ -385,6 +433,8 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
           quantity: 1,
           unitPrice: p.costPrice, // last cost; type the vendor's rate
           taxRate: p.taxRate,
+          // change 1: pre-select the tax code with the product's rate
+          taxCodeId: taxCodeIdForRate(_taxCodes, p.taxRate),
           accountType: kAcctStock,
           itcEligible: biz?.itcEligible ?? true,
         )));
@@ -399,7 +449,8 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
             itcEligible: biz?.itcEligible ?? true),
         accounts: accounts,
         readOnly: false,
-        businessItcEligible: biz?.itcEligible ?? true);
+        businessItcEligible: biz?.itcEligible ?? true,
+        taxCodes: _taxCodes);
     if (line != null) _changed(() => _po!.lines.add(line));
   }
 
@@ -409,7 +460,8 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
         line: _po!.lines[i],
         accounts: accounts,
         readOnly: readOnly,
-        businessItcEligible: biz?.itcEligible ?? true);
+        businessItcEligible: biz?.itcEligible ?? true,
+        taxCodes: _taxCodes);
     if (line != null && !readOnly) _changed(() => _po!.lines[i] = line);
   }
 
@@ -417,7 +469,8 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
     final cost = await showPoCostSheet(context,
         cost: i == null ? PoCost(name: 'Freight') : _po!.costs[i],
         accounts: accounts,
-        readOnly: readOnly);
+        readOnly: readOnly,
+        taxCodes: _taxCodes);
     if (cost == null || readOnly) return;
     _changed(() {
       if (i == null) {
@@ -447,6 +500,8 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
     final po = _po!;
     final biz = ref.watch(activeBusinessProvider).asData?.value;
     final accounts = ref.watch(glAccountsProvider).asData?.value ?? const [];
+    // keep the tax code list loaded for the line / charge sheets (change 1)
+    ref.watch(taxCodeListProvider);
     final canCreate = ref.watch(hasScreenPermissionProvider(
         AppScreenKeys.purchaseOrders, PermissionAction.create));
     final canEdit = ref.watch(hasScreenPermissionProvider(
@@ -573,8 +628,12 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
         _dateTile('Delivery date', po.deliveryDate,
             editable ? () => _pickDate(po.deliveryDate, (d) => po.deliveryDate = d) : null),
       ]),
-      text(_reference, 'Reference (vendor quotation no.)'),
-      text(_paymentTerms, 'Payment terms (e.g. 30 days)'),
+      // [kept from before] text(_reference, …); text(_paymentTerms, …) one under the other
+      // Wide screen: side by side; phone: one per row
+      ResponsiveFields(children: [
+        text(_reference, 'Reference (vendor quotation no.)'),
+        text(_paymentTerms, 'Payment terms (e.g. 30 days)'),
+      ]),
       text(_shipTo, 'Ship to (blank = your business address)', lines: 2),
       // Header text for the vendor + switch to print it on the PO
       text(_headerText, 'Header text (for the vendor)', lines: 4),
@@ -628,6 +687,11 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
               icon: const Icon(Icons.account_balance_outlined),
               label: const Text('Add GL expense line'),
               onPressed: () => _addGlLine(accounts)),
+          // Phase B: lines from a customer's sales order (reselling / bundles)
+          OutlinedButton.icon(
+              icon: const Icon(Icons.shopping_bag_outlined),
+              label: const Text('Add from sales order'),
+              onPressed: () => _addFromSalesOrder(null)),
         ]),
       const SizedBox(height: 8),
       if (po.lines.isEmpty)
@@ -669,9 +733,10 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
                         ]),
                       Text(
                           [
+                            // [kept from before] gl ? 'GL: …' : 'Stock',
                             po.lines[i].accountType == kAcctGl
                                 ? 'GL: ${glName(po.lines[i].glAccountId)}'
-                                : 'Stock',
+                                : accountLabel(po.lines[i].accountType),
                             po.lines[i].itcEligible
                                 ? 'ITC'
                                 : 'Non-deductible GST',
