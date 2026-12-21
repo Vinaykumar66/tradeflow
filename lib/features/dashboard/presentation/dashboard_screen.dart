@@ -14,6 +14,7 @@ import '../../../core/constants/permission_keys.dart';
 import '../../admin/application/permission_providers.dart';
 // Request 4: user-editable dashboard with shortcuts
 import 'editable_dashboard.dart';
+import 'section_dashboard.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -22,7 +23,9 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // New: tiles the user can move, resize, add and remove (saved per user).
     // The fixed layout below is kept for reference and no longer runs.
-    return const EditableDashboard();
+    // [kept from before] return const EditableDashboard();
+    // Sections with their own tiles (2026-12-20)
+    return const SectionDashboard();
     // ↓↓ [kept from before] fixed dashboard – safe to delete once verified
     // ignore: dead_code
     final biz = ref.watch(activeBusinessProvider).asData?.value;
