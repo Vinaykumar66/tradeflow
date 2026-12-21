@@ -46,7 +46,16 @@ class CustomerInvoiceActions extends ConsumerWidget {
       final unpaid = await _unpaid(bizId);
       if (!context.mounted) return;
       if (unpaid.isEmpty) {
-        _snack(context, '${customer.name} has no unpaid invoices.');
+        // [kept from before] _snack(context, '${customer.name} has no unpaid invoices.');
+        // The outstanding on the card is kept by a database trigger; when it
+        // does not match the invoices, say so instead of a plain "none".
+        _snack(
+            context,
+            customer.outstanding > 0
+                ? '${customer.name} has no unpaid invoices, but the outstanding '
+                    'balance is not zero. The balance needs correcting – '
+                    'no payment can be taken against it here.'
+                : '${customer.name} has no unpaid invoices.');
         return;
       }
       final chosen =
