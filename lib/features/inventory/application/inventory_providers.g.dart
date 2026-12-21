@@ -94,7 +94,7 @@ final inventoryFilterProvider =
 
 typedef _$InventoryFilter = AutoDisposeNotifier<String>;
 String _$updateStockNotifierHash() =>
-    r'471fae636bfcf435a30c7e0090a3f8240cf07a0e';
+    r'f4c4b608f102b3fdb1b6adc44a21b0a0db6c8963';
 
 /// See also [UpdateStockNotifier].
 @ProviderFor(UpdateStockNotifier)

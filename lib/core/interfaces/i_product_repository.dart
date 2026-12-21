@@ -13,7 +13,7 @@ abstract interface class IProductRepository {
   Future<void> updateStock({
     required String businessId,
     required String productId,
-    required int newStockQty,
+    required num newStockQty,
     required String updatedBy,
   });
   Future<void> archiveProduct(String businessId, String productId);

@@ -46,7 +46,9 @@ abstract class Product with _$Product {
     @JsonKey(name: 'tax_inclusive') @Default(false) bool taxInclusive,
 
     // Inventory
-    @JsonKey(name: 'stock_qty') @Default(0) int stockQty,
+    // [kept from before] @JsonKey(name: 'stock_qty') @Default(0) int stockQty,
+    // G-34: decimal stock (0.5 kg, 0.75 m) – column is numeric(14,3)
+    @JsonKey(name: 'stock_qty') @Default(0.0) double stockQty,
     @JsonKey(name: 'reorder_level') @Default(0) int reorderLevel,
     @JsonKey(name: 'reorder_qty') @Default(0) int reorderQty,
     @JsonKey(name: 'expiry_date') DateTime? expiryDate,
@@ -77,6 +79,17 @@ abstract class Product with _$Product {
 
   factory Product.fromJson(Map<String, dynamic> json) =>
       _$ProductFromJson(json);
+}
+
+/// Quantity for display: whole numbers without decimals, others up to 3
+/// decimals without trailing zeros (10 · 10.5 · 0.75 · 1.125)
+String formatQty(num q) {
+  if (q == q.roundToDouble()) return q.round().toString();
+  var s = q.toStringAsFixed(3);
+  while (s.endsWith('0')) {
+    s = s.substring(0, s.length - 1);
+  }
+  return s;
 }
 
 // ── ENUMS ─────────────────────────────────────────────────────────────────────
@@ -156,6 +169,9 @@ extension ProductX on Product {
   }
 
   bool get isService => itemType == 'service';
+
+  /// Stock for display: 10, 10.5, 0.75 (no trailing zeros)
+  String get stockQtyLabel => formatQty(stockQty);
 
   // ── Stock status ────────────────────────────────────────────────────────────
   StockStatus get stockStatus {

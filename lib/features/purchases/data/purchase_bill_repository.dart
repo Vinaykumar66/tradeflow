@@ -1,6 +1,7 @@
 import 'package:uuid/uuid.dart';
 import '../../../core/supabase/supabase_client.dart';
 import '../../../shared/models/purchase_bill.dart';
+import '../../../core/utils/document_numbering.dart';
 
 class PurchaseBillRepository {
   final _uuid = const Uuid();
@@ -8,11 +9,18 @@ class PurchaseBillRepository {
   Future<PurchaseBill> create(
       PurchaseBill bill, List<PurchaseBillItem> items) async {
     final id = _uuid.v4();
+    // R-40: our own number for the bill (Admin → Number Ranges);
+    // bill_number stays the vendor's number
+    final docNo = await DocumentNumbering.next(
+        businessId: bill.businessId,
+        type: DocNumberType.purchaseBill,
+        date: bill.billDate);
     await supabase.from('purchase_bills').insert({
       'id': id,
       'business_id': bill.businessId,
       'vendor_id': bill.vendorId,
       'bill_number': bill.billNumber,
+      'doc_number': docNo.number,
       'bill_date': bill.billDate.toIso8601String(),
       'subtotal': bill.subtotal,
       'cgst_total': bill.cgstTotal,

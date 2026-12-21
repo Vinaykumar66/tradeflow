@@ -133,7 +133,8 @@ class ProductRepository implements IProductRepository {
   Future<void> updateStock({
     required String businessId,
     required String productId,
-    required int newStockQty,
+    // required int newStockQty,
+    required num newStockQty,
     required String updatedBy,
   }) async {
     await supabase

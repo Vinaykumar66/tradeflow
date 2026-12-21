@@ -38,7 +38,8 @@ class StockUpdateSheet extends ConsumerStatefulWidget {
 }
 
 class _StockUpdateSheetState extends ConsumerState<StockUpdateSheet> {
-  late int _qty;
+  // [kept from before] late int _qty;
+  late double _qty; // decimals allowed: 0.5 kg (G-34)
   final _qtyctrl = TextEditingController();
   final _newqtyctrl = TextEditingController();
 
@@ -46,7 +47,8 @@ class _StockUpdateSheetState extends ConsumerState<StockUpdateSheet> {
   void initState() {
     super.initState();
     _qty = widget.product.stockQty;
-    _newqtyctrl.text = _qty.toString();
+    // [kept from before] _newqtyctrl.text = _qty.toString();
+    _newqtyctrl.text = formatQty(_qty);
     _qtyctrl.text = 0.toString();
   }
 
@@ -60,7 +62,8 @@ class _StockUpdateSheetState extends ConsumerState<StockUpdateSheet> {
   void _inc() => setState(() {
         _newqtyctrl.text = 0.toString();
         _qty++;
-        _qtyctrl.text = _qty.toString();
+        // [kept from before] _qtyctrl.text = _qty.toString();
+        _qtyctrl.text = formatQty(_qty);
       });
   void _dec() {
     if (_qty <= 0) {
@@ -68,8 +71,10 @@ class _StockUpdateSheetState extends ConsumerState<StockUpdateSheet> {
     }
     setState(() {
       _newqtyctrl.text = 0.toString();
-      _qty--;
-      _qtyctrl.text = _qty.toString();
+      // [kept from before] _qty--;
+      _qty = _qty >= 1 ? _qty - 1 : 0; // never below 0 (e.g. 0.5 → 0)
+      // [kept from before] _qtyctrl.text = _qty.toString();
+      _qtyctrl.text = formatQty(_qty);
     });
   }
 
@@ -149,15 +154,19 @@ class _StockUpdateSheetState extends ConsumerState<StockUpdateSheet> {
               child: TextField(
                 controller: _qtyctrl,
                 textAlign: TextAlign.center,
-                keyboardType: TextInputType.number,
+                // [kept from before] keyboardType: TextInputType.number,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                 ),
                 decoration: const InputDecoration(border: OutlineInputBorder()),
                 onChanged: (value) {
-                  final n = int.tryParse(value);
-                  final newQty = int.tryParse(_newqtyctrl.text) ?? 0;
+                  // [kept from before] final n = int.tryParse(value);
+                  // [kept from before] final newQty = int.tryParse(_newqtyctrl.text) ?? 0;
+                  final n = double.tryParse(value);
+                  final newQty = double.tryParse(_newqtyctrl.text) ?? 0;
                   if (n != null && n >= 0)
                     setState(() {
                       _qty = n + newQty;
@@ -176,7 +185,8 @@ class _StockUpdateSheetState extends ConsumerState<StockUpdateSheet> {
           ]),
           const SizedBox(height: 8),
           Text(
-              'Current: ${widget.product.stockQty} ${widget.product.unit ?? 'pcs'}',
+              // [kept from before] 'Current: ${widget.product.stockQty} …',
+              'Current: ${widget.product.stockQtyLabel} ${widget.product.unit ?? 'pcs'}',
               style: const TextStyle(color: Colors.grey, fontSize: 13)),
           const SizedBox(height: 24),
           ElevatedButton(

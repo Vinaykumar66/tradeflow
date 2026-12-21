@@ -6,6 +6,7 @@
 
 import '../../../core/supabase/supabase_client.dart';
 import '../domain/purchase_order_models.dart';
+import '../../../core/utils/document_numbering.dart';
 
 // ── Numbering (R-19: the period is decided in Dart, the DB only counts) ──
 // ASSUMPTION: fiscal year starts in April (India). Change [fyStartMonth]
@@ -52,17 +53,26 @@ class PurchaseOrderRepository {
   }
 
   /// Next number for PO / GRN, e.g. PO/26-27/0001
+  // ↓↓ [kept from before] fixed format PREFIX/26-27/0001, April fiscal year
+  // Future<({String number, String periodKey})> nextNumber(
+  //     String businessId, String docType, String prefix, DateTime date) async {
+  //   final period = fyLabel(date);
+  //   final seq = await supabase.rpc('next_document_number', params: {
+  //     'p_business_id': businessId,
+  //     'p_document_type': docType,
+  //     'p_period_key': period,
+  //     'p_prefix': prefix,
+  //   });
+  //   final n = (seq as num).toInt().toString().padLeft(4, '0');
+  //   return (number: '$prefix/$period/$n', periodKey: period);
+  // }
+  // ↑↑ [kept from before] end
+  /// R-40: number from Admin → Number Ranges, using the business's own
+  /// fiscal year ([prefix] is only the default when no range is saved)
   Future<({String number, String periodKey})> nextNumber(
-      String businessId, String docType, String prefix, DateTime date) async {
-    final period = fyLabel(date);
-    final seq = await supabase.rpc('next_document_number', params: {
-      'p_business_id': businessId,
-      'p_document_type': docType,
-      'p_period_key': period,
-      'p_prefix': prefix,
-    });
-    final n = (seq as num).toInt().toString().padLeft(4, '0');
-    return (number: '$prefix/$period/$n', periodKey: period);
+      String businessId, String docType, String prefix, DateTime date) {
+    final t = DocNumberType.fromKey(docType) ?? DocNumberType.purchaseOrder;
+    return DocumentNumbering.next(businessId: businessId, type: t, date: date);
   }
 
   /// Save a DRAFT: header, then replace all lines and costs.
@@ -351,6 +361,11 @@ class PurchaseOrderRepository {
       });
     }
     if (items.isEmpty) throw Exception('Nothing to bill.');
+    // R-40: our own purchase bill number (Admin → Number Ranges)
+    final docNo = await DocumentNumbering.next(
+        businessId: po.businessId,
+        type: DocNumberType.purchaseBill,
+        date: billDate);
 
     final bill = await supabase
         .from('purchase_bills')
@@ -358,6 +373,7 @@ class PurchaseOrderRepository {
           'business_id': po.businessId,
           'vendor_id': po.vendorId, // D-16: vendor required
           'bill_number': billNumber,
+          'doc_number': docNo.number,
           'bill_date': billDate.toIso8601String(),
           'subtotal': subtotal,
           'cgst_total': cgst,

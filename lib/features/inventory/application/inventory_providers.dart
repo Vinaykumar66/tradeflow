@@ -25,10 +25,8 @@ Stream<List<Product>> inventoryList(InventoryListRef ref) async* {
   }
   // Inventory shows only items that track stock.
   // Services, bundles and "no stock" items are hidden here.
-  yield* ref.watch(productRepositoryProvider).streamProducts(biz).map(
-      (list) => list
-          .where((p) => p.stockStatus != StockStatus.notTracked)
-          .toList());
+  yield* ref.watch(productRepositoryProvider).streamProducts(biz).map((list) =>
+      list.where((p) => p.stockStatus != StockStatus.notTracked).toList());
 }
 
 @riverpod
@@ -83,7 +81,9 @@ class UpdateStockNotifier extends _$UpdateStockNotifier {
   Future<void> update(
       {required String bizId,
       required String productId,
-      required int newQty}) async {
+      // [kept from before] required int newQty}) async {
+      required num newQty}) async {
+    // decimals allowed (G-34)
     state = const AsyncValue.loading();
     final uid = ref.read(currentSupabaseUserProvider)?.id ?? '';
     final r = await AsyncValue.guard(() => ref

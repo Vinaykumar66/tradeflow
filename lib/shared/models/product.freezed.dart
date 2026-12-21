@@ -50,8 +50,10 @@ mixin _$Product {
   String get taxType => throw _privateConstructorUsedError;
   @JsonKey(name: 'tax_inclusive')
   bool get taxInclusive => throw _privateConstructorUsedError; // Inventory
+// [kept from before] @JsonKey(name: 'stock_qty') @Default(0) int stockQty,
+// G-34: decimal stock (0.5 kg, 0.75 m) – column is numeric(14,3)
   @JsonKey(name: 'stock_qty')
-  int get stockQty => throw _privateConstructorUsedError;
+  double get stockQty => throw _privateConstructorUsedError;
   @JsonKey(name: 'reorder_level')
   int get reorderLevel => throw _privateConstructorUsedError;
   @JsonKey(name: 'reorder_qty')
@@ -131,7 +133,7 @@ abstract class $ProductCopyWith<$Res> {
       @JsonKey(name: 'tax_rate') double taxRate,
       @JsonKey(name: 'tax_type') String taxType,
       @JsonKey(name: 'tax_inclusive') bool taxInclusive,
-      @JsonKey(name: 'stock_qty') int stockQty,
+      @JsonKey(name: 'stock_qty') double stockQty,
       @JsonKey(name: 'reorder_level') int reorderLevel,
       @JsonKey(name: 'reorder_qty') int reorderQty,
       @JsonKey(name: 'expiry_date') DateTime? expiryDate,
@@ -288,7 +290,7 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
       stockQty: null == stockQty
           ? _value.stockQty
           : stockQty // ignore: cast_nullable_to_non_nullable
-              as int,
+              as double,
       reorderLevel: null == reorderLevel
           ? _value.reorderLevel
           : reorderLevel // ignore: cast_nullable_to_non_nullable
@@ -403,7 +405,7 @@ abstract class _$$ProductImplCopyWith<$Res> implements $ProductCopyWith<$Res> {
       @JsonKey(name: 'tax_rate') double taxRate,
       @JsonKey(name: 'tax_type') String taxType,
       @JsonKey(name: 'tax_inclusive') bool taxInclusive,
-      @JsonKey(name: 'stock_qty') int stockQty,
+      @JsonKey(name: 'stock_qty') double stockQty,
       @JsonKey(name: 'reorder_level') int reorderLevel,
       @JsonKey(name: 'reorder_qty') int reorderQty,
       @JsonKey(name: 'expiry_date') DateTime? expiryDate,
@@ -558,7 +560,7 @@ class __$$ProductImplCopyWithImpl<$Res>
       stockQty: null == stockQty
           ? _value.stockQty
           : stockQty // ignore: cast_nullable_to_non_nullable
-              as int,
+              as double,
       reorderLevel: null == reorderLevel
           ? _value.reorderLevel
           : reorderLevel // ignore: cast_nullable_to_non_nullable
@@ -669,7 +671,7 @@ class _$ProductImpl implements _Product {
       @JsonKey(name: 'tax_rate') this.taxRate = 18.0,
       @JsonKey(name: 'tax_type') this.taxType = 'GST',
       @JsonKey(name: 'tax_inclusive') this.taxInclusive = false,
-      @JsonKey(name: 'stock_qty') this.stockQty = 0,
+      @JsonKey(name: 'stock_qty') this.stockQty = 0.0,
       @JsonKey(name: 'reorder_level') this.reorderLevel = 0,
       @JsonKey(name: 'reorder_qty') this.reorderQty = 0,
       @JsonKey(name: 'expiry_date') this.expiryDate,
@@ -749,9 +751,11 @@ class _$ProductImpl implements _Product {
   @JsonKey(name: 'tax_inclusive')
   final bool taxInclusive;
 // Inventory
+// [kept from before] @JsonKey(name: 'stock_qty') @Default(0) int stockQty,
+// G-34: decimal stock (0.5 kg, 0.75 m) – column is numeric(14,3)
   @override
   @JsonKey(name: 'stock_qty')
-  final int stockQty;
+  final double stockQty;
   @override
   @JsonKey(name: 'reorder_level')
   final int reorderLevel;
@@ -993,7 +997,7 @@ abstract class _Product implements Product {
       @JsonKey(name: 'tax_rate') final double taxRate,
       @JsonKey(name: 'tax_type') final String taxType,
       @JsonKey(name: 'tax_inclusive') final bool taxInclusive,
-      @JsonKey(name: 'stock_qty') final int stockQty,
+      @JsonKey(name: 'stock_qty') final double stockQty,
       @JsonKey(name: 'reorder_level') final int reorderLevel,
       @JsonKey(name: 'reorder_qty') final int reorderQty,
       @JsonKey(name: 'expiry_date') final DateTime? expiryDate,
@@ -1066,9 +1070,11 @@ abstract class _Product implements Product {
   @override
   @JsonKey(name: 'tax_inclusive')
   bool get taxInclusive; // Inventory
+// [kept from before] @JsonKey(name: 'stock_qty') @Default(0) int stockQty,
+// G-34: decimal stock (0.5 kg, 0.75 m) – column is numeric(14,3)
   @override
   @JsonKey(name: 'stock_qty')
-  int get stockQty;
+  double get stockQty;
   @override
   @JsonKey(name: 'reorder_level')
   int get reorderLevel;

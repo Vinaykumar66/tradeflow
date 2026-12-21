@@ -4,6 +4,7 @@ import '../../../core/constants/table_constants.dart';
 import '../../../core/interfaces/i_invoice_repository.dart';
 import '../../../core/supabase/supabase_client.dart';
 import '../../../core/utils/invoice_number_generator.dart';
+import '../../../core/utils/document_numbering.dart';
 import '../../../shared/models/invoice.dart';
 import 'package:flutter/foundation.dart'; // debugPrint
 import '../templates/template_repository.dart';
@@ -12,43 +13,70 @@ class InvoiceRepository implements IInvoiceRepository {
   final _uuid = const Uuid();
   @override
   Future<Invoice> createInvoice(Invoice inv, List<InvoiceItem> items) async {
-    final int seq;
-    final String prefix;
-    const format = '{PREFIX}/{YEAR}/{SEQ:4}';
-
-    if (inv.documentType == kDocTypeInvoice) {
-      // Real tax invoices — existing counter, completely untouched.
-      final seqResult = await supabase.rpc('get_next_invoice_number',
-          params: {'p_business_id': inv.businessId});
-      seq = (seqResult as int?) ?? 1;
-
-      final bizRow = await supabase
-          .from(SupabaseTables.businesses)
-          .select('invoice_prefix')
-          .eq('id', inv.businessId)
-          .single();
-      prefix = (bizRow['invoice_prefix'] as String?) ?? 'INV';
+    // ↓↓ [kept from before] numbering per type (tax invoice: businesses
+    // counter; others: get_next_document_number) – replaced by Number Ranges
+    // final int seq;
+    // final String prefix;
+    // const format = '{PREFIX}/{YEAR}/{SEQ:4}';
+    //
+    // if (inv.documentType == kDocTypeInvoice) {
+    //   // Real tax invoices — existing counter, completely untouched.
+    //   final seqResult = await supabase.rpc('get_next_invoice_number',
+    //       params: {'p_business_id': inv.businessId});
+    //   seq = (seqResult as int?) ?? 1;
+    //
+    //   final bizRow = await supabase
+    //       .from(SupabaseTables.businesses)
+    //       .select('invoice_prefix')
+    //       .eq('id', inv.businessId)
+    //       .single();
+    //   prefix = (bizRow['invoice_prefix'] as String?) ?? 'INV';
+    // } else {
+    //   // Proforma / Estimate / Quotation — separate counter per type,
+    //   // never touches the tax invoice sequence.
+    //   prefix = switch (inv.documentType) {
+    //     kDocTypeProforma => 'PRO',
+    //     kDocTypeEstimate => 'EST',
+    //     kDocTypeQuotation => 'QUO',
+    //     kDocTypeCreditNote => 'CN',
+    //     kDocTypeSalesOrder => 'SO', // Phase B: SO/2026/0001
+    //     _ => 'DOC',
+    //   };
+    //   final seqResult = await supabase.rpc('get_next_document_number', params: {
+    //     'p_business_id': inv.businessId,
+    //     'p_document_type': inv.documentType,
+    //     'p_default_prefix': prefix,
+    //   });
+    //   seq = (seqResult as int?) ?? 1;
+    // }
+    //
+    // final documentNumber = InvoiceNumberGenerator.generate(
+    //     format: format, prefix: prefix, sequence: seq);
+    // ↑↑ [kept from before] end
+    // R-40 / D-56: number from Admin → Number Ranges (prefix, format,
+    // reset per fiscal year / calendar year / month / never). Tax invoices
+    // continue from their current number (migration 20261221_…).
+    final docType = DocNumberType.fromKey(inv.documentType);
+    final ({String number, String periodKey}) numbered;
+    if (docType != null) {
+      numbered = await DocumentNumbering.next(
+          businessId: inv.businessId, type: docType, date: inv.issueDate);
     } else {
-      // Proforma / Estimate / Quotation — separate counter per type,
-      // never touches the tax invoice sequence.
-      prefix = switch (inv.documentType) {
-        kDocTypeProforma => 'PRO',
-        kDocTypeEstimate => 'EST',
-        kDocTypeQuotation => 'QUO',
-        kDocTypeCreditNote => 'CN',
-        kDocTypeSalesOrder => 'SO', // Phase B: SO/2026/0001
-        _ => 'DOC',
-      };
+      // any other type (none today): the old counter, prefix DOC
       final seqResult = await supabase.rpc('get_next_document_number', params: {
         'p_business_id': inv.businessId,
         'p_document_type': inv.documentType,
-        'p_default_prefix': prefix,
+        'p_default_prefix': 'DOC',
       });
-      seq = (seqResult as int?) ?? 1;
+      numbered = (
+        number: InvoiceNumberGenerator.generate(
+            format: '{PREFIX}/{YEAR}/{SEQ:4}',
+            prefix: 'DOC',
+            sequence: (seqResult as int?) ?? 1),
+        periodKey: 'ALL'
+      );
     }
-
-    final documentNumber = InvoiceNumberGenerator.generate(
-        format: format, prefix: prefix, sequence: seq);
+    final documentNumber = numbered.number;
     DateTime? on;
     FiscalCalendar fiscal = FiscalCalendar.calendarYear;
     final d = on ?? DateTime.now();
@@ -101,6 +129,7 @@ class InvoiceRepository implements IInvoiceRepository {
       'restock_items': inv.restockItems,
       'extra_fields': inv.extraFields,
       'template_snapshot': designCopy, // R-08 (null = use current design)
+      'period_key': numbered.periodKey, // numbering period (C-21 / G-35)
     };
     await supabase.from(SupabaseTables.invoices).insert(map);
 

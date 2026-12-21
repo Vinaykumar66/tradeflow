@@ -269,7 +269,8 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
       sellingPrice: sell,
       mrp: mrp,
       taxRate: double.tryParse(_taxCtrl.text) ?? 18.0,
-      stockQty: int.tryParse(_stockCtrl.text) ?? 0,
+      // stockQty: int.tryParse(_stockCtrl.text) ?? 0,
+      stockQty: double.tryParse(_stockCtrl.text) ?? 0,
       reorderLevel: int.tryParse(_reorderCtrl.text) ?? 10,
       description: _descCtrl.text.trim().isEmpty ? '' : _descCtrl.text.trim(),
       imageUrl: imageUrl,
@@ -601,18 +602,18 @@ class _AddEditProductScreenState extends ConsumerState<AddEditProductScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
-                  icon: const Icon(Icons.account_tree_outlined),
-                  label: Text(_isEditing
-                      ? 'Bundle items and discount'
-                      : 'Save first, then add the bundle items'),
-                  onPressed: !_isEditing
-                      ? null
-                      : () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => BundleComponentsScreen(
-                                  bundle: widget.product!.copyWith(
-                                      isBundle: true))))),
+                    icon: const Icon(Icons.account_tree_outlined),
+                    label: Text(_isEditing
+                        ? 'Bundle items and discount'
+                        : 'Save first, then add the bundle items'),
+                    onPressed: !_isEditing
+                        ? null
+                        : () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => BundleComponentsScreen(
+                                    bundle: widget.product!
+                                        .copyWith(isBundle: true))))),
               ),
             ),
 

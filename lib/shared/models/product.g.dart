@@ -26,7 +26,7 @@ _$ProductImpl _$$ProductImplFromJson(Map<String, dynamic> json) =>
       taxRate: (json['tax_rate'] as num?)?.toDouble() ?? 18.0,
       taxType: json['tax_type'] as String? ?? 'GST',
       taxInclusive: json['tax_inclusive'] as bool? ?? false,
-      stockQty: (json['stock_qty'] as num?)?.toInt() ?? 0,
+      stockQty: (json['stock_qty'] as num?)?.toDouble() ?? 0.0,
       reorderLevel: (json['reorder_level'] as num?)?.toInt() ?? 0,
       reorderQty: (json['reorder_qty'] as num?)?.toInt() ?? 0,
       expiryDate: json['expiry_date'] == null

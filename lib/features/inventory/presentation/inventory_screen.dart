@@ -241,7 +241,8 @@ class _InventoryTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('${product.stockQty}',
+                // [kept from before] Text('${product.stockQty}',
+                Text(product.stockQtyLabel, // 10 · 10.5 (G-34)
                     style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,

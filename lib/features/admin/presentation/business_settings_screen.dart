@@ -17,6 +17,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../features/business/application/business_providers.dart';
 import '../../../shared/widgets/storage_guard.dart';
 import '../../../core/utils/upi_qr_builder.dart';
+import '../../../core/utils/fiscal_calendar.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/permission_providers.dart';
 
@@ -209,6 +210,74 @@ class _BusinessSettingsScreenState
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(AppRoutes.taxCodes),
           ),
+          // ── Fiscal year (request 2026-12-21): drives document numbering
+          // (Admin → Number Ranges, {FY} in numbers, yearly reset) and reports
+          const SizedBox(height: 24),
+          Text('Fiscal year', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          if (biz != null)
+            Builder(builder: (context) {
+              final fc = FiscalCalendar(biz.fiscalYearStartMonth.clamp(1, 12));
+              final suggested =
+                  FiscalCalendar.suggestedStartMonth(biz.countryCode);
+              const months = [
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November',
+                'December'
+              ];
+              return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DropdownButtonFormField<int>(
+                        value: biz.fiscalYearStartMonth.clamp(1, 12),
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                            labelText: 'Fiscal year starts in'),
+                        items: [
+                          for (var m = 1; m <= 12; m++)
+                            DropdownMenuItem(
+                                value: m,
+                                child: Text(m == suggested
+                                    ? '${months[m - 1]} (usual for your country)'
+                                    : months[m - 1])),
+                        ],
+                        onChanged: (m) async {
+                          if (m == null || m == biz.fiscalYearStartMonth) {
+                            return;
+                          }
+                          final ok = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                      title: const Text('Change fiscal year?'),
+                                      content: const Text(
+                                          'Documents that restart every fiscal year '
+                                          'start a new series from the next document. '
+                                          'Numbers already given do not change.'),
+                                      actions: [
+                                        TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(ctx, false),
+                                            child: const Text('Cancel')),
+                                        TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(ctx, true),
+                                            child: const Text('Change')),
+                                      ]));
+                          if (ok != true) return;
+                          await ref
+                              .read(updateBusinessNotifierProvider.notifier)
+                              .update(biz.copyWith(fiscalYearStartMonth: m));
+                        }),
+                    const SizedBox(height: 4),
+                    Text(
+                        'Current fiscal year: ${fc.label(DateTime.now(), long: true)} '
+                        '(${fc.startOf(DateTime.now()).day}/${fc.startOf(DateTime.now()).month}/${fc.startOf(DateTime.now()).year} – '
+                        '${fc.endOf(DateTime.now()).day}/${fc.endOf(DateTime.now()).month}/${fc.endOf(DateTime.now()).year}). '
+                        'Document number formats: Admin → Number Ranges.',
+                        style:
+                            const TextStyle(fontSize: 12, color: Colors.grey)),
+                  ]);
+            }),
           const SizedBox(height: 24),
           Text('Compliance', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),

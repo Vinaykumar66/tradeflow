@@ -303,8 +303,11 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
           _docType == kDocTypeInvoice ? (_originalQty[item.productId] ?? 0) : 0;
       final available = product.stockQty + alreadyTaken;
       if (item.quantity > available) {
-        return '${item.name}: only $available ${product.unit ?? "pcs"} '
-            'in stock, but ${item.quantity.toStringAsFixed(0)} requested.';
+        // [kept from before] return '${item.name}: only $available ${product.unit ?? "pcs"} '
+        // [kept from before]     'in stock, but ${item.quantity.toStringAsFixed(0)} requested.';
+        // decimals shown as 10.5, not 10.500000001 / 1 (G-34)
+        return '${item.name}: only ${formatQty(available)} ${product.unit ?? "pcs"} '
+            'in stock, but ${formatQty(item.quantity)} requested.';
       }
     }
     return null;

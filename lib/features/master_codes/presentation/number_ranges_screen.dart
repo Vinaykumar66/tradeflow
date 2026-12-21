@@ -9,6 +9,7 @@ import '../../../core/utils/master_code.dart';
 import '../application/master_number_range_providers.dart';
 import '../data/master_number_range.dart';
 import 'master_code_field.dart';
+import 'document_ranges_section.dart';
 
 class NumberRangesScreen extends ConsumerWidget {
   const NumberRangesScreen({super.key});
@@ -45,9 +46,17 @@ class _RangesList extends ConsumerWidget {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            // Masters (customer / vendor / product codes)
+            const Padding(
+                padding: EdgeInsets.fromLTRB(4, 0, 4, 4),
+                child: Text('Masters',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
             for (final type in MasterEntityType.values)
               _RangeCard(
                   businessId: businessId, type: type, range: ranges[type]),
+            // R-40: every numbered document (invoice, PO, SO, GR, bill …)
+            DocumentRangesSection(businessId: businessId),
           ],
         );
       },
