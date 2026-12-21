@@ -4,7 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:tradeflow/shared/utils/active_tab.dart';
 import '../../../core/constants/permission_keys.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -56,15 +55,16 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
   final _searchCtrl = TextEditingController();
   String _query = '';
   // 'open' = released / part received / received, 'all' = everything
-  String _filter = 'all';
+  String _filter = 'open';
 
   static const _filters = <String, String>{
-    'all': 'All',
     'open': 'Open',
     kPoDraft: 'Draft',
     'to_bill': 'To bill',
     kPoClosed: 'Closed',
     kPoCancelled: 'Cancelled',
+    'all': 'All',
+    'deleted': 'Deleted', // request 3
   };
 
   @override
@@ -74,7 +74,15 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
   }
 
   bool _matches(PurchaseOrder po) {
+    // request 3: deleted POs show only in the Deleted section
+    if (_filter == 'deleted') {
+      if (!po.isDeleted) return false;
+    } else if (po.isDeleted) {
+      return false;
+    }
     switch (_filter) {
+      case 'deleted':
+        break;
       case 'open':
         if (!po.isOpen) return false;
       case 'to_bill':
@@ -95,7 +103,6 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
   Widget build(BuildContext context) {
     final biz = ref.watch(activeBusinessProvider).asData?.value;
     final async = ref.watch(purchaseOrderListProvider);
-    final tab = activeTabPath(context);
     final canCreate = ref.watch(hasScreenPermissionProvider(
         AppScreenKeys.purchaseOrders, PermissionAction.create));
     String money(int p) => CurrencyFormatter.format(p,
@@ -165,6 +172,9 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w600))),
                           const SizedBox(width: 8),
+                          if (po.isDeleted)
+                            const PoStatusChip('Deleted', Colors.red),
+                          if (po.isDeleted) const SizedBox(width: 4),
                           PoStatusChip(poStatusLabel(po.status),
                               poStatusColor(po.status)),
                         ]),
@@ -190,10 +200,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
     ]);
 
     return Scaffold(
-      appBar: CustomAppBar(
-        title: 'Purchase Orders',
-        showBackButton: tab == AppRoutes.purchaseOrders ? false : true,
-      ),
+      appBar: CustomAppBar(title: 'Purchase Orders'),
       body: canCreate
           ? DraggableFabArea(
               fab: FloatingActionButton.extended(

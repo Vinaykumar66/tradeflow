@@ -439,6 +439,19 @@ class _ScreenPermissionTile extends StatelessWidget {
                   AppScreenKeys.reportsGst =>
                     'GST REPORTS (GSTR-1, HSN, GSTR-3B)',
                   AppScreenKeys.reportsStaff => 'STAFF ORDERS REPORT (hotels)',
+                  // Purchasing / sales order module (D-42 … D-54)
+                  AppScreenKeys.purchaseOrders => 'PURCHASE ORDERS',
+                  AppScreenKeys.goodsReceipts =>
+                    'GOODS RECEIPT (goods / service acceptance, no prices)',
+                  AppScreenKeys.purchases =>
+                    'PURCHASE BILLS (incl. Bill against PO)',
+                  AppScreenKeys.salesOrders => 'SALES ORDERS',
+                  AppScreenKeys.reportsPoOpen => 'PO REPORT – OPEN POS',
+                  AppScreenKeys.reportsPoPending =>
+                    'PO REPORT – PENDING DELIVERIES',
+                  AppScreenKeys.reportsPoUnbilled =>
+                    'PO REPORT – RECEIVED NOT BILLED',
+                  AppScreenKeys.reportsPoVendor => 'PO REPORT – BY VENDOR',
                   _ => permission.screenKey.toUpperCase(),
                 },
                 style: const TextStyle(fontWeight: FontWeight.bold),

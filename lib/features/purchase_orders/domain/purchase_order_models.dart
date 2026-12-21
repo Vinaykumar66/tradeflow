@@ -30,7 +30,7 @@ String accountLabel(String a) => switch (a) {
 String poStatusLabel(String s) => switch (s) {
       kPoDraft => 'Draft',
       kPoReleased => 'Released',
-      kPoPartReceived => 'Partly received',
+      kPoPartReceived => 'Part received',
       kPoReceived => 'Received',
       kPoClosed => 'Closed',
       kPoCancelled => 'Cancelled',
@@ -269,8 +269,7 @@ class PoLine {
         ..ugst = _int(r['ugst_amount'])
         ..lineTotal = _int(r['line_total']);
 
-  Map<String, dynamic> toInsertMap(
-          String poId, String businessId, int lineNo) =>
+  Map<String, dynamic> toInsertMap(String poId, String businessId, int lineNo) =>
       {
         'po_id': poId,
         'business_id': businessId,
@@ -418,6 +417,7 @@ class PurchaseOrder {
   String? headerText; // text for the vendor
   bool printHeaderText; // print the header text on the PO PDF
   DateTime? releasedAt;
+  DateTime? deletedAt; // request 3: marked deleted, never removed
   DateTime? createdAt;
 
   // totals as saved (the screen works them out from the lines)
@@ -448,6 +448,7 @@ class PurchaseOrder {
     this.headerText,
     this.printHeaderText = true,
     this.releasedAt,
+    this.deletedAt,
     this.createdAt,
     this.subtotal = 0,
     this.costsTotal = 0,
@@ -464,13 +465,14 @@ class PurchaseOrder {
         costs = costs ?? [];
 
   bool get isNew => id.isEmpty;
-  bool get isDraft => status == kPoDraft;
+  bool get isDeleted => deletedAt != null;
+  // [kept from before] bool get isDraft => status == kPoDraft;
+  bool get isDraft => status == kPoDraft && deletedAt == null;
   bool get isOpen =>
       status == kPoReleased ||
       status == kPoPartReceived ||
       status == kPoReceived;
-  bool get canReceive =>
-      (status == kPoReleased || status == kPoPartReceived) &&
+  bool get canReceive => (status == kPoReleased || status == kPoPartReceived) &&
       lines.any((l) => l.openToReceive > 0);
   // a closed PO can still bill what was received
   bool get canBill =>
@@ -542,6 +544,7 @@ class PurchaseOrder {
         headerText: r['header_text'] as String?,
         printHeaderText: r['print_header_text'] as bool? ?? true,
         releasedAt: _date(r['released_at']),
+        deletedAt: _date(r['deleted_at']),
         createdAt: _date(r['created_at']),
         subtotal: _int(r['subtotal']),
         costsTotal: _int(r['costs_total']),
@@ -614,8 +617,10 @@ class GoodsReceipt {
         notes: r['notes'] as String?,
         lines: [
           for (final i in (r['goods_receipt_items'] as List? ?? const []))
-            GoodsReceiptLine((i as Map)['po_item_id'] as String? ?? '',
-                i['name'] as String? ?? '', _dbl(i['quantity'])),
+            GoodsReceiptLine(
+                (i as Map)['po_item_id'] as String? ?? '',
+                i['name'] as String? ?? '',
+                _dbl(i['quantity'])),
         ],
       );
 }

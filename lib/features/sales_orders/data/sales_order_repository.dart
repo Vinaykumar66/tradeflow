@@ -153,12 +153,15 @@ class SalesOrderRepository {
     if (lines.isNotEmpty) {
       final po = await supabase
           .from('purchase_order_items')
-          .select('so_item_id, quantity, purchase_orders(status)')
+          // [kept from before] .select('so_item_id, quantity, purchase_orders(status)')
+          .select('so_item_id, quantity, purchase_orders(status, deleted_at)')
           .inFilter('so_item_id', [for (final l in lines) l.id]);
       final ordered = <String, double>{};
       for (final r in po) {
         final status = (r['purchase_orders'] as Map?)?['status'];
         if (status == 'cancelled') continue;
+        // a deleted (draft) PO does not count as ordered
+        if ((r['purchase_orders'] as Map?)?['deleted_at'] != null) continue;
         final k = r['so_item_id'] as String;
         ordered[k] = (ordered[k] ?? 0) + _dbl(r['quantity']);
       }

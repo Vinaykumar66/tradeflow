@@ -143,12 +143,40 @@ class PurchaseOrderRepository {
     }
   }
 
+  // ↓↓ [kept from before] removed the row for good
+  // Future<void> delete(String poId) async {
+  //   final r =
+  //       await supabase.from('purchase_orders').delete().eq('id', poId).select();
+  //   if (r.isEmpty) {
+  //     throw Exception('The PO was not deleted. You may not have permission.');
+  //   }
+  // }
+  // ↑↑ [kept from before] end
+
+  /// Request 3: "Delete" only MARKS the PO (draft / cancelled ones);
+  /// it moves to the Deleted section and can be restored.
   Future<void> delete(String poId) async {
-    final r =
-        await supabase.from('purchase_orders').delete().eq('id', poId).select();
+    final r = await supabase
+        .from('purchase_orders')
+        .update({
+          'deleted_at': DateTime.now().toUtc().toIso8601String(),
+          'deleted_by': supabase.auth.currentUser?.id,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', poId)
+        .select('id');
     if (r.isEmpty) {
       throw Exception('The PO was not deleted. You may not have permission.');
     }
+  }
+
+  /// Back from the Deleted section (keeps its draft / cancelled status)
+  Future<void> restore(String poId) async {
+    await supabase.from('purchase_orders').update({
+      'deleted_at': null,
+      'deleted_by': null,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', poId);
   }
 
   // ── goods receipt (D-43): stock goes up here ──
