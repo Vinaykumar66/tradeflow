@@ -265,6 +265,7 @@ class PurchaseOrderRepository {
         .from('purchase_bills')
         .select('id, bill_number, bill_date, total')
         .eq('purchase_order_id', poId)
+        .isFilter('deleted_at', null) // NEW (R-43): deleted bills left out
         .order('bill_date');
     return [for (final r in rows) PoBillRef.fromMap(r)];
   }
@@ -496,6 +497,7 @@ class PurchaseOrderRepository {
         .from('purchase_bills')
         .select('itc_blocked_cgst, itc_blocked_sgst, itc_blocked_igst, itc_blocked_ugst')
         .eq('business_id', businessId)
+        .isFilter('deleted_at', null) // NEW (R-43): deleted bills left out
         .gte('bill_date', d(start))
         .lte('bill_date', d(end));
     var c = 0, s = 0, i = 0, u = 0;

@@ -123,6 +123,11 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
         .trim();
 
     return DefaultTabController(
+      // FIX (setState during build): when the allowed list changes (e.g. the
+      // permissions reload after Share), DefaultTabController swapped its
+      // TabController while TabBarView was building → crash. The key makes
+      // Flutter build a fresh TabBar + TabBarView whenever the list changes.
+      key: ValueKey(allowed.join(',')),
       // [kept from before] length: 4,
       length: allowed.length,
       child: Scaffold(
@@ -168,6 +173,17 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
     );
   }
 
+  // NEW: share the CSV and show a message if it fails (instead of a red error)
+  Future<void> _share(String fileName, List<List<String>> rows) async {
+    try {
+      await CsvExportService.exportAndShare(fileName: fileName, rows: rows);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not share the CSV: $e')));
+    }
+  }
+
   // Shared list + Share CSV button
   Widget _table({
     required String fileName,
@@ -182,10 +198,14 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
           child: TextButton.icon(
               icon: const Icon(Icons.share_outlined),
               label: const Text('Share as CSV'),
+              // [kept from before] errors were not caught
+              // onPressed: csvRows.isEmpty
+              //     ? null
+              //     : () => CsvExportService.exportAndShare(
+              //         fileName: fileName, rows: [header, ...csvRows]))),
               onPressed: csvRows.isEmpty
                   ? null
-                  : () => CsvExportService.exportAndShare(
-                      fileName: fileName, rows: [header, ...csvRows]))),
+                  : () => _share(fileName, [header, ...csvRows]))),
       Expanded(
           child: tiles.isEmpty
               ? const Center(

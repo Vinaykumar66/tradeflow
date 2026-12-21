@@ -5,6 +5,7 @@ import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import 'package:tradeflow/shared/widgets/draggable_fab.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/currency_formatter.dart'; // NEW: ₹ + lakh format
 import '../../../features/business/application/business_providers.dart';
 import '../../../shared/models/purchase_bill.dart';
 import '../../../core/utils/gst_period.dart';
@@ -23,6 +24,7 @@ class PurchaseBillsScreen extends ConsumerStatefulWidget {
 class _PurchaseBillsScreenState extends ConsumerState<PurchaseBillsScreen> {
   final _searchCtrl = TextEditingController();
   String _query = '';
+  bool _showDeleted = false; // NEW (R-43): Active / Deleted switch
 
   @override
   void dispose() {
@@ -30,9 +32,48 @@ class _PurchaseBillsScreenState extends ConsumerState<PurchaseBillsScreen> {
     super.dispose();
   }
 
+  // NEW: bring a bill back from Deleted
+  Future<void> _restore(PurchaseBillListRow row) async {
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+              title: const Text('Restore bill?'),
+              content: Text(
+                  '${row.docNumber ?? row.bill.billNumber} goes back to the active list. '
+                  'Stock and the vendor balance are added again.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Cancel')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Restore')),
+              ],
+            ));
+    if (ok != true) return;
+    try {
+      await PurchaseBillRepository().restore(row.bill.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Bill restored')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not restore: $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final bizId = ref.watch(activeBusinessProvider).asData?.value?.id;
+    final biz = ref.watch(activeBusinessProvider).asData?.value;
+    final bizId = biz?.id;
+    String money(int p) => CurrencyFormatter.format(p,
+            sym: biz?.currencySymbol ?? '', lakh: biz?.useLakhFormat ?? true)
+        .trim();
+    // ASSUMPTION: Restore needs "create" on Purchases (same as posting a bill).
+    // Change the action if your Permission Settings use another one.
+    final canRestore = ref.watch(hasScreenPermissionProvider(
+        AppScreenKeys.purchases, PermissionAction.create));
 
     return Scaffold(
       appBar: CustomAppBar(
@@ -76,65 +117,123 @@ class _PurchaseBillsScreenState extends ConsumerState<PurchaseBillsScreen> {
             label: const Text('New Bill')),
         child: bizId == null
             ? const SizedBox.shrink()
-            : StreamBuilder<List<PurchaseBill>>(
+            // NEW: list rows carry our doc number + deleted flag
+            : StreamBuilder<List<PurchaseBillListRow>>(
                 // Wide period — this screen browses history, not just
                 // one GST return period like the compliance reports do.
-                stream: PurchaseBillRepository().streamForPeriod(
+                stream: PurchaseBillRepository().streamListRows(
                     bizId,
                     DateTime.now().subtract(const Duration(days: 365)),
                     DateTime.now()),
                 builder: (context, snapshot) {
-                  final all = snapshot.data ?? [];
-                  final filtered = _query.isEmpty
+                  final all = (snapshot.data ?? [])
+                      .where((r) => r.isDeleted == _showDeleted)
+                      .toList();
+                  final q = _query.toLowerCase();
+                  // search: vendor's bill number OR our doc number
+                  final filtered = q.isEmpty
                       ? all
                       : all
-                          .where((b) => b.billNumber
-                              .toLowerCase()
-                              .contains(_query.toLowerCase()))
+                          .where((r) =>
+                              r.bill.billNumber.toLowerCase().contains(q) ||
+                              (r.docNumber ?? '').toLowerCase().contains(q))
                           .toList();
+
+                  final search = TextField(
+                      controller: _searchCtrl,
+                      decoration: InputDecoration(
+                          hintText: 'Search bill or doc number...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _query.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear),
+                                  onPressed: () => setState(() {
+                                        _searchCtrl.clear();
+                                        _query = '';
+                                      }))
+                              : null,
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10))),
+                      onChanged: (v) => setState(() => _query = v));
+                  final filter = SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('Active')),
+                        ButtonSegment(
+                            value: true,
+                            icon: Icon(Icons.delete_outline),
+                            label: Text('Deleted')),
+                      ],
+                      selected: {_showDeleted},
+                      onSelectionChanged: (s) =>
+                          setState(() => _showDeleted = s.first));
 
                   return Column(children: [
                     Padding(
                         padding: const EdgeInsets.all(12),
-                        child: TextField(
-                            controller: _searchCtrl,
-                            decoration: InputDecoration(
-                                hintText: 'Search bill number...',
-                                prefixIcon: const Icon(Icons.search),
-                                suffixIcon: _query.isNotEmpty
-                                    ? IconButton(
-                                        icon: const Icon(Icons.clear),
-                                        onPressed: () => setState(() {
-                                              _searchCtrl.clear();
-                                              _query = '';
-                                            }))
-                                    : null,
-                                border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10))),
-                            onChanged: (v) => setState(() => _query = v))),
+                        // wide screen: search + filter on one row; phone: two rows
+                        child: LayoutBuilder(
+                            builder: (context, c) => c.maxWidth >= 600
+                                ? Row(children: [
+                                    Expanded(child: search),
+                                    const SizedBox(width: 12),
+                                    filter,
+                                  ])
+                                : Column(children: [
+                                    search,
+                                    const SizedBox(height: 8),
+                                    Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: filter),
+                                  ]))),
                     Expanded(
                         child: filtered.isEmpty
-                            ? const Center(
-                                child: Text('No purchase bills yet',
-                                    style: TextStyle(color: Colors.grey)))
+                            ? Center(
+                                child: Text(
+                                    _showDeleted
+                                        ? 'No deleted bills'
+                                        : 'No purchase bills yet',
+                                    style:
+                                        const TextStyle(color: Colors.grey)))
                             : ListView.builder(
                                 itemCount: filtered.length,
                                 itemBuilder: (_, i) {
-                                  final bill = filtered[i];
+                                  final row = filtered[i];
+                                  final bill = row.bill;
+                                  final date =
+                                      '${bill.billDate.day}/${bill.billDate.month}/${bill.billDate.year}';
                                   return Card(
                                       margin: const EdgeInsets.symmetric(
                                           horizontal: 12, vertical: 4),
                                       child: ListTile(
-                                          title: Text(bill.billNumber,
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.w600)),
-                                          subtitle: Text(
-                                              '${bill.billDate.day}/${bill.billDate.month}/${bill.billDate.year}'),
-                                          trailing: Text(
-                                              'Rs.${(bill.total / 100).toStringAsFixed(2)}',
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  color: AppColors.primary)),
+                                          // title: OUR number; vendor's number below
+                                          title: Text(
+                                              row.docNumber ?? bill.billNumber,
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                  color: row.isDeleted
+                                                      ? Colors.grey
+                                                      : null)),
+                                          subtitle: Text(row.docNumber == null
+                                              ? date
+                                              : 'Vendor bill ${bill.billNumber} · $date'),
+                                          trailing: row.isDeleted
+                                              ? (canRestore
+                                                  ? TextButton.icon(
+                                                      icon: const Icon(
+                                                          Icons.restore),
+                                                      label:
+                                                          const Text('Restore'),
+                                                      onPressed: () =>
+                                                          _restore(row))
+                                                  : null)
+                                              // [kept from before]
+                                              // Text('Rs.${(bill.total / 100).toStringAsFixed(2)}', …)
+                                              : Text(money(bill.total.round()),
+                                                  style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color:
+                                                          AppColors.primary)),
                                           onTap: () => context.push(
                                               AppRoutes.purchases + '/detail',
                                               extra: bill)));
@@ -146,3 +245,40 @@ class _PurchaseBillsScreenState extends ConsumerState<PurchaseBillsScreen> {
     );
   }
 }
+
+// ↓↓ [kept from before] old list body (vendor bill number only, no Deleted)
+// : StreamBuilder<List<PurchaseBill>>(
+//     stream: PurchaseBillRepository().streamForPeriod(
+//         bizId,
+//         DateTime.now().subtract(const Duration(days: 365)),
+//         DateTime.now()),
+//     builder: (context, snapshot) {
+//       final all = snapshot.data ?? [];
+//       final filtered = _query.isEmpty
+//           ? all
+//           : all
+//               .where((b) => b.billNumber
+//                   .toLowerCase()
+//                   .contains(_query.toLowerCase()))
+//               .toList();
+//       return Column(children: [
+//         Padding(… search TextField …),
+//         Expanded(
+//             child: filtered.isEmpty
+//                 ? const Center(child: Text('No purchase bills yet', …))
+//                 : ListView.builder(
+//                     itemCount: filtered.length,
+//                     itemBuilder: (_, i) {
+//                       final bill = filtered[i];
+//                       return Card(
+//                           child: ListTile(
+//                               title: Text(bill.billNumber, …),
+//                               subtitle: Text('${bill.billDate.day}/${bill.billDate.month}/${bill.billDate.year}'),
+//                               trailing: Text('Rs.${(bill.total / 100).toStringAsFixed(2)}', …),
+//                               onTap: () => context.push(
+//                                   AppRoutes.purchases + '/detail',
+//                                   extra: bill)));
+//                     })),
+//       ]);
+//     }),
+// ↑↑ [kept from before] end

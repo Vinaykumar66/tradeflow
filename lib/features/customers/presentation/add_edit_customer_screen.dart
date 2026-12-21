@@ -69,7 +69,6 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
       _stateCtrl,
       _gstinCtrl,
       _creditCtrl,
-      _creditCtrl,
       _codeCtrl
     ]) c.dispose();
     super.dispose();

@@ -59,7 +59,8 @@ class CustomerDetailScreen extends ConsumerWidget {
       // ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         // Over credit limit warning
-        if (customer.isOverCreditLimit)
+        // [kept from before] if (customer.isOverCreditLimit)
+        if (live.isOverCreditLimit) // live values, not the list snapshot
           Container(
             margin: const EdgeInsets.only(bottom: 16),
             padding: const EdgeInsets.all(16),
@@ -80,9 +81,14 @@ class CustomerDetailScreen extends ConsumerWidget {
                         style: TextStyle(
                             color: AppColors.alertRed,
                             fontWeight: FontWeight.bold)),
+                    // [kept from before] Text(
+                    // [kept from before]     'Outstanding ${customer.formattedOutstanding} '
+                    // [kept from before]     'exceeds limit of ${customer.formattedCreditLimit}',
+                    // these are functions that need the currency symbol –
+                    // without (sym) Flutter printed the function's code
                     Text(
-                        'Outstanding ${customer.formattedOutstanding} '
-                        'exceeds limit of ${customer.formattedCreditLimit}',
+                        'Outstanding ${live.formattedOutstanding(sym)} '
+                        'exceeds limit of ${live.formattedCreditLimit(sym)}',
                         style: const TextStyle(
                             color: AppColors.alertRed, fontSize: 13)),
                   ])),
@@ -106,33 +112,51 @@ class CustomerDetailScreen extends ConsumerWidget {
                                 ? AppColors.alertRed
                                 : AppColors.success)),
                     // Credit limit progress - hidden from Salesperson
-                    if (customer.creditLimit > 0)
+                    // [kept from before] if (customer.creditLimit > 0)
+                    if (live.creditLimit > 0)
                       FieldGuard(
                         fieldKey: AppFieldKeys.customerCreditLimit,
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const SizedBox(height: 16),
-                              Row(children: [
-                                Text(
-                                    'Credit Limit: ${customer.formattedCreditLimit}',
-                                    style: AppTextStyles.bodySmall),
-                                const Spacer(),
-                                Text(
-                                    'Available: ${customer.formattedAvailableCredit}',
-                                    style: AppTextStyles.bodySmall),
-                              ]),
+                              // ↓↓ [kept from before] printed the function's code
+                              // (missing (sym)) and overflowed to the right
+                              // Row(children: [
+                              //   Text(
+                              //       'Credit Limit: ${customer.formattedCreditLimit}',
+                              //       style: AppTextStyles.bodySmall),
+                              //   const Spacer(),
+                              //   Text(
+                              //       'Available: ${customer.formattedAvailableCredit}',
+                              //       style: AppTextStyles.bodySmall),
+                              // ]),
+                              // ↑↑ [kept from before] end
+                              // Wrap: side by side when there is room, else
+                              // the second line moves under the first (R-41)
+                              Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  spacing: 16,
+                                  runSpacing: 4,
+                                  children: [
+                                    Text(
+                                        'Credit Limit: ${live.formattedCreditLimit(sym)}',
+                                        style: AppTextStyles.bodySmall),
+                                    Text(
+                                        'Available: ${live.formattedAvailableCredit(sym)}',
+                                        style: AppTextStyles.bodySmall),
+                                  ]),
                               const SizedBox(height: 6),
                               LinearProgressIndicator(
-                                value: customer.creditLimit > 0
-                                    ? (customer.outstanding /
-                                            customer.creditLimit)
+                                // [kept from before] customer.* (list snapshot)
+                                value: live.creditLimit > 0
+                                    ? (live.outstanding / live.creditLimit)
                                         .clamp(0.0, 1.0)
                                     : 0,
                                 backgroundColor:
                                     AppColors.alertGreen.withValues(alpha: 0.2),
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                    customer.isOverCreditLimit
+                                    live.isOverCreditLimit
                                         ? AppColors.alertRed
                                         : AppColors.alertGreen),
                                 minHeight: 8,

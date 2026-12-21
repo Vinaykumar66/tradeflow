@@ -3,6 +3,17 @@ import '../../../core/supabase/supabase_client.dart';
 import '../../../shared/models/purchase_bill.dart';
 import '../../../core/utils/document_numbering.dart';
 
+/// NEW: one row of the Purchase Bills list – the bill plus two columns that
+/// the PurchaseBill model does not have (so no model change / build_runner).
+class PurchaseBillListRow {
+  final PurchaseBill bill;
+  final String? docNumber; // OUR number (Number Ranges), e.g. PB/26-27/0001
+  final DateTime? deletedAt; // set = in the Deleted section (R-43)
+  const PurchaseBillListRow(
+      {required this.bill, this.docNumber, this.deletedAt});
+  bool get isDeleted => deletedAt != null;
+}
+
 class PurchaseBillRepository {
   final _uuid = const Uuid();
 
@@ -45,12 +56,54 @@ class PurchaseBillRepository {
         .stream(primaryKey: ['id'])
         .eq('business_id', businessId)
         .order('bill_date', ascending: false)
+        // [kept from before] deleted bills were included
+        // .map((rows) => rows
+        //     .map((r) => PurchaseBill.fromJson(r))
+        //     .where(
+        //         (b) => !b.billDate.isBefore(start) && !b.billDate.isAfter(end))
+        //     .toList());
+        // R-43: deleted bills never count (GST reports, ITC …)
         .map((rows) => rows
+            .where((r) => r['deleted_at'] == null)
             .map((r) => PurchaseBill.fromJson(r))
             .where(
                 (b) => !b.billDate.isBefore(start) && !b.billDate.isAfter(end))
             .toList());
   }
+
+  /// NEW: for the Purchase Bills list – active AND deleted bills, with our
+  /// doc number. The screen splits them into "Active" and "Deleted".
+  Stream<List<PurchaseBillListRow>> streamListRows(
+      String businessId, DateTime start, DateTime end) {
+    return supabase
+        .from('purchase_bills')
+        .stream(primaryKey: ['id'])
+        .eq('business_id', businessId)
+        .order('bill_date', ascending: false)
+        .map((rows) => [
+              for (final r in rows)
+                PurchaseBillListRow(
+                  bill: PurchaseBill.fromJson(r),
+                  docNumber: r['doc_number'] as String?,
+                  deletedAt:
+                      DateTime.tryParse(r['deleted_at']?.toString() ?? ''),
+                )
+            ]
+                .where((x) =>
+                    !x.bill.billDate.isBefore(start) &&
+                    !x.bill.billDate.isAfter(end))
+                .toList());
+  }
+
+  /// NEW (R-43): move the bill to Deleted. The database function reverses
+  /// stock, vendor outstanding and PO billed qty. Comes with migration
+  /// step 2 – until then the old [delete] below is still used.
+  Future<void> softDelete(String billId) =>
+      supabase.rpc('soft_delete_purchase_bill', params: {'p_bill_id': billId});
+
+  /// NEW (R-43): back from Deleted – stock, outstanding and PO qty re-applied.
+  Future<void> restore(String billId) =>
+      supabase.rpc('restore_purchase_bill', params: {'p_bill_id': billId});
 
   Future<PurchaseBill?> fetchWithItems(String billId) async {
     final row = await supabase
