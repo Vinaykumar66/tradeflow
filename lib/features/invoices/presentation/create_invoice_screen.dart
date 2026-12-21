@@ -84,6 +84,12 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
 
   // Inline payment (Invoice type only)
   bool _recordPaymentLater = true;
+  // SAVE & RECORD PAYMENT (2026-12-21): after saving, open the full
+  // Record Payment screen (partial amount, UPI QR, cash, cheque …)
+  bool _openPaymentAfterSave = false;
+  // The small payment form at the bottom is no longer used (it always paid
+  // the full amount). Kept in the code, hidden. Set true to show it again.
+  static const bool _showInlinePayment = false;
   final _paymentAmountCtrl = TextEditingController();
   final _paymentRefCtrl = TextEditingController();
   String _paymentMethod = 'cash';
@@ -321,18 +327,32 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
 
   // Save & record payment: uses the Payment fields at the bottom of the
   // screen (amount, method, reference). Amount defaults to the full total.
+  // ↓↓ [kept from before] paid the bottom-form amount (default: full total)
+  // Future<void> _saveAndRecordPayment(String sym) async {
+  //   final amt = double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0;
+  //   if (amt <= 0) {
+  //     // nothing typed: take the full bill amount
+  //     setState(() =>
+  //         _paymentAmountCtrl.text = (_grandTotal / 100).toStringAsFixed(2));
+  //   }
+  //   _recordPaymentLater = false; // _save() records the payment
+  //   try {
+  //     await _save();
+  //   } finally {
+  //     _recordPaymentLater = true;
+  //   }
+  // }
+  // ↑↑ [kept from before] end
+  // Save the bill (no payment), then open Record Payment for it – the same
+  // screen as Invoice detail → Record payment: any amount (partial), UPI QR,
+  // cash, card, bank, cheque.
   Future<void> _saveAndRecordPayment(String sym) async {
-    final amt = double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0;
-    if (amt <= 0) {
-      // nothing typed: take the full bill amount
-      setState(() =>
-          _paymentAmountCtrl.text = (_grandTotal / 100).toStringAsFixed(2));
-    }
-    _recordPaymentLater = false; // _save() records the payment
+    _recordPaymentLater = true; // nothing is paid by _save() itself
+    _openPaymentAfterSave = true;
     try {
       await _save();
     } finally {
-      _recordPaymentLater = true;
+      _openPaymentAfterSave = false;
     }
   }
 
@@ -484,7 +504,13 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
             content:
                 Text('${_docLabel(_docType)} ${saved.invoiceNumber} saved.'),
             duration: const Duration(seconds: 2)));
-        context.pop();
+        // [kept from before] context.pop();
+        if (_openPaymentAfterSave && _docType == kDocTypeInvoice) {
+          // replace this screen with Record Payment; Back returns to the list
+          context.pushReplacement(AppRoutes.recordPayment, extra: saved);
+        } else {
+          context.pop();
+        }
       }
     } catch (e, st) {
       debugPrint('SAVE EXCEPTION: $e');
@@ -597,28 +623,46 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                               color: Color(0xFF2F4F4F),
                               fontWeight: FontWeight.bold))),
             ),
+            // [kept from before] if (_docType == kDocTypeInvoice)
+            // [kept from before] PopupMenuButton<String>(
+            // [kept from before] tooltip: 'More save options',
+            // [kept from before] enabled: !saving,
+            // [kept from before] icon: const Icon(Icons.arrow_drop_down,
+            // [kept from before] color: Color(0xFF2F4F4F)),
+            // [kept from before] onSelected: (v) =>
+            // [kept from before] v == 'pay' ? _saveAndRecordPayment(sym) : _saveOnly(),
+            // [kept from before] itemBuilder: (_) => const [
+            // [kept from before] PopupMenuItem(
+            // [kept from before] value: 'save',
+            // [kept from before] child: ListTile(
+            // [kept from before] leading: Icon(Icons.save_outlined),
+            // [kept from before] title: Text('Save'),
+            // [kept from before] contentPadding: EdgeInsets.zero)),
+            // [kept from before] PopupMenuItem(
+            // [kept from before] value: 'pay',
+            // [kept from before] child: ListTile(
+            // [kept from before] leading: Icon(Icons.payments_outlined),
+            // [kept from before] title: Text('Save & record payment'),
+            // [kept from before] contentPadding: EdgeInsets.zero)),
+            // [kept from before] ],
+            // [kept from before] )
+            // [kept from before] else
+            // [kept from before] const SizedBox(width: 8),
+            // Two buttons instead of the ▾ menu (2026-12-21, one tap less)
             if (_docType == kDocTypeInvoice)
-              PopupMenuButton<String>(
-                tooltip: 'More save options',
-                enabled: !saving,
-                icon: const Icon(Icons.arrow_drop_down,
-                    color: Color(0xFF2F4F4F)),
-                onSelected: (v) =>
-                    v == 'pay' ? _saveAndRecordPayment(sym) : _saveOnly(),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                      value: 'save',
-                      child: ListTile(
-                          leading: Icon(Icons.save_outlined),
-                          title: Text('Save'),
-                          contentPadding: EdgeInsets.zero)),
-                  PopupMenuItem(
-                      value: 'pay',
-                      child: ListTile(
-                          leading: Icon(Icons.payments_outlined),
-                          title: Text('Save & record payment'),
-                          contentPadding: EdgeInsets.zero)),
-                ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
+                child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size(64, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  onPressed: saving ? null : () => _saveAndRecordPayment(sym),
+                  icon: const Icon(Icons.payments_outlined, size: 18),
+                  // short label on phones, full label on wide screens
+                  label: Text(MediaQuery.sizeOf(context).width < 600
+                      ? 'SAVE & PAY'
+                      : 'SAVE & RECORD PAYMENT'),
+                ),
               )
             else
               const SizedBox(width: 8),
@@ -799,7 +843,9 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
 //commenting this to add GST split conditional display of tax rows
 
         // Inline payment — Invoice only
-        if (_docType == kDocTypeInvoice) ...[
+        // [kept from before] if (_docType == kDocTypeInvoice) ...[
+        // hidden: payment is now taken on the Record Payment screen
+        if (_showInlinePayment && _docType == kDocTypeInvoice) ...[
           const Divider(height: 32),
           Text('Payment', style: AppTextStyles.h3),
           const SizedBox(height: 4),
