@@ -16,6 +16,11 @@ final purchaseBillProvider = FutureProvider.autoDispose
     .family<PurchaseBill?, String>(
         (ref, id) => PurchaseBillRepository().fetchWithItems(id));
 
+/// NEW (R-43): when the bill was deleted (null = active)
+final purchaseBillDeletedAtProvider = FutureProvider.autoDispose
+    .family<DateTime?, String>(
+        (ref, id) => PurchaseBillRepository().deletedAt(id));
+
 class PurchaseBillDetailScreen extends ConsumerWidget {
   final String billId;
   const PurchaseBillDetailScreen({super.key, required this.billId});
@@ -28,8 +33,12 @@ class PurchaseBillDetailScreen extends ConsumerWidget {
       if (!context.mounted) return;
       if (!await confirmBillChange(context,
           verb: 'delete', negative: negative, billDate: bill.billDate)) return;
-      await repo.delete(bill.id);
-      if (context.mounted) context.pop();
+      await repo.delete(bill.id); // R-43: moves to Deleted
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Bill moved to Deleted. Restore it from the list.')));
+        context.pop();
+      }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -39,9 +48,48 @@ class PurchaseBillDetailScreen extends ConsumerWidget {
     }
   }
 
+  // NEW (R-43): bring a deleted bill back
+  Future<void> _restore(
+      BuildContext context, WidgetRef ref, PurchaseBill bill) async {
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+              title: const Text('Restore bill?'),
+              content: const Text(
+                  'Stock, the vendor balance and the PO billed quantity are added again.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Cancel')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Restore')),
+              ],
+            ));
+    if (ok != true) return;
+    try {
+      await PurchaseBillRepository().restore(bill.id);
+      ref.invalidate(purchaseBillDeletedAtProvider(billId));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Bill restored')));
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Could not restore: $e'),
+            backgroundColor: Colors.red));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final billAsync = ref.watch(purchaseBillProvider(billId));
+    // NEW (R-43): a deleted bill is read only, with Restore
+    final deletedAt =
+        ref.watch(purchaseBillDeletedAtProvider(billId)).asData?.value;
+    final isDeleted = deletedAt != null;
     final biz = ref.watch(activeBusinessProvider).asData?.value;
     final vendors = ref.watch(vendorListProvider).asData?.value ?? const [];
     final canEdit = ref.watch(hasScreenPermissionProvider(
@@ -79,7 +127,8 @@ class PurchaseBillDetailScreen extends ConsumerWidget {
             vendors.where((v) => v.id == bill.vendorId).firstOrNull?.name;
         return Scaffold(
           appBar: CustomAppBar(title: bill.billNumber, actions: [
-            if (canEdit)
+            // [kept from before] if (canEdit)
+            if (canEdit && !isDeleted)
               IconButton(
                   icon: const Icon(Icons.edit_outlined),
                   tooltip: 'Edit',
@@ -88,13 +137,29 @@ class PurchaseBillDetailScreen extends ConsumerWidget {
                         extra: bill.id);
                     ref.invalidate(purchaseBillProvider(billId));
                   }),
-            if (canDelete)
+            // [kept from before] if (canDelete)
+            if (canDelete && !isDeleted)
               IconButton(
                   icon: const Icon(Icons.delete_outline),
                   tooltip: 'Delete',
                   onPressed: () => _delete(context, bill)),
+            if (canDelete && isDeleted)
+              TextButton.icon(
+                  icon: const Icon(Icons.restore),
+                  label: const Text('Restore'),
+                  onPressed: () => _restore(context, ref, bill)),
           ]),
           body: ListView(padding: const EdgeInsets.all(16), children: [
+            if (deletedAt != null) // same as isDeleted (lets Dart use the date)
+              Card(
+                  color: Colors.red.withValues(alpha: 0.08),
+                  child: ListTile(
+                      leading: const Icon(Icons.delete_outline,
+                          color: Colors.red),
+                      title: const Text('This bill is deleted'),
+                      subtitle: Text(
+                          'Deleted on ${deletedAt.day}/${deletedAt.month}/${deletedAt.year}. '
+                          'It does not count in stock, the vendor balance or reports.'))),
             Text(
                 'Date: ${bill.billDate.day}/${bill.billDate.month}/${bill.billDate.year}'),
             if (vendorName != null) Text('Vendor: $vendorName'),

@@ -219,7 +219,11 @@ class InvoiceRepository implements IInvoiceRepository {
       // ↓↓ [kept from before] old code, replaced below – safe to delete later
       // [kept from before] var list = rows.map((r) => Invoice.fromJson(r)).toList();
       // ↑↑ [kept from before] end
+      // [kept from before] var list = rows
+      // [kept from before]     .map((r) => Invoice.fromJson(r))
       var list = rows
+          // R-43: deleted documents are in the Deleted tab only
+          .where((r) => r['deleted_at'] == null)
           .map((r) => Invoice.fromJson(r))
           // KOTs are kitchen orders, not bills: they live in Tables / KOT
           .where((i) => i.documentType != kDocTypeKot)
@@ -228,6 +232,54 @@ class InvoiceRepository implements IInvoiceRepository {
       return list;
     });
   }
+
+  /// NEW (R-43): deleted invoices, quotations, credit notes … (not KOTs,
+  /// not sales orders – those have their own screens). For the Deleted tab.
+  Stream<List<Invoice>> streamDeletedInvoices(String businessId) {
+    return supabase
+        .from(SupabaseTables.invoices)
+        .stream(primaryKey: ['id'])
+        .eq('business_id', businessId)
+        .order('created_at', ascending: false)
+        .map((rows) => rows
+            .where((r) => r['deleted_at'] != null)
+            .map((r) => Invoice.fromJson(r))
+            .where((i) =>
+                i.documentType != kDocTypeKot &&
+                i.documentType != kDocTypeSalesOrder)
+            .toList());
+  }
+
+  /// NEW (R-43): move to Deleted. The database gives the stock back, takes
+  /// the document out of the customer balance and gives a sales order its
+  /// quantity back. It refuses converted documents, invoices with payments
+  /// or credit notes, and sales orders that are invoiced or ordered.
+  Future<void> softDelete(String invoiceId) async {
+    final r = await supabase
+        .from(SupabaseTables.invoices)
+        .update({
+          'deleted_at': DateTime.now().toUtc().toIso8601String(),
+          'deleted_by': supabase.auth.currentUser?.id,
+        })
+        .eq('id', invoiceId)
+        .select('id');
+    if (r.isEmpty) {
+      throw Exception('Not deleted. You may not have permission.');
+    }
+  }
+
+  /// NEW (R-43): back from Deleted (stock, balance, SO quantity re-applied)
+  Future<void> restore(String invoiceId) async {
+    await supabase.from(SupabaseTables.invoices).update({
+      'deleted_at': null,
+      'deleted_by': null,
+    }).eq('id', invoiceId);
+  }
+
+  /// NEW: remove a DRAFT for good (the app asks first). The database
+  /// removes the lines first, so the stock goes back.
+  Future<void> deleteDraft(String invoiceId) => supabase
+      .rpc('delete_draft_invoice', params: {'p_invoice_id': invoiceId});
 
   @override
   Future<void> updateStatus(String invoiceId, String status) async {
@@ -364,6 +416,7 @@ class InvoiceRepository implements IInvoiceRepository {
         .eq('business_id', businessId)
         .eq('document_type', kDocTypeInvoice)
         .neq('status', kStatusCancelled)
+        .isFilter('deleted_at', null) // R-43
         .gte('issue_date', start.toIso8601String().split('T').first)
         .lte('issue_date', end.toIso8601String().split('T').first)
         .order('issue_date');
@@ -383,14 +436,17 @@ class InvoiceRepository implements IInvoiceRepository {
         .select('id')
         .eq('original_invoice_id', invoiceId)
         .eq('document_type', kDocTypeCreditNote)
-        .neq('status', kStatusCancelled);
+        .neq('status', kStatusCancelled)
+        .isFilter('deleted_at', null); // R-43
     if (notes.isEmpty) return {};
 
     final ids = notes.map((n) => n['id'] as String).toList();
 
     final rows = await supabase
         .from(SupabaseTables.invoiceItems)
-        .select('original_ite_id, quantity')
+        // FIX: column name typo ('original_ite_id') made this query fail
+        // [kept from before] .select('original_ite_id, quantity')
+        .select('original_item_id, quantity')
         .inFilter('invoice_id', ids);
     final credited = <String, double>{};
     for (final r in rows) {
@@ -410,6 +466,7 @@ class InvoiceRepository implements IInvoiceRepository {
         .eq('business_id', businessId)
         .eq('document_type', kDocTypeCreditNote)
         .neq('status', kStatusCancelled)
+        .isFilter('deleted_at', null) // R-43
         .gte('issue_date', start.toIso8601String().split('T').first)
         .lte('issue_date', end.toIso8601String().split('T').first)
         .order('issue_date');

@@ -118,6 +118,7 @@ class StaffOrdersRepository {
               'waiter_uid, waiter_code, waiter_name, created_at, extra_fields')
           .eq('business_id', businessId)
           .eq('document_type', docType)
+          .isFilter('deleted_at', null) // R-43: deleted bills not counted
           .gte('created_at', start.toIso8601String())
           .lt('created_at', end.toIso8601String())
           .order('created_at')

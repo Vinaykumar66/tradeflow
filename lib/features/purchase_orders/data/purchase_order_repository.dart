@@ -275,8 +275,11 @@ class PurchaseOrderRepository {
     if (costIds.isEmpty) return {};
     final rows = await supabase
         .from('purchase_bill_items')
-        .select('po_cost_id')
-        .inFilter('po_cost_id', costIds);
+        // [kept from before] .select('po_cost_id')
+        // R-43: a cost on a deleted bill is free to bill again
+        .select('po_cost_id, purchase_bills!inner(deleted_at)')
+        .inFilter('po_cost_id', costIds)
+        .isFilter('purchase_bills.deleted_at', null);
     return {for (final r in rows) r['po_cost_id'] as String};
   }
 

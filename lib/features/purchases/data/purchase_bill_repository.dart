@@ -95,15 +95,47 @@ class PurchaseBillRepository {
                 .toList());
   }
 
-  /// NEW (R-43): move the bill to Deleted. The database function reverses
-  /// stock, vendor outstanding and PO billed qty. Comes with migration
-  /// step 2 – until then the old [delete] below is still used.
-  Future<void> softDelete(String billId) =>
-      supabase.rpc('soft_delete_purchase_bill', params: {'p_bill_id': billId});
+  // ↓↓ [kept from before] planned RPCs – replaced by a plain update; the
+  // database trigger (20261221_soft_delete_step2.sql) does the reversal
+  // Future<void> softDelete(String billId) =>
+  //     supabase.rpc('soft_delete_purchase_bill', params: {'p_bill_id': billId});
+  // Future<void> restore(String billId) =>
+  //     supabase.rpc('restore_purchase_bill', params: {'p_bill_id': billId});
+  // ↑↑ [kept from before] end
 
-  /// NEW (R-43): back from Deleted – stock, outstanding and PO qty re-applied.
-  Future<void> restore(String billId) =>
-      supabase.rpc('restore_purchase_bill', params: {'p_bill_id': billId});
+  /// R-43: move the bill to Deleted. The database takes the stock back out,
+  /// gives the PO its billed qty back and drops it from the vendor balance.
+  Future<void> softDelete(String billId) async {
+    final r = await supabase
+        .from('purchase_bills')
+        .update({
+          'deleted_at': DateTime.now().toUtc().toIso8601String(),
+          'deleted_by': supabase.auth.currentUser?.id,
+        })
+        .eq('id', billId)
+        .select('id');
+    if (r.isEmpty) {
+      throw Exception('The bill was not deleted. You may not have permission.');
+    }
+  }
+
+  /// R-43: back from Deleted – stock, vendor balance and PO qty added again.
+  Future<void> restore(String billId) async {
+    await supabase.from('purchase_bills').update({
+      'deleted_at': null,
+      'deleted_by': null,
+    }).eq('id', billId);
+  }
+
+  /// When the bill was deleted (null = active). For the detail screen.
+  Future<DateTime?> deletedAt(String billId) async {
+    final r = await supabase
+        .from('purchase_bills')
+        .select('deleted_at')
+        .eq('id', billId)
+        .maybeSingle();
+    return DateTime.tryParse(r?['deleted_at']?.toString() ?? '');
+  }
 
   Future<PurchaseBill?> fetchWithItems(String billId) async {
     final row = await supabase
@@ -140,16 +172,22 @@ class PurchaseBillRepository {
     });
   }
 
-// Deleting the bill deletes its items, and the triggers reverse stock and the vendor balance
-  Future<void> delete(String billId) async {
-    final r = await supabase
-        .from('purchase_bills')
-        .delete()
-        .eq('id', billId)
-        .select();
-    if (r.isEmpty)
-      throw Exception('The bill was not deleted. You may not have permission.');
-  }
+  // ↓↓ [kept from before] removed the bill for good (the database refuses
+  // this now, R-43)
+  // // Deleting the bill deletes its items, and the triggers reverse stock and the vendor balance
+  // Future<void> delete(String billId) async {
+  //   final r = await supabase
+  //       .from('purchase_bills')
+  //       .delete()
+  //       .eq('id', billId)
+  //       .select();
+  //   if (r.isEmpty)
+  //     throw Exception('The bill was not deleted. You may not have permission.');
+  // }
+  // ↑↑ [kept from before] end
+
+  /// R-43: "Delete" moves the bill to Deleted (same as [softDelete])
+  Future<void> delete(String billId) => softDelete(billId);
 
 // Products whose stock would drop below zero after the change (delta = new qty minus old qty)
   Future<List<String>> productsGoingNegative(Map<String, double> delta) async {

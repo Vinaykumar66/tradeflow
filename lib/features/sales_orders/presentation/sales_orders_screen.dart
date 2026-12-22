@@ -27,6 +27,14 @@ final salesOrderListProvider =
   return SalesOrderRepository().list(bizId);
 });
 
+/// NEW (R-43): deleted sales orders (the "Deleted" chip)
+final deletedSalesOrderListProvider =
+    FutureProvider.autoDispose<List<Invoice>>((ref) async {
+  final bizId = ref.watch(activeBusinessProvider).asData?.value?.id;
+  if (bizId == null) return const [];
+  return SalesOrderRepository().list(bizId, deleted: true);
+});
+
 Color soStatusColor(String s) => switch (s) {
       kSoPartInvoiced => Colors.orange,
       kStatusConverted => Colors.green,
@@ -49,6 +57,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
     kStatusConverted: 'Invoiced',
     kStatusCancelled: 'Cancelled',
     'all': 'All',
+    'deleted': 'Deleted', // NEW (R-43)
   };
 
   bool _matches(Invoice s) {
@@ -56,6 +65,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
     final ok = switch (_filter) {
       'open' => st != kStatusConverted && st != kStatusCancelled,
       'all' => true,
+      'deleted' => true, // the list is already the deleted SOs
       _ => st == _filter,
     };
     if (!ok) return false;
@@ -74,10 +84,55 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
     ref.invalidate(salesOrderListProvider);
   }
 
+  // NEW (R-43): Delete moves the SO to Deleted; Restore brings it back.
+  // Sales orders are never removed for good (no "draft" stage).
+  Future<void> _deleteOrRestore(Invoice s, {required bool restore}) async {
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+              title: Text(restore
+                  ? 'Restore ${s.invoiceNumber}?'
+                  : 'Delete ${s.invoiceNumber}?'),
+              content: Text(restore
+                  ? 'The sales order goes back to the list.'
+                  : 'The sales order moves to Deleted. You can restore it later. '
+                      'Not possible when it is invoiced or ordered on a PO.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Cancel')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(restore ? 'Restore' : 'Delete')),
+              ],
+            ));
+    if (ok != true) return;
+    try {
+      if (restore) {
+        await SalesOrderRepository().restore(s.id);
+      } else {
+        await SalesOrderRepository().softDelete(s.id);
+      }
+      ref.invalidate(salesOrderListProvider);
+      ref.invalidate(deletedSalesOrderListProvider);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Could not ${restore ? 'restore' : 'delete'}: $e'),
+          backgroundColor: Colors.red));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final biz = ref.watch(activeBusinessProvider).asData?.value;
-    final async = ref.watch(salesOrderListProvider);
+    // [kept from before] final async = ref.watch(salesOrderListProvider);
+    final showDeleted = _filter == 'deleted';
+    final async = ref.watch(showDeleted
+        ? deletedSalesOrderListProvider
+        : salesOrderListProvider);
+    final canDelete = ref.watch(hasScreenPermissionProvider(
+        AppScreenKeys.salesOrders, PermissionAction.delete));
     final canCreate = ref.watch(hasScreenPermissionProvider(
         AppScreenKeys.salesOrders, PermissionAction.create));
     String money(int p) => CurrencyFormatter.format(p,
@@ -119,8 +174,10 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                           style: TextStyle(color: Colors.grey)));
                 }
                 return RefreshIndicator(
-                    onRefresh: () async =>
-                        ref.invalidate(salesOrderListProvider),
+                    onRefresh: () async {
+                      ref.invalidate(salesOrderListProvider);
+                      ref.invalidate(deletedSalesOrderListProvider);
+                    },
                     child: ListView.builder(
                         padding: const EdgeInsets.only(bottom: 88),
                         itemCount: list.length,
@@ -142,11 +199,35 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                                   ]),
                                   subtitle: Text(
                                       '${s.customerName ?? 'Walk-in'} · ${d(s.issueDate)}'),
-                                  trailing: Text(money(s.total),
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.primary)),
-                                  onTap: () async {
+                                  // [kept from before] trailing: Text(money(s.total), …)
+                                  trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(money(s.total),
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color: showDeleted
+                                                    ? Colors.grey
+                                                    : AppColors.primary)),
+                                        // NEW (R-43): ⋮ Delete / Restore
+                                        if (canDelete)
+                                          PopupMenuButton<String>(
+                                              tooltip: 'More',
+                                              onSelected: (v) =>
+                                                  _deleteOrRestore(s,
+                                                      restore: v == 'restore'),
+                                              itemBuilder: (_) => [
+                                                    PopupMenuItem(
+                                                        value: showDeleted
+                                                            ? 'restore'
+                                                            : 'delete',
+                                                        child: Text(showDeleted
+                                                            ? 'Restore'
+                                                            : 'Delete (move to Deleted)')),
+                                                  ]),
+                                      ]),
+                                  // a deleted SO is not opened (restore first)
+                                  onTap: showDeleted ? null : () async {
                                     await Navigator.push(
                                         context,
                                         MaterialPageRoute(

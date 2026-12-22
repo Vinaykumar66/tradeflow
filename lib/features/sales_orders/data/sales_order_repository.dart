@@ -113,15 +113,53 @@ class SalesOrderView {
 }
 
 class SalesOrderRepository {
-  /// All SOs of a business, newest first
-  Future<List<Invoice>> list(String businessId) async {
-    final rows = await supabase
+  // ↓↓ [kept from before] deleted SOs were listed too
+  // Future<List<Invoice>> list(String businessId) async {
+  //   final rows = await supabase
+  //       .from('invoices')
+  //       .select()
+  //       .eq('business_id', businessId)
+  //       .eq('document_type', kDocTypeSalesOrder)
+  //       .order('issue_date', ascending: false);
+  //   return [for (final r in rows) Invoice.fromJson(r)];
+  // }
+  // ↑↑ [kept from before] end
+
+  /// All SOs of a business, newest first.
+  /// R-43: [deleted] = false → active SOs, true → the Deleted section.
+  Future<List<Invoice>> list(String businessId, {bool deleted = false}) async {
+    var q = supabase
         .from('invoices')
         .select()
         .eq('business_id', businessId)
-        .eq('document_type', kDocTypeSalesOrder)
-        .order('issue_date', ascending: false);
+        .eq('document_type', kDocTypeSalesOrder);
+    q = deleted ? q.not('deleted_at', 'is', null) : q.isFilter('deleted_at', null);
+    final rows = await q.order('issue_date', ascending: false);
     return [for (final r in rows) Invoice.fromJson(r)];
+  }
+
+  /// R-43: move the SO to Deleted. The database refuses it when the SO is
+  /// (part) invoiced or ordered on a PO (clear message).
+  Future<void> softDelete(String soId) async {
+    final r = await supabase
+        .from('invoices')
+        .update({
+          'deleted_at': DateTime.now().toUtc().toIso8601String(),
+          'deleted_by': supabase.auth.currentUser?.id,
+        })
+        .eq('id', soId)
+        .select('id');
+    if (r.isEmpty) {
+      throw Exception('Not deleted. You may not have permission.');
+    }
+  }
+
+  /// R-43: back from Deleted
+  Future<void> restore(String soId) async {
+    await supabase.from('invoices').update({
+      'deleted_at': null,
+      'deleted_by': null,
+    }).eq('id', soId);
   }
 
   /// One SO with its lines, invoiced and ordered quantities

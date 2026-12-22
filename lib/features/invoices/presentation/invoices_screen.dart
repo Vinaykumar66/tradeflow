@@ -17,6 +17,7 @@ import '../application/invoice_providers.dart';
 import '../../sales_orders/presentation/sales_orders_screen.dart';
 import '../../../core/constants/permission_keys.dart';
 import '../../admin/application/permission_providers.dart';
+import '../data/invoice_repository.dart'; // NEW (R-43): delete / restore
 
 class InvoicesScreen extends ConsumerStatefulWidget {
   const InvoicesScreen({super.key});
@@ -36,7 +37,79 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
     (label: 'Sent', status: kStatusSent),
     (label: 'Paid', status: kStatusPaid),
     (label: 'Overdue', status: 'overdue'),
+    (label: 'Deleted', status: 'deleted'), // NEW (R-43)
   ];
+
+  // NEW (R-43): deleted documents (one stream per business)
+  String? _deletedBizId;
+  Stream<List<Invoice>>? _deletedStream;
+  Stream<List<Invoice>> _deleted(String bizId) {
+    if (_deletedBizId != bizId || _deletedStream == null) {
+      _deletedBizId = bizId;
+      _deletedStream = InvoiceRepository().streamDeletedInvoices(bizId);
+    }
+    return _deletedStream!;
+  }
+
+  void _snack(String m, {bool error = false}) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(m), backgroundColor: error ? Colors.red : null));
+
+  Future<bool> _confirm(String title, String text, String button) async =>
+      await showDialog<bool>(
+          context: context,
+          builder: (_) => AlertDialog(
+                title: Text(title),
+                content: Text(text),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Cancel')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: Text(button)),
+                ],
+              )) ==
+      true;
+
+  // NEW: a draft is removed for good; anything else moves to Deleted
+  Future<void> _delete(Invoice inv) async {
+    final isDraft = inv.status == kStatusDraft;
+    final ok = await _confirm(
+        isDraft
+            ? 'Delete draft ${inv.invoiceNumber}?'
+            : 'Delete ${inv.invoiceNumber}?',
+        isDraft
+            ? 'The draft is removed for good. This cannot be undone.'
+            : 'It moves to the Deleted tab. Stock and the customer balance are '
+                'corrected. You can restore it later.',
+        'Delete');
+    if (!ok) return;
+    try {
+      if (isDraft) {
+        await InvoiceRepository().deleteDraft(inv.id);
+        _snack('Draft deleted');
+      } else {
+        await InvoiceRepository().softDelete(inv.id);
+        _snack('Moved to Deleted');
+      }
+    } catch (e) {
+      // the database explains why (payments, credit notes, converted …)
+      _snack('Could not delete: $e', error: true);
+    }
+  }
+
+  Future<void> _restore(Invoice inv) async {
+    final ok = await _confirm('Restore ${inv.invoiceNumber}?',
+        'Stock and the customer balance are updated again.', 'Restore');
+    if (!ok) return;
+    try {
+      await InvoiceRepository().restore(inv.id);
+      _snack('Restored');
+    } catch (e) {
+      _snack('Could not restore: $e', error: true);
+    }
+  }
 
   @override
   void initState() {
@@ -65,6 +138,9 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
     final canSo = ref.watch(hasScreenPermissionProvider(
         AppScreenKeys.salesOrders, PermissionAction.view));
     final tab = activeTabPath(context);
+    // NEW (R-43): Delete / Restore need Invoices → Delete
+    final canDelete = ref.watch(hasScreenPermissionProvider(
+        AppScreenKeys.invoices, PermissionAction.delete));
     // Filter by tab and search query
     List<Invoice> filter(String? status) {
       var list = status == null
@@ -171,6 +247,37 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
               child: TabBarView(
                   controller: _tabCtrl,
                   children: _tabs.map((t) {
+                    // NEW (R-43): Deleted tab
+                    if (t.status == 'deleted') {
+                      if (biz == null) return const SizedBox.shrink();
+                      return StreamBuilder<List<Invoice>>(
+                          stream: _deleted(biz.id),
+                          builder: (context, snap) {
+                            var list = snap.data ?? const <Invoice>[];
+                            if (_query.isNotEmpty) {
+                              final q = _query.toLowerCase();
+                              list = list
+                                  .where((i) =>
+                                      i.invoiceNumber.toLowerCase().contains(q))
+                                  .toList();
+                            }
+                            if (list.isEmpty) {
+                              return const Center(
+                                  child: Text('No deleted documents',
+                                      style: TextStyle(color: Colors.grey)));
+                            }
+                            return ListView.builder(
+                                itemCount: list.length,
+                                itemBuilder: (_, i) => _InvoiceTile(
+                                    inv: list[i],
+                                    sym: sym,
+                                    lakh: lakh,
+                                    deleted: true,
+                                    onRestore: canDelete
+                                        ? () => _restore(list[i])
+                                        : null));
+                          });
+                    }
                     final invoices = filter(t.status);
                     if (invoices.isEmpty)
                       return const Center(
@@ -178,8 +285,15 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
                               style: TextStyle(color: Colors.grey)));
                     return ListView.builder(
                         itemCount: invoices.length,
+                        // [kept from before] itemBuilder: (_, i) => _InvoiceTile(
+                        // [kept from before]     inv: invoices[i], sym: sym, lakh: lakh));
                         itemBuilder: (_, i) => _InvoiceTile(
-                            inv: invoices[i], sym: sym, lakh: lakh));
+                            inv: invoices[i],
+                            sym: sym,
+                            lakh: lakh,
+                            onDelete: canDelete
+                                ? () => _delete(invoices[i])
+                                : null));
                   }).toList())),
         ]),
       ),
@@ -192,8 +306,19 @@ class _InvoiceTile extends StatelessWidget {
   final Invoice inv;
   final String sym;
   final bool lakh;
+  // NEW (R-43)
+  final bool deleted; // shown in the Deleted tab (read only)
+  final VoidCallback? onDelete;
+  final VoidCallback? onRestore;
+  // [kept from before] const _InvoiceTile(
+  // [kept from before]     {required this.inv, required this.sym, required this.lakh});
   const _InvoiceTile(
-      {required this.inv, required this.sym, required this.lakh});
+      {required this.inv,
+      required this.sym,
+      required this.lakh,
+      this.deleted = false,
+      this.onDelete,
+      this.onRestore});
   @override
   Widget build(BuildContext context) {
     final fmt = (int v) => CurrencyFormatter.format(v, sym: sym, lakh: lakh);
@@ -223,12 +348,32 @@ class _InvoiceTile extends StatelessWidget {
             Text('Balance: ${fmt(inv.balanceDue)}',
                 style: const TextStyle(color: Colors.orange, fontSize: 12)),
         ]),
-        trailing: Text(fmt(inv.total),
-            style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.primary,
-                fontSize: 15)),
-        onTap: () {
+        // [kept from before] trailing: Text(fmt(inv.total), …)
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(fmt(inv.total),
+              style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: deleted ? Colors.grey : AppColors.primary,
+                  fontSize: 15)),
+          // NEW (R-43): ⋮ menu with Delete or Restore
+          if ((!deleted && onDelete != null) || (deleted && onRestore != null))
+            PopupMenuButton<String>(
+              tooltip: 'More',
+              onSelected: (v) => v == 'restore' ? onRestore!() : onDelete!(),
+              itemBuilder: (_) => [
+                if (deleted)
+                  const PopupMenuItem(value: 'restore', child: Text('Restore'))
+                else
+                  PopupMenuItem(
+                      value: 'delete',
+                      child: Text(inv.status == kStatusDraft
+                          ? 'Delete draft'
+                          : 'Delete (move to Deleted)')),
+              ],
+            ),
+        ]),
+        // a deleted document is not opened (restore it first)
+        onTap: deleted ? null : () {
           // Drafts open in the editor; all other statuses open the detail screen.
           if (inv.status == kStatusDraft) {
             // Drafts open in the editor
