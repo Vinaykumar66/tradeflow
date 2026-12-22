@@ -20,6 +20,7 @@ class VendorLedgerScreen extends StatelessWidget {
         .from('purchase_bills')
         .select()
         .eq('vendor_id', vendor.id)
+        .isFilter('deleted_at', null) // R-43: deleted bills left out
         .order('bill_date');
     final payments = await supabase
         .from('vendor_payments')

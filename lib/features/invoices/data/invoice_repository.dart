@@ -58,7 +58,17 @@ class InvoiceRepository implements IInvoiceRepository {
     // continue from their current number (migration 20261221_…).
     final docType = DocNumberType.fromKey(inv.documentType);
     final ({String number, String periodKey}) numbered;
-    if (docType != null) {
+    // G-48: a DRAFT tax invoice / credit note takes a DRAFT number; the real
+    // number is given by finalizeDraft() when it is saved as final
+    final useDraftRange = inv.status == kStatusDraft &&
+        kDraftNumberedTypes.contains(inv.documentType);
+    if (useDraftRange) {
+      final d = await DocumentNumbering.next(
+          businessId: inv.businessId,
+          type: DocNumberType.draft,
+          date: inv.issueDate);
+      numbered = (number: d.number, periodKey: kDraftPeriodKey);
+    } else if (docType != null) {
       numbered = await DocumentNumbering.next(
           businessId: inv.businessId, type: docType, date: inv.issueDate);
     } else {
@@ -381,8 +391,50 @@ class InvoiceRepository implements IInvoiceRepository {
     return inv.copyWith(items: items);
   }
 
+  /// G-48: a draft tax invoice / credit note becomes final – it gets the
+  /// real number from its range (dated [inv].issueDate) and status 'sent'.
+  /// Drafts made before the Draft range existed keep their number.
+  Future<Invoice> finalizeDraft(Invoice inv) async {
+    final row = await supabase
+        .from(SupabaseTables.invoices)
+        .select('status, document_type, invoice_number, period_key')
+        .eq('id', inv.id)
+        .single();
+    if (row['status'] != kStatusDraft) {
+      throw Exception('Only drafts can be saved as final.');
+    }
+    var number = row['invoice_number'] as String;
+    var period = row['period_key'] as String?;
+    if (period == kDraftPeriodKey) {
+      final type = DocNumberType.fromKey(row['document_type'] as String)!;
+      final real = await DocumentNumbering.next(
+          businessId: inv.businessId, type: type, date: inv.issueDate);
+      number = real.number;
+      period = real.periodKey;
+    }
+    await supabase
+        .from(SupabaseTables.invoices)
+        .update({
+          'invoice_number': number,
+          'period_key': period,
+          'status': kStatusSent,
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', inv.id)
+        .eq('status', kStatusDraft); // never twice
+    return inv.copyWith(invoiceNumber: number, status: kStatusSent);
+  }
+
+  // ↓↓ [kept from before] the converted invoice was always a draft
+  // @override
+  // Future<Invoice> convertToInvoice(Invoice source) async { … status: kStatusDraft … }
+  // ↑↑ [kept from before] end
+
+  /// Quotation / proforma / estimate → tax invoice.
+  /// [asDraft] true = a draft (DRAFT number, can still be edited);
+  /// false = a final invoice with its real number straight away.
   @override
-  Future<Invoice> convertToInvoice(Invoice source) async {
+  Future<Invoice> convertToInvoice(Invoice source, {bool asDraft = true}) async {
     final full = await getInvoice(source.businessId, source.id);
     if (full == null) {
       throw Exception('Source document not found');
@@ -392,7 +444,8 @@ class InvoiceRepository implements IInvoiceRepository {
       id: '',
       invoiceNumber: '',
       documentType: kDocTypeInvoice,
-      status: kStatusDraft,
+      // [kept from before] status: kStatusDraft,
+      status: asDraft ? kStatusDraft : kStatusSent,
       convertedToInvoiceId: null,
     );
 

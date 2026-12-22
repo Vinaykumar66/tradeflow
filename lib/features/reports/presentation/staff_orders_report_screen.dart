@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import '../data/csv_export_service.dart'; // 2026-12-22: Download CSV
 import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../admin/application/permission_providers.dart';
@@ -164,7 +165,38 @@ class _StaffOrdersReportScreenState
         c(o.status),
       ].join(','));
     }
-    Share.share(b.toString(), subject: 'Staff orders $_rangeText');
+    // [kept from before] Share.share(b.toString(), subject: 'Staff orders $_rangeText');
+    _downloadCsv(rows);
+  }
+
+  // 2026-12-22: download the order list as a CSV file (same columns)
+  Future<void> _downloadCsv(List<StaffOrder> rows) async {
+    try {
+      final where = await CsvExportService.exportAndShare(
+          fileName: 'Staff_orders_$_rangeText.csv'
+              .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_'),
+          rows: [
+            ['Date', 'Time', 'KOT', 'Table', 'Waiter', 'Items', 'Value', 'Status'],
+            for (final o in rows)
+              [
+                _day(o.when),
+                _time(o.when),
+                o.kotNo,
+                o.tableNo,
+                o.waiterLabel,
+                _qty(o.items),
+                (o.total / 100).toStringAsFixed(2), // rupees, no symbol
+                o.status,
+              ]
+          ]);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(where)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not download the CSV: $e')));
+    }
   }
 
   @override
@@ -206,8 +238,10 @@ class _StaffOrdersReportScreenState
             title: 'Staff orders report',
             actions: [
               IconButton(
-                  tooltip: 'Share as CSV',
-                  icon: const Icon(Icons.share_outlined),
+                  // [kept from before] tooltip: 'Share as CSV',
+                  // [kept from before] icon: const Icon(Icons.share_outlined),
+                  tooltip: 'Download CSV',
+                  icon: const Icon(Icons.download_outlined),
                   onPressed: _orders.isEmpty ? null : _shareCsv),
               IconButton(
                   tooltip: 'Refresh',

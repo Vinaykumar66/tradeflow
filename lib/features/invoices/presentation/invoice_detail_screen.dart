@@ -31,6 +31,7 @@ import 'widgets/transporter_details_sheet.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/utils/upi_qr_builder.dart';
 import '../../../shared/models/business.dart';
+import '../data/invoice_repository.dart'; // convert as draft / as invoice
 
 class InvoiceDetailScreen extends ConsumerWidget {
   // Used for a fast initial app-bar title only — never trusted for items.
@@ -168,8 +169,12 @@ class InvoiceDetailScreen extends ConsumerWidget {
         ])),
         data: (full) => _InvoiceDetailBody(invoice: full ?? invoice),
       ),
+      // [kept from before] bottomNavigationBar:
+      // [kept from before]     _paymentButton(context, fullAsync.asData?.value, biz),
+      // D-63: quotations / proforma / estimates get a clear Convert button
       bottomNavigationBar:
-          _paymentButton(context, fullAsync.asData?.value, biz),
+          _paymentButton(context, fullAsync.asData?.value, biz) ??
+              _convertButton(context, ref, fullAsync.asData?.value),
       // ),
     );
   }
@@ -203,6 +208,23 @@ class InvoiceDetailScreen extends ConsumerWidget {
                         context.push(AppRoutes.recordPayment, extra: inv)),
               ),
             ])));
+  }
+
+  Widget? _convertButton(BuildContext context, WidgetRef ref, Invoice? inv) {
+    if (inv == null ||
+        !{kDocTypeQuotation, kDocTypeProforma, kDocTypeEstimate}
+            .contains(inv.documentType) ||
+        inv.status == kStatusConverted ||
+        inv.status == kStatusCancelled) {
+      return null;
+    }
+    return SafeArea(
+        child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: FilledButton.icon(
+                icon: const Icon(Icons.receipt_long_outlined),
+                label: const Text('Convert to invoice'),
+                onPressed: () => _convertToInvoice(context, ref, inv))));
   }
 
   void _showUpiQr(BuildContext context, Invoice inv, Business biz) {
@@ -263,27 +285,42 @@ class InvoiceDetailScreen extends ConsumerWidget {
 
   Future<void> _convertToInvoice(
       BuildContext context, WidgetRef ref, Invoice inv) async {
-    final confirmed = await showDialog<bool>(
+    // ↓↓ [kept from before] one Convert button (always made a draft)
+    // final confirmed = await showDialog<bool>( … 'Convert' … );
+    // if (confirmed != true) return;
+    // final newInvoice =
+    //     await ref.read(invoiceRepositoryProvider).convertToInvoice(inv);
+    // ↑↑ [kept from before] end
+    // 'draft' = draft tax invoice (DRAFT number, can be edited, G-48)
+    // 'final' = tax invoice with its real number straight away
+    final choice = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
               title: const Text('Convert to Invoice?'),
               content: Text(
-                  'This creates a new tax invoice from ${inv.invoiceNumber} '
-                  'with a real invoice number. The original document stays '
-                  'as a record and is marked converted.'),
+                  'Make a tax invoice from ${inv.invoiceNumber}.\n\n'
+                  '• Draft invoice: gets a DRAFT number; you can still change '
+                  'it, and it gets the real invoice number when you save it '
+                  'as final.\n'
+                  '• Invoice: gets the real invoice number now.\n\n'
+                  'The original document stays as a record and is marked '
+                  'converted.'),
               actions: [
                 TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
+                    onPressed: () => Navigator.pop(ctx),
                     child: const Text('Cancel')),
+                OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx, 'draft'),
+                    child: const Text('Draft invoice')),
                 ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('Convert')),
+                    onPressed: () => Navigator.pop(ctx, 'final'),
+                    child: const Text('Invoice')),
               ],
             ));
-    if (confirmed != true) return;
+    if (choice == null) return;
     try {
-      final newInvoice =
-          await ref.read(invoiceRepositoryProvider).convertToInvoice(inv);
+      final newInvoice = await InvoiceRepository()
+          .convertToInvoice(inv, asDraft: choice == 'draft');
       ref.invalidate(invoiceDetailProvider(inv.id));
       if (context.mounted) {
         context.pushReplacement(AppRoutes.invoiceDetail, extra: newInvoice);

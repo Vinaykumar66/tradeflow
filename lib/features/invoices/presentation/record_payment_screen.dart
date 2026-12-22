@@ -88,11 +88,21 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         'status': newStatus,
       }).eq('id', inv.id);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(newStatus == kStatusPaid
-                ? '${inv.invoiceNumber} fully paid.'
-                : 'Part payment recorded on ${inv.invoiceNumber}.')));
+        // ↓↓ [kept from before] message + page change in the same moment
+        // ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        //     content: Text(newStatus == kStatusPaid
+        //         ? '${inv.invoiceNumber} fully paid.'
+        //         : 'Part payment recorded on ${inv.invoiceNumber}.')));
+        // context.pop();
+        // ↑↑ [kept from before] end
+        // FIX (R-33): go back first, show the message one frame later
+        final messenger = ScaffoldMessenger.of(context);
+        final message = newStatus == kStatusPaid
+            ? '${inv.invoiceNumber} fully paid.'
+            : 'Part payment recorded on ${inv.invoiceNumber}.';
         context.pop();
+        WidgetsBinding.instance.addPostFrameCallback(
+            (_) => messenger.showSnackBar(SnackBar(content: Text(message))));
       }
     } catch (e) {
       // before: an error was swallowed and nothing told the user

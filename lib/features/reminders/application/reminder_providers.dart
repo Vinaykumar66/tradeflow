@@ -30,7 +30,10 @@ Future<List<DueReminder>> whatsappQueue(WhatsappQueueRef ref) async {
       .select()
       .eq('business_id', bizId)
       .eq('document_type', kDocTypeInvoice)
-      .not('status', 'in', '(paid, cancelled)');
+      .isFilter('deleted_at', null) // R-43
+      // [kept from before] .not('status', 'in', '(paid, cancelled)');
+      // no spaces in the list; drafts are not sent to customers
+      .not('status', 'in', '(paid,cancelled,draft)');
 
   final due = <DueReminder>[];
   final today = DateTime.now();

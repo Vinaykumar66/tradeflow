@@ -101,6 +101,58 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
     }
   }
 
+  // D-63: quotation / proforma / estimate → draft invoice or final invoice
+  static const _convertible = {
+    kDocTypeQuotation,
+    kDocTypeProforma,
+    kDocTypeEstimate
+  };
+  bool _canConvert(Invoice i) =>
+      _convertible.contains(i.documentType) &&
+      i.status != kStatusConverted &&
+      i.status != kStatusCancelled;
+
+  Future<void> _convert(Invoice inv) async {
+    final choice = await showDialog<String>(
+        context: context,
+        builder: (dCtx) => AlertDialog(
+              title: Text('Convert ${inv.invoiceNumber} to an invoice?'),
+              content: const Text(
+                  '• Draft invoice: gets a DRAFT number; you can still change '
+                  'it, and it gets the real invoice number when you save it '
+                  'as final.\n'
+                  '• Invoice: gets the real invoice number now.\n\n'
+                  'The original stays as a record and is marked converted.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(dCtx),
+                    child: const Text('Cancel')),
+                OutlinedButton(
+                    onPressed: () => Navigator.pop(dCtx, 'draft'),
+                    child: const Text('Draft invoice')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(dCtx, 'final'),
+                    child: const Text('Invoice')),
+              ],
+            ));
+    if (choice == null) return;
+    try {
+      final created = await InvoiceRepository()
+          .convertToInvoice(inv, asDraft: choice == 'draft');
+      if (!mounted) return;
+      _snack('${created.invoiceNumber} created from ${inv.invoiceNumber}');
+      // a draft opens in the editor, a final invoice in the detail screen
+      if (choice == 'draft') {
+        context.push(AppRoutes.createInvoice,
+            extra: CreateInvoiceArgs(editInvoice: created));
+      } else {
+        context.push(AppRoutes.invoiceDetail, extra: created);
+      }
+    } catch (e) {
+      _snack('Could not convert: $e', error: true);
+    }
+  }
+
   Future<void> _restore(Invoice inv) async {
     final ok = await _confirm('Restore ${inv.invoiceNumber}?',
         'Stock and the customer balance are updated again.', 'Restore');
@@ -143,6 +195,9 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
     // NEW (R-43): Delete / Restore need Invoices → Delete
     final canDelete = ref.watch(hasScreenPermissionProvider(
         AppScreenKeys.invoices, PermissionAction.delete));
+    // D-63: converting makes a new invoice → needs Invoices → Create
+    final canCreate = ref.watch(hasScreenPermissionProvider(
+        AppScreenKeys.invoices, PermissionAction.create));
     // Filter by tab and search query
     List<Invoice> filter(String? status) {
       var list = status == null
@@ -295,6 +350,9 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
                             lakh: lakh,
                             onDelete: canDelete
                                 ? () => _delete(invoices[i])
+                                : null,
+                            onConvert: canCreate && _canConvert(invoices[i])
+                                ? () => _convert(invoices[i])
                                 : null));
                   }).toList())),
         ]),
@@ -312,6 +370,7 @@ class _InvoiceTile extends StatelessWidget {
   final bool deleted; // shown in the Deleted tab (read only)
   final VoidCallback? onDelete;
   final VoidCallback? onRestore;
+  final VoidCallback? onConvert; // D-63: quotation / proforma / estimate
   // [kept from before] const _InvoiceTile(
   // [kept from before]     {required this.inv, required this.sym, required this.lakh});
   const _InvoiceTile(
@@ -320,7 +379,8 @@ class _InvoiceTile extends StatelessWidget {
       required this.lakh,
       this.deleted = false,
       this.onDelete,
-      this.onRestore});
+      this.onRestore,
+      this.onConvert});
   @override
   Widget build(BuildContext context) {
     final fmt = (int v) => CurrencyFormatter.format(v, sym: sym, lakh: lakh);
@@ -364,19 +424,34 @@ class _InvoiceTile extends StatelessWidget {
                   color: deleted ? Colors.grey : AppColors.primary,
                   fontSize: 15)),
           // NEW (R-43): ⋮ menu with Delete or Restore
-          if ((!deleted && onDelete != null) || (deleted && onRestore != null))
+          // [kept from before] menu with Delete / Restore only
+          if ((!deleted && (onDelete != null || onConvert != null)) ||
+              (deleted && onRestore != null))
             PopupMenuButton<String>(
               tooltip: 'More',
-              onSelected: (v) => v == 'restore' ? onRestore!() : onDelete!(),
+              onSelected: (v) {
+                if (v == 'restore') {
+                  onRestore!();
+                } else if (v == 'convert') {
+                  onConvert!();
+                } else {
+                  onDelete!();
+                }
+              },
               itemBuilder: (_) => [
                 if (deleted)
                   const PopupMenuItem(value: 'restore', child: Text('Restore'))
-                else
-                  PopupMenuItem(
-                      value: 'delete',
-                      child: Text(inv.status == kStatusDraft
-                          ? 'Delete draft'
-                          : 'Delete (move to Deleted)')),
+                else ...[
+                  if (onConvert != null)
+                    const PopupMenuItem(
+                        value: 'convert', child: Text('Convert to invoice')),
+                  if (onDelete != null)
+                    PopupMenuItem(
+                        value: 'delete',
+                        child: Text(inv.status == kStatusDraft
+                            ? 'Delete draft'
+                            : 'Delete (move to Deleted)')),
+                ],
               ],
             ),
         ]),

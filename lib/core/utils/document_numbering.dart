@@ -27,7 +27,11 @@ enum DocNumberType {
   salesOrder('sales_order', 'Sales order', 'SO'),
   purchaseOrder('purchase_order', 'Purchase order', 'PO'),
   goodsReceipt('goods_receipt', 'Goods / service receipt', 'GRN'),
-  purchaseBill('purchase_bill', 'Purchase bill (our number)', 'PB');
+  purchaseBill('purchase_bill', 'Purchase bill (our number)', 'PB'),
+  // G-48: drafts of tax invoices and credit notes get a number from here;
+  // the real GST number is given only when the draft is saved as final,
+  // so removing a draft never leaves a gap in the GST series
+  draft('draft', 'Draft (tax invoice / credit note)', 'DRAFT');
 
   const DocNumberType(this.key, this.label, this.defaultPrefix,
       {this.gst = false});
@@ -45,6 +49,13 @@ enum DocNumberType {
 }
 
 const kGstNumberMaxLength = 16;
+
+/// invoices.period_key of a document that still has a DRAFT number
+/// (finalizeDraft() replaces it with the real number and period)
+const kDraftPeriodKey = 'DRAFT';
+
+/// Document types that use the Draft range while in draft (G-48)
+const kDraftNumberedTypes = {'invoice', 'credit_note'};
 
 /// Ready-made formats for the editor (the user can also type one)
 const kDocNumberFormats = <String, String>{
@@ -236,6 +247,13 @@ class DocumentNumbering {
       case DocNumberType.purchaseBill:
         rows = await supabase.from('purchase_bills').select('id')
             .eq('business_id', businessId).eq('doc_number', number).limit(1);
+      case DocNumberType.draft:
+        // a draft number may sit on a tax invoice or a credit note
+        rows = await supabase.from('invoices').select('id')
+            .eq('business_id', businessId)
+            .inFilter('document_type', kDraftNumberedTypes.toList())
+            .eq('invoice_number', number)
+            .limit(1);
       default: // invoice family: unique per document type
         rows = await supabase.from('invoices').select('id')
             .eq('business_id', businessId)

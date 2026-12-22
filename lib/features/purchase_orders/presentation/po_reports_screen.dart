@@ -176,11 +176,17 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
   // NEW: share the CSV and show a message if it fails (instead of a red error)
   Future<void> _share(String fileName, List<List<String>> rows) async {
     try {
-      await CsvExportService.exportAndShare(fileName: fileName, rows: rows);
+      // [kept from before] await CsvExportService.exportAndShare(fileName: fileName, rows: rows);
+      // 2026-12-22: the file is downloaded; tell the user where it went
+      final where =
+          await CsvExportService.exportAndShare(fileName: fileName, rows: rows);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(where)));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not share the CSV: $e')));
+          .showSnackBar(SnackBar(content: Text('Could not download the CSV: $e')));
     }
   }
 
@@ -196,8 +202,10 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
       Align(
           alignment: Alignment.centerRight,
           child: TextButton.icon(
-              icon: const Icon(Icons.share_outlined),
-              label: const Text('Share as CSV'),
+              // [kept from before] icon: const Icon(Icons.share_outlined),
+              // [kept from before] label: const Text('Share as CSV'),
+              icon: const Icon(Icons.download_outlined),
+              label: const Text('Download CSV'),
               // [kept from before] errors were not caught
               // onPressed: csvRows.isEmpty
               //     ? null

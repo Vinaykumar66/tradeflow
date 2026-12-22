@@ -27,6 +27,7 @@ class CustomerInvoiceActions extends ConsumerWidget {
         .eq('document_type', kDocTypeInvoice)
         .neq('status', kStatusDraft)
         .neq('status', kStatusCancelled)
+        .isFilter('deleted_at', null) // R-43
         .order('issue_date');
     // PostgREST cannot compare two columns, so filter here
     return rows

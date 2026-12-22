@@ -32,12 +32,19 @@ class CustomerLedgerScreen extends ConsumerWidget {
 
   Future<List<LedgerEntry>> _fetchLedger() async {
     // Fetch invoices for this customer
+    // FIX: only tax invoices and credit notes belong in the ledger (not
+    // quotations, sales orders, KOTs); deleted ones left out (R-43); the
+    // date column is issue_date ('invoice_date' does not exist)
+    // [kept from before] .neq('status', 'cancelled')
+    // [kept from before] .order('invoice_date', ascending: false);
     final invoices = await supabase
         .from(SupabaseTables.invoices)
         .select()
         .eq('customer_id', customer.id)
+        .inFilter('document_type', ['invoice', 'credit_note'])
         .neq('status', 'cancelled')
-        .order('invoice_date', ascending: false);
+        .isFilter('deleted_at', null)
+        .order('issue_date', ascending: false);
 
     // Fetch payments for this customer
     final payments = await supabase
@@ -50,12 +57,20 @@ class CustomerLedgerScreen extends ConsumerWidget {
     final entries = <LedgerEntry>[];
 
     for (final inv in invoices) {
+      // a credit note lowers what the customer owes (shown like a payment)
+      final isCredit = inv['document_type'] == 'credit_note';
       entries.add(LedgerEntry(
         id: inv['id'],
-        type: 'invoice',
-        reference: inv['invoice_number'] ?? 'Invoice',
-        date: DateTime.parse(inv['invoice_date']),
-        amount: inv['total'] as int,
+        // [kept from before] type: 'invoice',
+        type: isCredit ? 'payment' : 'invoice',
+        // [kept from before] reference: inv['invoice_number'] ?? 'Invoice',
+        reference: isCredit
+            ? 'Credit note ${inv['invoice_number'] ?? ''}'
+            : (inv['invoice_number'] ?? 'Invoice'),
+        // [kept from before] date: DateTime.parse(inv['invoice_date']),
+        date: DateTime.parse(inv['issue_date']),
+        // [kept from before] amount: inv['total'] as int,
+        amount: (inv['total'] as num).toInt(),
         status: inv['status'] ?? 'draft',
       ));
     }

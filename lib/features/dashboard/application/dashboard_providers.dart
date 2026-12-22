@@ -92,7 +92,9 @@ Future<int> _sumInvoices(
       .from('invoices')
       .select('total')
       .eq('business_id', bizId)
+      .eq('document_type', kDocTypeInvoice) // only tax invoices are revenue
       .eq('status', status)
+      .isFilter('deleted_at', null) // R-43
       .gte('created_at', from);
   if (to != null) q = q.lte('created_at', to);
   final rows = await q;
@@ -114,16 +116,23 @@ Future<int> _sumOverdue(String bizId) async {
   final now = DateTime.now().toIso8601String();
   final rows = await supabase
       .from('invoices')
-      .select('total, paid_amount')
+      // FIX: the column is amount_paid ('paid_amount' does not exist);
+      // only real tax invoices can be overdue
+      // [kept from before] .select('total, paid_amount')
+      .select('total, amount_paid')
       .eq('business_id', bizId)
+      .eq('document_type', kDocTypeInvoice)
+      .isFilter('deleted_at', null) // R-43
       .lt('due_date', now)
-      .not('status', 'in', '(${kStatusPaid},${kStatusCancelled})');
+      .not('status', 'in',
+          '(${kStatusPaid},${kStatusCancelled},${kStatusDraft})');
   return rows.fold<int>(
       0,
       (s, r) =>
           s +
           (((r['total'] as num?)?.toInt() ?? 0) -
-              ((r['paid_amount'] as num?)?.toInt() ?? 0)));
+              // [kept from before] ((r['paid_amount'] as num?)?.toInt() ?? 0)));
+              ((r['amount_paid'] as num?)?.toInt() ?? 0)));
 }
 
 Future<int> _countInvoices(String bizId, String from) async {
@@ -131,6 +140,10 @@ Future<int> _countInvoices(String bizId, String from) async {
       .from('invoices')
       .select('id')
       .eq('business_id', bizId)
+      // tax invoices only (not quotations, KOTs, sales orders …)
+      .eq('document_type', kDocTypeInvoice)
+      .neq('status', kStatusCancelled)
+      .isFilter('deleted_at', null) // R-43
       .gte('created_at', from);
   return rows.length;
 }
@@ -144,7 +157,10 @@ Future<int> _countLowStock(String bizId) async {
       .eq('track_inventory', true)
       .gt('stock_qty', 0);
   return rows
-      .where((r) => (r['stock_qty'] as int) <= (r['reorder_level'] as int))
+      // FIX: stock is a decimal since 2026-12-21 (G-34); 'as int' failed
+      // [kept from before] .where((r) => (r['stock_qty'] as int) <= (r['reorder_level'] as int))
+      .where((r) =>
+          ((r['stock_qty'] as num?) ?? 0) <= ((r['reorder_level'] as num?) ?? 0))
       .length;
 }
 
@@ -164,7 +180,9 @@ Future<int> _countDrafts(String bizId) async {
       .from('invoices')
       .select('id')
       .eq('business_id', bizId)
-      .eq('status', kStatusDraft);
+      .eq('document_type', kDocTypeInvoice) // draft tax invoices
+      .eq('status', kStatusDraft)
+      .isFilter('deleted_at', null); // R-43
   return rows.length;
 }
 
@@ -186,6 +204,7 @@ Future<int> _sumCreditNotes(String bizId, String from, String? to) async {
       .eq('business_id', bizId)
       .eq('document_type', kDocTypeCreditNote)
       .neq('status', kStatusCancelled)
+      .isFilter('deleted_at', null) // R-43
       .gte('issue_date', from);
   if (to != null) q = q.lte('issue_date', to);
   final rows = await q;

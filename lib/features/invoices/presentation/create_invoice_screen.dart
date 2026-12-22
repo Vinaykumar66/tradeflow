@@ -87,6 +87,12 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
   // SAVE & RECORD PAYMENT (2026-12-21): after saving, open the full
   // Record Payment screen (partial amount, UPI QR, cash, cheque …)
   bool _openPaymentAfterSave = false;
+  // G-48: editing a draft tax invoice / credit note – "Save" makes it final
+  // (real number); "Save draft" keeps it a draft
+  bool _finalizeDraft = false;
+  bool get _isDraftEdit =>
+      widget.editInvoice?.status == kStatusDraft &&
+      (_docType == kDocTypeInvoice || _docType == kDocTypeCreditNote);
   // The small payment form at the bottom is no longer used (it always paid
   // the full amount). Kept in the code, hidden. Set true to show it again.
   static const bool _showInlinePayment = false;
@@ -325,6 +331,16 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
     return _save();
   }
 
+  // G-48: save the draft as a real invoice (gets the real number)
+  Future<void> _saveFinal() async {
+    _finalizeDraft = true;
+    try {
+      await _saveOnly();
+    } finally {
+      _finalizeDraft = false;
+    }
+  }
+
   // Save & record payment: uses the Payment fields at the bottom of the
   // screen (amount, method, reference). Amount defaults to the full total.
   // ↓↓ [kept from before] paid the bottom-form amount (default: full total)
@@ -349,10 +365,13 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
   Future<void> _saveAndRecordPayment(String sym) async {
     _recordPaymentLater = true; // nothing is paid by _save() itself
     _openPaymentAfterSave = true;
+    // a draft is paid only as a real invoice (G-48)
+    _finalizeDraft = _isDraftEdit;
     try {
       await _save();
     } finally {
       _openPaymentAfterSave = false;
+      _finalizeDraft = false;
     }
   }
 
@@ -422,12 +441,18 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
       final Invoice? saved;
       if (editing != null) {
         // Edit: same row, same number, same status
-        saved = await InvoiceRepository().updateDraftInvoice(
+        // [kept from before] saved = await InvoiceRepository().updateDraftInvoice(
+        var s = await InvoiceRepository().updateDraftInvoice(
             inv.copyWith(
                 id: editing.id,
                 invoiceNumber: editing.invoiceNumber,
                 status: editing.status),
             _items);
+        // G-48: "Save" on a draft → final invoice with the real number
+        if (_finalizeDraft && _isDraftEdit) {
+          s = await InvoiceRepository().finalizeDraft(s);
+        }
+        saved = s;
       } else {
         // New: unchanged from before
         saved = await ref
@@ -500,10 +525,16 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content:
-                Text('${_docLabel(_docType)} ${saved.invoiceNumber} saved.'),
-            duration: const Duration(seconds: 2)));
+        // ↓↓ [kept from before] message shown in the same moment as the page
+        // change → "RenderBox was not laid out" (copy-text layer, R-33)
+        // ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        //     content:
+        //         Text('${_docLabel(_docType)} ${saved.invoiceNumber} saved.'),
+        //     duration: const Duration(seconds: 2)));
+        // ↑↑ [kept from before] end
+        // FIX: change the page first, show the message one frame later
+        final messenger = ScaffoldMessenger.of(context);
+        final message = '${_docLabel(_docType)} ${saved.invoiceNumber} saved.';
         // [kept from before] context.pop();
         if (_openPaymentAfterSave && _docType == kDocTypeInvoice) {
           // replace this screen with Record Payment; Back returns to the list
@@ -511,6 +542,10 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
         } else {
           context.pop();
         }
+        WidgetsBinding.instance.addPostFrameCallback((_) =>
+            messenger.showSnackBar(SnackBar(
+                content: Text(message),
+                duration: const Duration(seconds: 2))));
       }
     } catch (e, st) {
       debugPrint('SAVE EXCEPTION: $e');
@@ -618,11 +653,29 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                           // [kept from before] style: const TextStyle(
                           // ↑↑ [kept from before] end
                           child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('SAVE',
-                          style: TextStyle(
+                      // [kept from before] : const Text('SAVE', …)
+                      // a draft being edited: this button keeps it a draft
+                      : Text(_isDraftEdit ? 'SAVE DRAFT' : 'SAVE',
+                          style: const TextStyle(
                               color: Color(0xFF2F4F4F),
                               fontWeight: FontWeight.bold))),
             ),
+            // G-48: draft → real invoice (gets the real invoice number)
+            if (_isDraftEdit)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 0, 8),
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size(64, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  onPressed: saving ? null : _saveFinal,
+                  child: Text(MediaQuery.sizeOf(context).width < 600
+                      ? 'FINAL'
+                      : (_docType == kDocTypeCreditNote
+                          ? 'SAVE AS CREDIT NOTE'
+                          : 'SAVE AS INVOICE')),
+                ),
+              ),
             // [kept from before] if (_docType == kDocTypeInvoice)
             // [kept from before] PopupMenuButton<String>(
             // [kept from before] tooltip: 'More save options',

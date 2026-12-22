@@ -1,7 +1,8 @@
 import 'dart:convert'; // NEW: utf8 encoding
 import 'dart:io';
 import 'dart:typed_data'; // NEW: Uint8List
-import 'package:flutter/foundation.dart' show kIsWeb; // NEW: web check
+import 'package:flutter/foundation.dart' show kIsWeb; // web check
+import 'package:file_saver/file_saver.dart'; // NEW: save to Downloads
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -30,7 +31,68 @@ class CsvExportService {
     return value;
   }
 
-  static Future<void> exportAndShare({
+  /// CSV as bytes: UTF-8 with BOM, so Excel shows ₹ and names correctly
+  static Uint8List _bytes(List<List<String>> rows) =>
+      Uint8List.fromList(utf8.encode('\uFEFF${_buildCsv(rows)}'));
+
+  /// DOWNLOAD the CSV (2026-12-22, replaces the share menu).
+  /// Name kept as exportAndShare so every report (GST, HSN, GSTR-3B, PO,
+  /// SO, staff) downloads without further changes.
+  /// file_saver 0.4.0 (newer versions need Flutter 3.44+):
+  ///  • Web: browser download (the browser's Downloads folder)
+  ///  • Android / iOS / Windows / macOS / Linux: the system "Save" dialog –
+  ///    the user picks the folder (e.g. Downloads)
+  /// Returns a short "where it went" text for a message ('' = cancelled).
+  static Future<String> exportAndShare({
+    required String fileName,
+    required List<List<String>> rows,
+  }) async {
+    final bytes = _bytes(rows);
+    final base = fileName.toLowerCase().endsWith('.csv')
+        ? fileName.substring(0, fileName.length - 4)
+        : fileName;
+
+    if (kIsWeb) {
+      await FileSaver.instance.saveFile(
+          name: base,
+          bytes: bytes,
+          fileExtension: 'csv',
+          mimeType: MimeType.custom,
+          customMimeType: 'text/csv');
+      return 'Downloaded $base.csv';
+    }
+    // phones and desktop: Save dialog (null / empty = the user cancelled)
+    final where = await FileSaver.instance.saveAs(
+        name: base,
+        bytes: bytes,
+        fileExtension: 'csv',
+        mimeType: MimeType.custom,
+        customMimeType: 'text/csv');
+    final w = where?.toString() ?? '';
+    return w.isEmpty ? 'Not saved (cancelled)' : 'Saved: $w';
+  }
+
+  // ↓↓ [kept from before] 0.7.0 version (straight into Downloads/TradeFlow,
+  // needs Flutter 3.44+). Use it again after a Flutter upgrade.
+  // static Future<String> exportAndShare({ … }) async {
+  //   …
+  //   if (defaultTargetPlatform == TargetPlatform.iOS) {
+  //     await FileSaver.instance.saveFile(name: base, bytes: bytes,
+  //         fileExtension: 'csv', mimeType: MimeType.custom, customMimeType: 'text/csv');
+  //     return 'Saved $base.csv – Files app → On My iPhone → TradeFlow';
+  //   }
+  //   final where = await FileSaver.instance.saveToDownloads(name: base,
+  //       bytes: bytes, fileExtension: 'csv', mimeType: MimeType.custom,
+  //       customMimeType: 'text/csv', subfolder: 'TradeFlow');
+  //   return defaultTargetPlatform == TargetPlatform.android
+  //       ? 'Saved to Downloads/TradeFlow/$base.csv'
+  //       : 'Saved: $where';
+  // }
+  // ↑↑ [kept from before] end
+
+  // ↓↓ [kept from before] the share version (share menu instead of a file
+  // in Downloads). Not used now; call shareCsv to bring it back.
+  static Future<void> shareCsv({
     required String fileName,
     required List<List<String>> rows,
   }) async {
@@ -61,4 +123,5 @@ class CsvExportService {
       await file.delete();
     } catch (_) {}
   }
+  // ↑↑ [kept from before] end
 }
