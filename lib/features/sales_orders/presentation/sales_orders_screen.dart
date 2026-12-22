@@ -89,7 +89,9 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
   Future<void> _deleteOrRestore(Invoice s, {required bool restore}) async {
     final ok = await showDialog<bool>(
         context: context,
-        builder: (_) => AlertDialog(
+        // FIX: pop the dialog with its own context (the screen's context popped
+        // the page itself → "popped the last page" error)
+        builder: (dCtx) => AlertDialog(
               title: Text(restore
                   ? 'Restore ${s.invoiceNumber}?'
                   : 'Delete ${s.invoiceNumber}?'),
@@ -99,10 +101,10 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                       'Not possible when it is invoiced or ordered on a PO.'),
               actions: [
                 TextButton(
-                    onPressed: () => Navigator.pop(context, false),
+                    onPressed: () => Navigator.pop(dCtx, false),
                     child: const Text('Cancel')),
                 FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
+                    onPressed: () => Navigator.pop(dCtx, true),
                     child: Text(restore ? 'Restore' : 'Delete')),
               ],
             ));

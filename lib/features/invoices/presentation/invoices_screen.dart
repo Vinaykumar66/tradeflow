@@ -58,15 +58,17 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
   Future<bool> _confirm(String title, String text, String button) async =>
       await showDialog<bool>(
           context: context,
-          builder: (_) => AlertDialog(
+          // FIX: pop the dialog with its own context (the screen's context popped
+        // the page itself → "popped the last page" error)
+        builder: (dCtx) => AlertDialog(
                 title: Text(title),
                 content: Text(text),
                 actions: [
                   TextButton(
-                      onPressed: () => Navigator.pop(context, false),
+                      onPressed: () => Navigator.pop(dCtx, false),
                       child: const Text('Cancel')),
                   FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
+                      onPressed: () => Navigator.pop(dCtx, true),
                       child: Text(button)),
                 ],
               )) ==
@@ -326,8 +328,14 @@ class _InvoiceTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: ListTile(
         title: Row(children: [
-          Text(inv.invoiceNumber,
-              style: const TextStyle(fontWeight: FontWeight.w600)),
+          // FIX (overflow): the number shrinks with "…" when space is short
+          // [kept from before] Text(inv.invoiceNumber,
+          // [kept from before]     style: const TextStyle(fontWeight: FontWeight.w600)),
+          Flexible(
+              child: Text(inv.invoiceNumber,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: const TextStyle(fontWeight: FontWeight.w600))),
           const SizedBox(width: 8),
           InvoiceStatusBadge(status: inv.status, overdue: inv.isOverdue),
         ]),

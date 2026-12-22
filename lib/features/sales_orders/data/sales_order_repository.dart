@@ -254,6 +254,61 @@ class SalesOrderRepository {
         .toList();
   }
 
+  /// Sales order reports: SOs dated [from]–[to] with their lines and the
+  /// quantity ordered on POs. Cancelled and deleted SOs are left out (R-07).
+  Future<List<SalesOrderView>> forReport(
+      String businessId, DateTime from, DateTime to) async {
+    String d(DateTime x) => x.toIso8601String().split('T').first;
+    final rows = await supabase
+        .from('invoices')
+        .select('*, invoice_items(*)')
+        .eq('business_id', businessId)
+        .eq('document_type', kDocTypeSalesOrder)
+        .neq('status', kStatusCancelled)
+        .isFilter('deleted_at', null)
+        .gte('issue_date', d(from))
+        .lt('issue_date', d(to.add(const Duration(days: 1))))
+        .order('issue_date');
+    final views = <SalesOrderView>[];
+    for (final r in rows) {
+      final lines = [
+        for (final i in (r['invoice_items'] as List? ?? const []))
+          SoLine.fromMap(Map<String, dynamic>.from(i as Map))
+      ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      // the bundle line = a line whose product is the bundle of other lines
+      final bundleIds = {
+        for (final l in lines)
+          if (l.bundleProductId != null) l.bundleProductId!
+      };
+      for (final l in lines) {
+        l.isBundleHeader =
+            l.bundleProductId == null && bundleIds.contains(l.productId);
+      }
+      final head = Map<String, dynamic>.from(r)..remove('invoice_items');
+      views.add(SalesOrderView(Invoice.fromJson(head), lines));
+    }
+
+    // quantity ordered on POs (cancelled and deleted POs do not count),
+    // 100 lines per call keeps the URL short
+    final all = [for (final v in views) ...v.lines];
+    final byId = {for (final l in all) l.id: l};
+    final ids = byId.keys.toList();
+    for (var i = 0; i < ids.length; i += 100) {
+      final chunk = ids.sublist(i, i + 100 > ids.length ? ids.length : i + 100);
+      final po = await supabase
+          .from('purchase_order_items')
+          .select('so_item_id, quantity, purchase_orders(status, deleted_at)')
+          .inFilter('so_item_id', chunk);
+      for (final p in po) {
+        final h = p['purchase_orders'] as Map?;
+        if (h?['status'] == 'cancelled' || h?['deleted_at'] != null) continue;
+        final l = byId[p['so_item_id']];
+        if (l != null) l.orderedQty += _dbl(p['quantity']);
+      }
+    }
+    return views;
+  }
+
   /// Cancel: only when nothing is invoiced or ordered (checked by the screen)
   Future<void> cancel(String soId) async {
     await supabase

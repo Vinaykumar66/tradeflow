@@ -180,6 +180,21 @@ class PurchaseOrderRepository {
     }
   }
 
+  /// D-60: remove a DRAFT PO for good (the screen asks first).
+  /// Lines and costs go first; the database refuses anything but a draft.
+  Future<void> deleteDraft(String poId) async {
+    await supabase.from('purchase_order_items').delete().eq('po_id', poId);
+    await supabase.from('purchase_order_costs').delete().eq('po_id', poId);
+    final r = await supabase
+        .from('purchase_orders')
+        .delete()
+        .eq('id', poId)
+        .select('id');
+    if (r.isEmpty) {
+      throw Exception('The PO was not deleted. You may not have permission.');
+    }
+  }
+
   /// Back from the Deleted section (keeps its draft / cancelled status)
   Future<void> restore(String poId) async {
     await supabase.from('purchase_orders').update({

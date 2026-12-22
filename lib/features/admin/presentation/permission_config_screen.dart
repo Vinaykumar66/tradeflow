@@ -452,6 +452,13 @@ class _ScreenPermissionTile extends StatelessWidget {
                   AppScreenKeys.reportsPoUnbilled =>
                     'PO REPORT – RECEIVED NOT BILLED',
                   AppScreenKeys.reportsPoVendor => 'PO REPORT – BY VENDOR',
+                  // Sales order reports (Reports → Sales)
+                  AppScreenKeys.reportsSoOpen => 'SO REPORT – OPEN SALES ORDERS',
+                  AppScreenKeys.reportsSoPendingInvoice =>
+                    'SO REPORT – PENDING INVOICING',
+                  AppScreenKeys.reportsSoPendingOrder =>
+                    'SO REPORT – PENDING ORDERING (not on a PO)',
+                  AppScreenKeys.reportsSoCustomer => 'SO REPORT – BY CUSTOMER',
                   _ => permission.screenKey.toUpperCase(),
                 },
                 style: const TextStyle(fontWeight: FontWeight.bold),

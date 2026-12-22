@@ -24,6 +24,11 @@ abstract class AppScreenKeys {
   static const String reportsPoUnbilled = 'reports_po_unbilled';
   static const String reportsPoVendor = 'reports_po_vendor';
   static const String goodsReceipts = 'goods_receipts';
+  // Sales order reports, one switch each (Reports → Sales)
+  static const String reportsSoOpen = 'reports_so_open';
+  static const String reportsSoPendingInvoice = 'reports_so_pending_invoice';
+  static const String reportsSoPendingOrder = 'reports_so_pending_order';
+  static const String reportsSoCustomer = 'reports_so_customer';
 }
 
 abstract class AppFieldKeys {

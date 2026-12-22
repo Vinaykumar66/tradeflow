@@ -278,14 +278,28 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   }
 
   Future<void> _delete() async {
+    // D-60: a draft is removed for good; a released / cancelled PO only
+    // moves to Deleted (refused when goods were received or billed)
+    final isDraft = _po!.status == kPoDraft;
     // [kept from before] 'The purchase order is removed. This cannot be undone.'
-    final ok = await _confirm('Delete ${_po!.poNumber}?',
-        'The purchase order moves to the Deleted section of the list. '
-        'You can restore it from there.');
+    // [kept from before] final ok = await _confirm('Delete ${_po!.poNumber}?',
+    // [kept from before]     'The purchase order moves to the Deleted section of the list. '
+    // [kept from before]     'You can restore it from there.');
+    final ok = await _confirm(
+        isDraft ? 'Delete draft ${_po!.poNumber}?' : 'Delete ${_po!.poNumber}?',
+        isDraft
+            ? 'The draft purchase order is removed for good. This cannot be undone.'
+            : 'The purchase order moves to the Deleted section of the list. '
+                'You can restore it from there.');
     if (!ok) return;
     setState(() => _busy = true);
     try {
-      await _repo.delete(_po!.id);
+      // [kept from before] await _repo.delete(_po!.id);
+      if (isDraft) {
+        await _repo.deleteDraft(_po!.id);
+      } else {
+        await _repo.delete(_po!.id);
+      }
       if (mounted) context.pop();
     } catch (e) {
       _toast('Could not delete: $e', error: true);
@@ -534,12 +548,14 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   onPressed: _busy ? null : _sharePdf),
             // Delete (moved here from the bottom menu)
-            if (!po.isNew &&
-                canDelete &&
-                !po.isDeleted &&
-                (po.status == kPoDraft || po.status == kPoCancelled))
+            // [kept from before] … && (po.status == kPoDraft || po.status == kPoCancelled))
+            // D-60: any PO; the database refuses one with receipts or bills
+            if (!po.isNew && canDelete && !po.isDeleted)
               IconButton(
-                  tooltip: 'Delete PO (moves to Deleted)',
+                  // [kept from before] tooltip: 'Delete PO (moves to Deleted)',
+                  tooltip: po.status == kPoDraft
+                      ? 'Delete draft PO'
+                      : 'Delete PO (moves to Deleted)',
                   icon: const Icon(Icons.delete_outline),
                   onPressed: _busy ? null : _delete),
             // request 3: bring a deleted PO back

@@ -124,6 +124,31 @@ class DefaultPermissions {
               canCreate: true,
               canEdit: true,
               canDelete: true),
+          // Sales order reports – one switch each
+          const ScreenPermission(
+              screenKey: AppScreenKeys.reportsSoOpen,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
+          const ScreenPermission(
+              screenKey: AppScreenKeys.reportsSoPendingInvoice,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
+          const ScreenPermission(
+              screenKey: AppScreenKeys.reportsSoPendingOrder,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
+          const ScreenPermission(
+              screenKey: AppScreenKeys.reportsSoCustomer,
+              canView: true,
+              canCreate: true,
+              canEdit: true,
+              canDelete: true),
         ],
         fields: [
           // Admin sees all sensitive fields

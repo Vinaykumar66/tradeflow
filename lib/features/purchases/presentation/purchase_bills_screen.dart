@@ -36,17 +36,19 @@ class _PurchaseBillsScreenState extends ConsumerState<PurchaseBillsScreen> {
   Future<void> _restore(PurchaseBillListRow row) async {
     final ok = await showDialog<bool>(
         context: context,
-        builder: (_) => AlertDialog(
+        // FIX: pop the dialog with its own context (the screen's context popped
+        // the page itself → "popped the last page" error)
+        builder: (dCtx) => AlertDialog(
               title: const Text('Restore bill?'),
               content: Text(
                   '${row.docNumber ?? row.bill.billNumber} goes back to the active list. '
                   'Stock and the vendor balance are added again.'),
               actions: [
                 TextButton(
-                    onPressed: () => Navigator.pop(context, false),
+                    onPressed: () => Navigator.pop(dCtx, false),
                     child: const Text('Cancel')),
                 FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
+                    onPressed: () => Navigator.pop(dCtx, true),
                     child: const Text('Restore')),
               ],
             ));

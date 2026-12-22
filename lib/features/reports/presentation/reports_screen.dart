@@ -8,6 +8,7 @@ import '../../../core/constants/permission_keys.dart';
 import '../../../core/router/app_router.dart';
 import '../../business/application/business_providers.dart';
 import '../../purchase_orders/presentation/po_reports_screen.dart';
+import '../../sales_orders/presentation/so_reports_screen.dart';
 import '../application/report_access.dart';
 
 class ReportsScreen extends ConsumerWidget {
@@ -24,6 +25,9 @@ class ReportsScreen extends ConsumerWidget {
     // at least one is allowed, the screen shows only the allowed ones
     final canPo =
         kPoReportKeys.any((k) => ref.watch(reportAccessProvider(k)));
+    // Sales order reports: same rule as the PO reports
+    final canSo =
+        kSoReportKeys.any((k) => ref.watch(reportAccessProvider(k)));
 
     return Scaffold(
       appBar: AppBar(
@@ -62,8 +66,22 @@ class ReportsScreen extends ConsumerWidget {
                   MaterialPageRoute(
                       builder: (_) => const PoReportsScreen()))),
         ],
+        if (canSo) ...[
+          _section(context, 'Sales'),
+          ListTile(
+              leading: const Icon(Icons.shopping_bag_outlined),
+              title: const Text('Sales order reports'),
+              subtitle: const Text(
+                  'Open SOs, pending invoicing, pending ordering, by customer'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const SoReportsScreen()))),
+        ],
         // [kept from before] if (!canGst && !canStaff)
-        if (!canGst && !canStaff && !canPo)
+        // [kept from before] if (!canGst && !canStaff && !canPo)
+        if (!canGst && !canStaff && !canPo && !canSo)
           const Padding(
             padding: EdgeInsets.all(32),
             child: Text(

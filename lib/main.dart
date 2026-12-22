@@ -114,6 +114,9 @@ class _AppSelectionAreaState extends State<_AppSelectionArea> {
 
 /*
 
+//Moving average price calculation
+//New cost = (stock × cost + qty × receipt price) ÷ (new stock).
+
 project name change
 The Good News First
 Because the project uses relative imports throughout (import '../../../core/...' not import 'package:tradeflow/...'), the internal Dart code does not need to change at all. The package name in pubspec.yaml affects very few things in a well-structured Flutter project.
