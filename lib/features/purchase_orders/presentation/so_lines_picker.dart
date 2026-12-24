@@ -172,9 +172,16 @@ class _SoLinesSheetState extends State<_SoLinesSheet> {
           unit: e.key.unit,
           quantity: e.value,
           unitPrice: costs[e.key.productId]?.cost ?? 0, // vendor rate: check
-          taxRate: costs[e.key.productId]?.rate ?? e.key.taxRate,
-          taxCodeId: taxCodeIdForRate(widget.taxCodes,
-              costs[e.key.productId]?.rate ?? e.key.taxRate),
+          // [kept from before] taxRate: costs[e.key.productId]?.rate ?? e.key.taxRate,
+          // D-62: a bundle line keeps the GST of its bundle method (as on the SO)
+          taxRate: e.key.isBundleHeader
+              ? e.key.taxRate
+              : (costs[e.key.productId]?.rate ?? e.key.taxRate),
+          taxCodeId: taxCodeIdForRate(
+              widget.taxCodes,
+              e.key.isBundleHeader
+                  ? e.key.taxRate
+                  : (costs[e.key.productId]?.rate ?? e.key.taxRate)),
           accountType: kAcctSalesOrder,
           soItemId: e.key.id,
           itcEligible: widget.itcEligible,

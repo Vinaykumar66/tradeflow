@@ -55,8 +55,8 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
   Future<List<PurchaseOrder>>? _future;
   String? _bizId;
 
-  static DateTime _fyStart(DateTime d) => DateTime(
-      d.month >= fyStartMonth ? d.year : d.year - 1, fyStartMonth, 1);
+  static DateTime _fyStart(DateTime d) =>
+      DateTime(d.month >= fyStartMonth ? d.year : d.year - 1, fyStartMonth, 1);
 
   void _reload() {
     if (_bizId == null) return;
@@ -150,7 +150,8 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
                   future: _future,
                   builder: (context, snap) {
                     if (snap.hasError) {
-                      return Center(child: Text('Could not load: ${snap.error}'));
+                      return Center(
+                          child: Text('Could not load: ${snap.error}'));
                     }
                     if (!snap.hasData) {
                       return const Center(child: CircularProgressIndicator());
@@ -185,8 +186,8 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
           .showSnackBar(SnackBar(content: Text(where)));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not download the CSV: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not download the CSV: $e')));
     }
   }
 
@@ -251,23 +252,38 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
       tRcv += rcv;
       tBill += bill;
       rows.add([
-        p.poNumber, _d(p.poDate), p.vendorName ?? '', poStatusLabel(p.status),
-        billStatusLabel(p.billingStatus), _csvMoney(ord), _csvMoney(rcv),
-        _csvMoney(bill), _csvMoney(ord - rcv),
+        p.poNumber,
+        _d(p.poDate),
+        p.vendorName ?? '',
+        poStatusLabel(p.status),
+        billStatusLabel(p.billingStatus),
+        _csvMoney(ord),
+        _csvMoney(rcv),
+        _csvMoney(bill),
+        _csvMoney(ord - rcv),
       ]);
       tiles.add(ListTile(
           title: Text('${p.poNumber} · ${p.vendorName ?? ''}'),
           subtitle: Text(
               '${_d(p.poDate)} · ${poStatusLabel(p.status)} · ${billStatusLabel(p.billingStatus)}\n'
               'Ordered ${money(ord)} · Received ${money(rcv)} · Billed ${money(bill)}'),
-          trailing: Text('Open\n${money(ord - rcv)}',
-              textAlign: TextAlign.right),
+          trailing:
+              Text('Open\n${money(ord - rcv)}', textAlign: TextAlign.right),
           isThreeLine: true));
     }
     return _table(
         fileName: 'Open_POs.csv',
-        header: const ['PO', 'Date', 'Vendor', 'Status', 'Billing', 'Ordered',
-          'Received', 'Billed', 'Open to receive'],
+        header: const [
+          'PO',
+          'Date',
+          'Vendor',
+          'Status',
+          'Billing',
+          'Ordered',
+          'Received',
+          'Billed',
+          'Open to receive'
+        ],
         csvRows: rows,
         tiles: tiles,
         footer: _total('Ordered ${money(tOrd)} · Received ${money(tRcv)}',
@@ -279,14 +295,21 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
     final today = DateTime.now();
     final rows = <List<String>>[];
     final tiles = <Widget>[];
-    for (final p in pos.where((p) => p.status == kPoReleased || p.status == kPoPartReceived)) {
+    for (final p in pos
+        .where((p) => p.status == kPoReleased || p.status == kPoPartReceived)) {
       for (final l in p.lines.where((l) => l.openToReceive > 0)) {
         final due = l.deliveryDate ?? p.deliveryDate;
         final overdue = due != null &&
             due.isBefore(DateTime(today.year, today.month, today.day));
         rows.add([
-          p.poNumber, p.vendorName ?? '', l.name, _n(l.quantity),
-          _n(l.receivedQty), _n(l.openToReceive), l.unit, _d(due),
+          p.poNumber,
+          p.vendorName ?? '',
+          l.name,
+          _n(l.quantity),
+          _n(l.receivedQty),
+          _n(l.openToReceive),
+          l.unit,
+          _d(due),
           overdue ? 'OVERDUE' : '',
         ]);
         tiles.add(ListTile(
@@ -303,8 +326,17 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
     }
     return _table(
         fileName: 'PO_pending_deliveries.csv',
-        header: const ['PO', 'Vendor', 'Item', 'Ordered', 'Received', 'Open',
-          'Unit', 'Due', 'Overdue'],
+        header: const [
+          'PO',
+          'Vendor',
+          'Item',
+          'Ordered',
+          'Received',
+          'Open',
+          'Unit',
+          'Due',
+          'Overdue'
+        ],
         csvRows: rows,
         tiles: tiles);
   }
@@ -319,8 +351,13 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
         final v = _value(l, l.openToBill);
         total += v;
         rows.add([
-          p.poNumber, p.vendorName ?? '', l.name, _n(l.receivedQty),
-          _n(l.billedQty), _n(l.openToBill), _csvMoney(v),
+          p.poNumber,
+          p.vendorName ?? '',
+          l.name,
+          _n(l.receivedQty),
+          _n(l.billedQty),
+          _n(l.openToBill),
+          _csvMoney(v),
         ]);
         tiles.add(ListTile(
             title: Text(l.name),
@@ -333,8 +370,15 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
     }
     return _table(
         fileName: 'PO_received_not_billed.csv',
-        header: const ['PO', 'Vendor', 'Item', 'Received', 'Billed',
-          'To bill', 'Value'],
+        header: const [
+          'PO',
+          'Vendor',
+          'Item',
+          'Received',
+          'Billed',
+          'To bill',
+          'Value'
+        ],
         csvRows: rows,
         tiles: tiles,
         footer: _total('Waiting for vendor bills', money(total)));
@@ -342,7 +386,8 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
 
   // 4 ── By vendor
   Widget _byVendor(List<PurchaseOrder> pos, String Function(int) money) {
-    final byV = <String, List<int>>{}; // name → [count, ordered, received, billed]
+    final byV =
+        <String, List<int>>{}; // name → [count, ordered, received, billed]
     for (final p in pos) {
       final k = p.vendorName ?? '-';
       final t = byV.putIfAbsent(k, () => [0, 0, 0, 0]);
@@ -355,21 +400,29 @@ class _PoReportsScreenState extends ConsumerState<PoReportsScreen> {
     }
     final names = byV.keys.toList()
       ..sort((a, b) => byV[b]![1].compareTo(byV[a]![1]));
-    return _table(
-        fileName: 'PO_by_vendor.csv',
-        header: const ['Vendor', 'POs', 'Ordered', 'Received', 'Billed'],
-        csvRows: [
-          for (final n in names)
-            [n, '${byV[n]![0]}', _csvMoney(byV[n]![1]),
-              _csvMoney(byV[n]![2]), _csvMoney(byV[n]![3])]
-        ],
-        tiles: [
-          for (final n in names)
-            ListTile(
-                title: Text(n),
-                subtitle: Text('${byV[n]![0]} PO(s) · received ${money(byV[n]![2])} · billed ${money(byV[n]![3])}'),
-                trailing: Text(money(byV[n]![1]),
-                    style: const TextStyle(fontWeight: FontWeight.bold))),
-        ]);
+    return _table(fileName: 'PO_by_vendor.csv', header: const [
+      'Vendor',
+      'POs',
+      'Ordered',
+      'Received',
+      'Billed'
+    ], csvRows: [
+      for (final n in names)
+        [
+          n,
+          '${byV[n]![0]}',
+          _csvMoney(byV[n]![1]),
+          _csvMoney(byV[n]![2]),
+          _csvMoney(byV[n]![3])
+        ]
+    ], tiles: [
+      for (final n in names)
+        ListTile(
+            title: Text(n),
+            subtitle: Text(
+                '${byV[n]![0]} PO(s) · received ${money(byV[n]![2])} · billed ${money(byV[n]![3])}'),
+            trailing: Text(money(byV[n]![1]),
+                style: const TextStyle(fontWeight: FontWeight.bold))),
+    ]);
   }
 }

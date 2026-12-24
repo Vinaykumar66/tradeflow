@@ -69,8 +69,15 @@ class SoLine {
 
   double get openToInvoice =>
       quantity - invoicedQty < 0 ? 0 : quantity - invoicedQty;
+  // [kept from before] D-51: the bundle line was never ordered, its items were
+  // double get openToOrder =>
+  //     isBundleHeader || productId == null || quantity - orderedQty < 0
+  //         ? 0
+  //         : quantity - orderedQty;
+  // D-62: the BUNDLE line is ordered (its items come with it on receipt);
+  // the zero-value item lines of a bundle are not ordered on their own
   double get openToOrder =>
-      isBundleHeader || productId == null || quantity - orderedQty < 0
+      bundleProductId != null || productId == null || quantity - orderedQty < 0
           ? 0
           : quantity - orderedQty;
 

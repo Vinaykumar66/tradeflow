@@ -20,6 +20,15 @@ String fyLabel(DateTime d, {int startMonth = fyStartMonth}) {
   return '${two(startYear)}-${two(startYear + 1)}';
 }
 
+/// D-62: one item inside a bundle (for "Show bundle items" on the PO)
+class PoBundleItem {
+  final String name;
+  final double qty; // per ONE bundle
+  final String unit;
+  final bool isFree;
+  const PoBundleItem(this.name, this.qty, this.unit, this.isFree);
+}
+
 class PurchaseOrderRepository {
   // ── list ──
   Stream<List<PurchaseOrder>> streamList(String businessId) => supabase
@@ -501,6 +510,30 @@ class PurchaseOrderRepository {
               PoLine.fromMap(Map<String, dynamic>.from(i as Map))
           ]
     ];
+  }
+
+  /// D-62: the items of every bundle among [productIds] (one query).
+  /// Products that are not bundles are simply not in the result.
+  Future<Map<String, List<PoBundleItem>>> bundleItems(
+      List<String> productIds) async {
+    if (productIds.isEmpty) return {};
+    final rows = await supabase
+        .from('product_components')
+        .select('bundle_product_id, qty, is_free, sort_order, '
+            'component:products!component_product_id(name, unit)')
+        .inFilter('bundle_product_id', productIds)
+        .order('sort_order');
+    final out = <String, List<PoBundleItem>>{};
+    for (final r in rows) {
+      final c = r['component'] as Map?;
+      if (c == null) continue;
+      (out[r['bundle_product_id'] as String] ??= []).add(PoBundleItem(
+          c['name'] as String? ?? '',
+          (r['qty'] as num?)?.toDouble() ?? 1,
+          c['unit'] as String? ?? 'pcs',
+          r['is_free'] as bool? ?? false));
+    }
+    return out;
   }
 
   // ── for the PO print-out ──

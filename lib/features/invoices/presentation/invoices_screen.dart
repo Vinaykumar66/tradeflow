@@ -37,7 +37,7 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
     (label: 'Sent', status: kStatusSent),
     (label: 'Paid', status: kStatusPaid),
     (label: 'Overdue', status: 'overdue'),
-    (label: 'Deleted', status: 'deleted'), // NEW (R-43)
+    (label: 'Deleted', status: 'deleted'),
   ];
 
   // NEW (R-43): deleted documents (one stream per business)
@@ -59,8 +59,8 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
       await showDialog<bool>(
           context: context,
           // FIX: pop the dialog with its own context (the screen's context popped
-        // the page itself → "popped the last page" error)
-        builder: (dCtx) => AlertDialog(
+          // the page itself → "popped the last page" error)
+          builder: (dCtx) => AlertDialog(
                 title: Text(title),
                 content: Text(text),
                 actions: [
@@ -348,9 +348,8 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen>
                             inv: invoices[i],
                             sym: sym,
                             lakh: lakh,
-                            onDelete: canDelete
-                                ? () => _delete(invoices[i])
-                                : null,
+                            onDelete:
+                                canDelete ? () => _delete(invoices[i]) : null,
                             onConvert: canCreate && _canConvert(invoices[i])
                                 ? () => _convert(invoices[i])
                                 : null));
@@ -456,16 +455,18 @@ class _InvoiceTile extends StatelessWidget {
             ),
         ]),
         // a deleted document is not opened (restore it first)
-        onTap: deleted ? null : () {
-          // Drafts open in the editor; all other statuses open the detail screen.
-          if (inv.status == kStatusDraft) {
-            // Drafts open in the editor
-            context.push(AppRoutes.createInvoice,
-                extra: CreateInvoiceArgs(editInvoice: inv));
-          } else {
-            context.push(AppRoutes.invoiceDetail, extra: inv);
-          }
-        },
+        onTap: deleted
+            ? null
+            : () {
+                // Drafts open in the editor; all other statuses open the detail screen.
+                if (inv.status == kStatusDraft) {
+                  // Drafts open in the editor
+                  context.push(AppRoutes.createInvoice,
+                      extra: CreateInvoiceArgs(editInvoice: inv));
+                } else {
+                  context.push(AppRoutes.invoiceDetail, extra: inv);
+                }
+              },
       ),
     );
   }

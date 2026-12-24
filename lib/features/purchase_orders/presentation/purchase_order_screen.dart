@@ -32,6 +32,7 @@ import '../../admin/application/tax_code_providers.dart';
 import '../../../shared/models/tax_code.dart';
 import '../../../shared/widgets/responsive_fields.dart';
 import 'purchase_orders_screen.dart' show PoStatusChip, poStatusColor;
+import '../../catalog/data/bundle_repository.dart'; // D-62: bundles on POs
 
 String _n(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
@@ -58,6 +59,23 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   List<GoodsReceipt> _receipts = [];
   List<PoBillRef> _bills = [];
   Set<String> _billedCostIds = {};
+
+  // D-62: items inside the bundle lines; switch on the Items tab shows them
+  Map<String, List<PoBundleItem>> _bundleItems = {};
+  bool _showBundleItems = true;
+
+  Future<void> _loadBundleItems() async {
+    final ids = {
+      for (final l in _po?.lines ?? const <PoLine>[])
+        if (l.productId != null) l.productId!
+    }.toList();
+    try {
+      final m = await _repo.bundleItems(ids);
+      if (mounted) setState(() => _bundleItems = m);
+    } catch (_) {
+      // only a display aid – the PO works without it
+    }
+  }
 
   // Header text fields
   final _reference = TextEditingController();
@@ -122,6 +140,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
         _loading = false;
         _dirty = false;
       });
+      _loadBundleItems(); // D-62
     } catch (e) {
       if (!mounted) return;
       _toast('Could not load the PO: $e', error: true);
@@ -442,7 +461,51 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
     }
   }
 
+  // D-62: a bundle is ordered as ONE line: price = the bundle's cost price
+  // (sum of its items' costs, no discount – the discount is for customers),
+  // GST rate + HSN from the bundle's GST method (D-41). On receipt the stock
+  // goes to its items (database, 20261224_bundle_receipts.sql).
+  Future<void> _addBundle(Product p) async {
+    final biz = ref.read(activeBusinessProvider).asData?.value;
+    try {
+      final comps = await BundleRepository().getComponents(p.id);
+      if (comps.isEmpty) {
+        _toast('"${p.name}" has no items yet. Catalog → ${p.name} → Bundle items.',
+            error: true);
+        return;
+      }
+      final tax = (await BundleRepository().getSettings(p.id)).resolve(p, comps);
+      if (!mounted) return;
+      _changed(() => _po!.lines.add(PoLine(
+            productId: p.id,
+            name: p.name,
+            hsnSacCode: tax.hsn,
+            unit: p.unit ?? 'pcs',
+            quantity: 1,
+            unitPrice: p.costPrice, // bundle cost (items' costs, no discount)
+            taxRate: tax.rate,
+            taxCodeId: taxCodeIdForRate(_taxCodes, tax.rate),
+            accountType: kAcctStock,
+            itcEligible: biz?.itcEligible ?? true,
+          )));
+      setState(() => _bundleItems = {
+            ..._bundleItems,
+            p.id: [
+              for (final c in comps)
+                PoBundleItem(c.product.name, c.qty, c.product.unit ?? 'pcs',
+                    c.isFree)
+            ],
+          });
+    } catch (e) {
+      _toast('Could not add the bundle: $e', error: true);
+    }
+  }
+
   void _addProduct(Product p) {
+    if (p.isBundle) {
+      _addBundle(p); // D-62
+      return;
+    }
     final biz = ref.read(activeBusinessProvider).asData?.value;
     _changed(() => _po!.lines.add(PoLine(
           productId: p.id,
@@ -723,6 +786,16 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
               label: const Text('Add from sales order'),
               onPressed: () => _addFromSalesOrder(null)),
         ]),
+      // D-62: show / hide the items inside bundle lines
+      if (po.lines.any((l) => _bundleItems.containsKey(l.productId)))
+        SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Show bundle items'),
+            subtitle: const Text(
+                'On: each bundle with the items it contains. Off: the bundle line only.'),
+            value: _showBundleItems,
+            onChanged: (v) => setState(() => _showBundleItems = v)),
       const SizedBox(height: 8),
       if (po.lines.isEmpty)
         const Padding(
@@ -761,6 +834,23 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
                                       fontSize: 12,
                                       fontStyle: FontStyle.italic))),
                         ]),
+                      // D-62: bundle marker + its items (when switched on)
+                      if (_bundleItems[po.lines[i].productId] != null) ...[
+                        const Row(children: [
+                          Icon(Icons.inventory_2_outlined, size: 14),
+                          SizedBox(width: 4),
+                          Text('Bundle – stock goes to its items',
+                              style: TextStyle(fontSize: 11)),
+                        ]),
+                        if (_showBundleItems)
+                          for (final b in _bundleItems[po.lines[i].productId]!)
+                            Padding(
+                                padding: const EdgeInsets.only(left: 18),
+                                child: Text(
+                                    '• ${b.name}  ${_n(b.qty * po.lines[i].quantity)} ${b.unit}'
+                                    '${b.isFree ? '  (free)' : ''}',
+                                    style: const TextStyle(fontSize: 12))),
+                      ],
                       Text(
                           [
                             // [kept from before] gl ? 'GL: …' : 'Stock',
