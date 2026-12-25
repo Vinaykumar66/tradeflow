@@ -6,6 +6,7 @@ import 'package:tradeflow/features/admin/presentation/business_settings_screen.d
     show BusinessSettingsScreen;
 import 'package:tradeflow/features/master_codes/presentation/number_ranges_screen.dart';
 import 'package:tradeflow/features/vendors/presentation/vendors_screen.dart';
+import 'package:tradeflow/features/admin/presentation/change_log_screen.dart';
 import '../../features/admin/presentation/printer_settings_screen.dart';
 import '../../features/admin/presentation/tax_codes_screen.dart';
 import '../../features/admin/presentation/team_members_screen.dart';
@@ -128,6 +129,7 @@ abstract class AppRoutes {
   static const String verifyEmail = '/verify-email';
   static const String printSettings = '/settings/print';
   static const String numberRanges = '/admin/number-ranges';
+  static const changeLog = '/admin/change-log';
   // Hotels: Tables & KOT (tab in the shell)
   static const String kot = '/kot';
   // Purchase Orders (D-42): list, one PO (extra = PO id or null), GL accounts
@@ -413,6 +415,10 @@ GoRouter appRouter(Ref ref) {
           GoRoute(
               path: AppRoutes.numberRanges,
               builder: (_, __) => const NumberRangesScreen()),
+          GoRoute(
+            path: AppRoutes.changeLog,
+            builder: (context, state) => const ChangeLogScreen(),
+          ),
           GoRoute(
               path: AppRoutes.businessSettings,
               builder: (_, __) => const BusinessSettingsScreen()),

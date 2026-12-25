@@ -176,7 +176,14 @@ class AdminScreen extends ConsumerWidget {
           //   trailing: const Icon(Icons.chevron_right),
           //   onTap: () => context.push(AppRoutes.businessSettings),
           // ),
-          // const Divider(),
+          ListTile(
+            leading: const Icon(Icons.history),
+            title: const Text('Change log'),
+            subtitle: const Text('Who changed what, and when'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.changeLog),
+          ),
+          const Divider(),
         ],
       ),
     );
