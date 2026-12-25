@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tradeflow/features/admin/presentation/change_log_admin_tile.dart';
 import '../../../shared/models/business.dart';
 import '../../business/application/business_providers.dart';
 import 'billing_options_screen.dart';
@@ -176,13 +177,14 @@ class AdminScreen extends ConsumerWidget {
           //   trailing: const Icon(Icons.chevron_right),
           //   onTap: () => context.push(AppRoutes.businessSettings),
           // ),
-          ListTile(
-            leading: const Icon(Icons.history),
-            title: const Text('Change log'),
-            subtitle: const Text('Who changed what, and when'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.changeLog),
-          ),
+          const ChangeLogAdminTile(),
+          // ListTile(
+          //   leading: const Icon(Icons.history),
+          //   title: const Text('Change log'),
+          //   subtitle: const Text('Who changed what, and when'),
+          //   trailing: const Icon(Icons.chevron_right),
+          //   onTap: () => context.push(AppRoutes.changeLog),
+          // ),
           const Divider(),
         ],
       ),

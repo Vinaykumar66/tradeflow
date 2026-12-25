@@ -150,7 +150,9 @@ List<int> buildChangeLogExcel({
               : 'Yes, for the filters above',
         ],
         ['Rows', 'One row per changed field. Use Log no. to see the fields of one change together.'],
-        ['Not in this log', 'Changes made before the change log was switched on, logins, and screens that were only viewed.'],
+        // [kept from before]
+        // ['Not in this log', 'Changes made before the change log was switched on, logins, and screens that were only viewed.'],
+        ['Not in this log', 'Changes made while the change log was off, entries older than one year, logins, and screens that were only viewed.'],
       ],
     ),
   ]);

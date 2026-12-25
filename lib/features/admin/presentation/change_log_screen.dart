@@ -8,6 +8,7 @@ import 'package:tradeflow/features/admin/application/change_log_providers.dart';
 import 'package:tradeflow/features/admin/data/change_log_format.dart';
 import 'package:tradeflow/features/admin/data/change_log_repository.dart';
 import 'package:tradeflow/features/business/application/business_providers.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import 'package:tradeflow/shared/widgets/responsive_fields.dart';
 
 /// Admin -> Change log. Owner and admin only.
@@ -52,7 +53,7 @@ class _MessagePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Change log')),
+      appBar: CustomAppBar(title: 'Change log'),
       body: Center(
         child: Padding(padding: const EdgeInsets.all(24), child: child),
       ),
@@ -125,10 +126,13 @@ class _ChangeLogPageState extends ConsumerState<_ChangeLogPage> {
       .toList();
 
   Future<void> _pickPeriod() async {
+    final now = DateTime.now();
     final picked = await showDateRangePicker(
       context: context,
-      firstDate: DateTime(2024),
-      lastDate: DateTime.now(),
+      // firstDate: DateTime(2024), // [kept from before]
+      firstDate:
+          DateTime(now.year - 1, now.month, now.day), // kept for one year
+      lastDate: now,
       initialDateRange: DateTimeRange(start: _from, end: _to),
     );
     if (picked == null || !mounted) return;
@@ -169,10 +173,9 @@ class _ChangeLogPageState extends ConsumerState<_ChangeLogPage> {
           changedBy: widget.setup.members[filter.actorUid] ?? 'Everyone',
         ));
         final saved = await _saveFile(bytes);
-        final limitNote =
-            entries.length >= ChangeLogRepository.maxExportEntries
-                ? ' Only the newest ${entries.length} entries fit, pick a shorter period.'
-                : '';
+        final limitNote = entries.length >= ChangeLogRepository.maxExportEntries
+            ? ' Only the newest ${entries.length} entries fit, pick a shorter period.'
+            : '';
         message = saved
             ? 'Excel file saved (${entries.length} entries).$limitNote'
             : 'Not saved (cancelled).';
@@ -219,8 +222,8 @@ class _ChangeLogPageState extends ConsumerState<_ChangeLogPage> {
       key: ValueKey(_section.key),
       length: areas.length,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Change log'),
+        appBar: CustomAppBar(
+          title: 'Change log',
           actions: [
             IconButton(
               tooltip: _showFilters ? 'Hide filters' : 'Show filters',
@@ -270,6 +273,7 @@ class _ChangeLogPageState extends ConsumerState<_ChangeLogPage> {
         ),
         body: Column(
           children: [
+            if (!widget.setup.isOn) const _LogIsOffNote(),
             _sectionChips(),
             if (_showFilters) _filterBar(),
             TabBar(
@@ -394,6 +398,26 @@ class _ChangeLogPageState extends ConsumerState<_ChangeLogPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Shown on top while the switch in the Admin screen is off.
+class _LogIsOffNote extends StatelessWidget {
+  const _LogIsOffNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      color: colors.secondaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Text(
+        'The change log is off. New changes are not recorded. '
+        'Turn it on in the Admin screen.',
+        style: TextStyle(color: colors.onSecondaryContainer),
       ),
     );
   }

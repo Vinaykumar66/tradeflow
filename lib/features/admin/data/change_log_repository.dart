@@ -168,6 +168,24 @@ class ChangeLogRepository {
     return result == true;
   }
 
+  /// Is the change log on for this business? No row = off.
+  Future<bool> isOn(String businessId) async {
+    final row = await _db
+        .from('change_log_settings')
+        .select('is_on')
+        .eq('business_id', businessId)
+        .maybeSingle();
+    return row?['is_on'] == true;
+  }
+
+  /// Turns the log on or off. The database refuses anyone but owner and admin.
+  Future<void> setOn(String businessId, bool isOn) async {
+    await _db.rpc(
+      'set_change_log',
+      params: {'p_business_id': businessId, 'p_is_on': isOn},
+    );
+  }
+
   /// True when this business has KOT or table entries, so those tabs are useful.
   Future<bool> hasRestaurantEntries(String businessId) async {
     final rows = await _db

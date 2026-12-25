@@ -12,10 +12,12 @@ final changeLogRepositoryProvider = Provider<ChangeLogRepository>(
 class ChangeLogSetup {
   const ChangeLogSetup({
     required this.canRead,
+    this.isOn = false,
     this.showRestaurantTabs = false,
     this.members = const {},
   });
   final bool canRead;
+  final bool isOn; // the switch in the Admin screen
   final bool showRestaurantTabs;
   final Map<String, String> members; // uid -> name
 }
@@ -28,6 +30,7 @@ final changeLogSetupProvider = FutureProvider.autoDispose
   }
   return ChangeLogSetup(
     canRead: true,
+    isOn: await repo.isOn(businessId),
     showRestaurantTabs: await repo.hasRestaurantEntries(businessId),
     members: await repo.members(businessId),
   );
