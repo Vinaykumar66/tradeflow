@@ -247,7 +247,10 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
           po: po,
           business: bizRow,
           vendor: venRow,
-          lakh: biz?.useLakhFormat ?? true);
+          lakh: biz?.useLakhFormat ?? true,
+          // D-62: bundle items printed when "Show bundle items" is on
+          bundleItems: _bundleItems,
+          showBundleItems: _showBundleItems);
       // ↓↓ [kept from before] shared straight away (on web: a download)
       // await PoPdf.share(bytes, po.poNumber);
       // ↑↑ [kept from before] end

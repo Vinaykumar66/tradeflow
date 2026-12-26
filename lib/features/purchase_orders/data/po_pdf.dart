@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../domain/purchase_order_models.dart';
+import 'purchase_order_repository.dart' show PoBundleItem; // D-62
 
 /// First non-empty value among [keys] in a row (column names we have not
 /// verified are read tolerantly, G-41)
@@ -28,6 +29,10 @@ class PoPdf {
     required Map<String, dynamic>? business, // businesses row
     required Map<String, dynamic>? vendor, // vendors row
     bool lakh = true,
+    // D-62: items inside bundle lines, printed when the PO screen's
+    // "Show bundle items" switch is on
+    Map<String, List<PoBundleItem>> bundleItems = const {},
+    bool showBundleItems = false,
   }) async {
     String m(int p) => CurrencyFormatter.format(p, sym: '', lakh: lakh).trim();
     String d(DateTime? x) => x == null
@@ -193,6 +198,14 @@ class PoPdf {
                     po.lines[i].description!,
                   if (po.lines[i].deliveryDate != null)
                     'Deliver by ${d(po.lines[i].deliveryDate)}',
+                  // D-62: the bundle's items (qty × ordered bundles)
+                  if (showBundleItems &&
+                      bundleItems[po.lines[i].productId] != null) ...[
+                    'Bundle contains:',
+                    for (final b in bundleItems[po.lines[i].productId]!)
+                      '   ${b.name}  ${q(b.qty * po.lines[i].quantity)} ${b.unit}'
+                          '${b.isFree ? '  (free)' : ''}',
+                  ],
                 ].join('\n')),
                 cell(po.lines[i].hsnSacCode ?? ''),
                 cell('${q(po.lines[i].quantity)} ${po.lines[i].unit}',
@@ -215,6 +228,8 @@ class PoPdf {
               ]),
           ],
         ),
+        // GST split by rate: CGST + SGST (same state) or IGST (other state)
+        ..._gstSummary(po, m, q, cell, bold),
         pw.SizedBox(height: 8),
         totalRow('Items (taxable)', po.subtotal),
         if (po.costsTotal != 0) totalRow('Other charges', po.costsTotal),
@@ -243,6 +258,86 @@ class PoPdf {
       ],
     ));
     return doc.save();
+  }
+
+  /// GST summary table: one row per GST rate with the taxable value and the
+  /// split. Same state as the business → CGST + SGST (UGST in a Union
+  /// Territory); other state → IGST. Columns without any amount are left out.
+  static List<pw.Widget> _gstSummary(
+    PurchaseOrder po,
+    String Function(int) m,
+    String Function(double) q,
+    pw.Widget Function(String, {bool right, pw.TextStyle? style}) cell,
+    pw.TextStyle bold,
+  ) {
+    // rate → [taxable, cgst, sgst, ugst, igst]
+    final byRate = <double, List<int>>{};
+    void add(double rate, int taxable, int c, int s, int u, int i) {
+      final r = byRate.putIfAbsent(rate, () => [0, 0, 0, 0, 0]);
+      r[0] += taxable;
+      r[1] += c;
+      r[2] += s;
+      r[3] += u;
+      r[4] += i;
+    }
+
+    for (final l in po.lines) {
+      add(l.taxRate, l.taxable, l.cgst, l.sgst, l.ugst, l.igst);
+    }
+    for (final c in po.costs) {
+      add(c.taxRate, c.amount, c.cgst, c.sgst, c.ugst, c.igst);
+    }
+    final totals = [0, 0, 0, 0, 0];
+    for (final r in byRate.values) {
+      for (var k = 0; k < 5; k++) {
+        totals[k] += r[k];
+      }
+    }
+    if (totals[1] + totals[2] + totals[3] + totals[4] == 0) return const [];
+    final showC = totals[1] != 0, showS = totals[2] != 0;
+    final showU = totals[3] != 0, showI = totals[4] != 0;
+    final rates = byRate.keys.toList()..sort();
+    final note = showI && !(showC || showS || showU)
+        ? 'Interstate supply (vendor in another state): IGST'
+        : (showI
+            ? 'GST split as per each line'
+            : 'Intrastate supply (vendor in the same state): '
+                'CGST + ${showU ? 'UGST' : 'SGST'}');
+
+    List<pw.Widget> row(String rate, List<int> v, {bool strong = false}) {
+      final st = strong ? bold : null;
+      return [
+        cell(rate, style: st),
+        cell(m(v[0]), right: true, style: st),
+        if (showC) cell(m(v[1]), right: true, style: st),
+        if (showS) cell(m(v[2]), right: true, style: st),
+        if (showU) cell(m(v[3]), right: true, style: st),
+        if (showI) cell(m(v[4]), right: true, style: st),
+        cell(m(v[1] + v[2] + v[3] + v[4]), right: true, style: st),
+      ];
+    }
+
+    return [
+      pw.SizedBox(height: 8),
+      pw.Text('GST summary - $note', style: bold),
+      pw.SizedBox(height: 2),
+      pw.Table(border: pw.TableBorder.all(width: 0.5), children: [
+        pw.TableRow(
+            decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+            children: [
+              cell('GST rate', style: bold),
+              cell('Taxable', right: true, style: bold),
+              if (showC) cell('CGST', right: true, style: bold),
+              if (showS) cell('SGST', right: true, style: bold),
+              if (showU) cell('UGST', right: true, style: bold),
+              if (showI) cell('IGST', right: true, style: bold),
+              cell('Total GST', right: true, style: bold),
+            ]),
+        for (final r in rates)
+          pw.TableRow(children: row('${q(r)}%', byRate[r]!)),
+        pw.TableRow(children: row('Total', totals, strong: true)),
+      ]),
+    ];
   }
 
   /// Share sheet (WhatsApp, email, save …) on every platform

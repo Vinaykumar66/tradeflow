@@ -7,6 +7,20 @@ const kDocTitles = <String, String>{
   'estimate': 'Estimate',
   'quotation': 'Quotation',
   'credit_note': 'Credit Note',
+  // G-49: a sales order is not a tax invoice – print its own title
+  'sales_order': 'Sales Order',
+  'kot': 'Kitchen Order (KOT)',
+};
+
+/// G-49: label of the number box on the A4 print, per document type
+/// (tax invoices keep 'Invoice No.')
+const kDocNumberLabels = <String, String>{
+  'proforma': 'Proforma No.',
+  'estimate': 'Estimate No.',
+  'quotation': 'Quotation No.',
+  'credit_note': 'Credit Note No.',
+  'sales_order': 'Order No.',
+  'kot': 'KOT No.',
 };
 
 const kExtraFieldLabels = <String, String>{

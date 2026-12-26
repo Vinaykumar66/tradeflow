@@ -148,7 +148,10 @@ class A4TaxInvoiceLayout {
 
     final gridRows = <pw.TableRow>[
       pw.TableRow(children: [
-        _gridCell('Invoice No.', val('invoice_no')),
+        // [kept from before] _gridCell('Invoice No.', val('invoice_no')),
+        // G-49: 'Order No.' on a sales order, 'Quotation No.' on a quotation …
+        _gridCell(kDocNumberLabels[inv.documentType] ?? 'Invoice No.',
+            val('invoice_no')),
         _gridCell('Dated', val('date'))
       ]),
       for (var i = 0; i + 1 < fields.length; i += 2)
