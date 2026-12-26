@@ -9,6 +9,7 @@ import 'package:tradeflow/shared/utils/session_actions.dart';
 import 'package:tradeflow/shared/widgets/nav_entries.dart';
 import 'package:tradeflow/shared/widgets/nav_shell.dart';
 import 'package:tradeflow/shared/widgets/side_nav.dart';
+import 'package:tradeflow/shared/widgets/help_chat_popup.dart';
 import '../../core/constants/permission_keys.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
@@ -128,8 +129,9 @@ class AppShell extends ConsumerWidget {
         onGo: (p) => context.go(p),
         onBusinessTap: () => _showBusinessPicker(context, ref),
         onProfile: () => context.push(AppRoutes.profile),
-        onHelp: () => Navigator.push(
-            context, MaterialPageRoute(builder: (_) => const HelpChatScreen())),
+        // onHelp: () => Navigator.push(
+        //     context, MaterialPageRoute(builder: (_) => const HelpChatScreen())),
+        onHelp: () => showHelpChat(context),
         onLogout: () async {
           if (await onWillPop(context, 'Logging out',
                   'Are you sure you want to log out?') ==
@@ -255,12 +257,14 @@ class _DrawerLayout extends ConsumerWidget {
                       }
                     }),
                 IconButton(
-                    icon: const Icon(Icons.help_outline),
-                    tooltip: 'Help',
-                    onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const HelpChatScreen()))),
+                  icon: const Icon(Icons.help_outline),
+                  tooltip: 'Help',
+                  onPressed: () => showHelpChat(context),
+                  // Navigator.push(
+                  //     context,
+                  //     MaterialPageRoute(
+                  //         builder: (_) => const HelpChatScreen()))
+                ),
               ],
             ),
 

@@ -6,6 +6,7 @@ void main() {
   /// Question -> a piece of text that must be in the answer.
   const questions = {
     'how to make an item free in PO?': 'put it in a bundle',
+    'how to create free po line item': 'put it in a bundle',
     'vendor gives one box extra free': 'purchase order',
     'hw do i crate an invioce': 'Invoices tab',
     'customer gave half the money now': 'part payments',

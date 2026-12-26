@@ -17,6 +17,8 @@ const List<HelpTopic> purchaseHelpTopics = [
       'free goods from supplier',
       'free quantity in po',
       'vendor gave extra quantity free',
+      'create free po line item',
+      'po line with zero price',
     ],
     answer: 'There\'s no direct option to mark one item as free on a '
         'purchase order. There is a workaround though: put it in a '
@@ -48,6 +50,9 @@ const List<HelpTopic> purchaseHelpTopics = [
       'new po',
       'order from supplier',
       'place an order with supplier',
+      'add line item to po',
+      'create po line item',
+      'add products to purchase order',
       'purchase order without vendor',
     ],
     answer: 'Purchase orders have their own tab.',
