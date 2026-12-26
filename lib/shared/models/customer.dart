@@ -14,6 +14,7 @@ abstract class Customer with _$Customer {
     String? address,
     String? city,
     String? state,
+    String? pincode, // 2026-12-26: PIN code (column customers.pincode)
     String? gstin,
     String? code,
     // Credit limit in paise - e.g. 10,000 = 1000000 (currency fetched from businesses.currency_symbol)
@@ -41,6 +42,7 @@ extension CustomerX on Customer {
         'address': address,
         'city': city,
         'state': state,
+        'pincode': pincode, // R-31: new column must be here too
         'gstin': gstin,
         'credit_limit': creditLimit,
         'payment_terms': paymentTerms,

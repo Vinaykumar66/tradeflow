@@ -33,6 +33,7 @@ import '../../../shared/models/tax_code.dart';
 import '../../../shared/widgets/responsive_fields.dart';
 import 'purchase_orders_screen.dart' show PoStatusChip, poStatusColor;
 import '../../catalog/data/bundle_repository.dart'; // D-62: bundles on POs
+import '../../../core/constants/indian_states.dart'; // state from GSTIN
 
 String _n(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
@@ -412,7 +413,11 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
                                 _changed(() {
                                   _po!.vendorId = v.id;
                                   _po!.vendorName = v.name;
-                                  _po!.vendorState = v.state;
+                                  // [kept from before] _po!.vendorState = v.state;
+                                  // no state saved → read it from the GSTIN
+                                  _po!.vendorState = (v.state ?? '').trim().isNotEmpty
+                                      ? v.state
+                                      : stateFromGstin(v.gstin);
                                 });
                                 Navigator.pop(ctx);
                               }),
@@ -717,6 +722,15 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
             padding: const EdgeInsets.only(top: 4),
             child: Text('Vendor state: ${po.vendorState}',
                 style: const TextStyle(fontSize: 12, color: Colors.grey))),
+      // vendor without state or GSTIN: GST is worked out as same-state
+      if (po.vendorId != null && (po.vendorState ?? '').isEmpty)
+        const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+                'Vendor state unknown – GST is charged as CGST + SGST (same '
+                'state). If the vendor is in another state, add their State '
+                'or GSTIN in Vendors and pick the vendor again (IGST).',
+                style: TextStyle(fontSize: 12, color: Colors.orange))),
       const SizedBox(height: 8),
       Wrap(spacing: 16, children: [
         _dateTile('PO date', po.poDate,

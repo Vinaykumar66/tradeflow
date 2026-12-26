@@ -35,19 +35,27 @@ class PoPdf {
     bool showBundleItems = false,
   }) async {
     String m(int p) => CurrencyFormatter.format(p, sym: '', lakh: lakh).trim();
-    String d(DateTime? x) => x == null
-        ? ''
-        : '${x.day.toString().padLeft(2, '0')}/${x.month.toString().padLeft(2, '0')}/${x.year}';
+    String d(DateTime? x) =>
+        x == null ? '' : '${x.day.toString().padLeft(2, '0')}/${x.month.toString().padLeft(2, '0')}/${x.year}';
     String q(double v) =>
         v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
 
     final bizName = _pick(business, ['name']);
-    final bizAddr =
-        _pick(business, ['address', 'address_line1', 'full_address']);
+    final bizAddr = _pick(business, ['address', 'address_line1', 'full_address']);
     final bizState = _pick(business, ['state']);
     final bizGst = _pick(business, ['gstin', 'tax_id', 'gst_number']);
     final venName = po.vendorName ?? _pick(vendor, ['name']);
-    final venAddr = _pick(vendor, ['address', 'address_line1', 'full_address']);
+    // [kept from before] final venAddr = _pick(vendor, ['address', 'address_line1', 'full_address']);
+    // 2026-12-26: street, then "City - PIN", then State
+    final venAddr = [
+      _pick(vendor, ['address', 'address_line1', 'full_address']),
+      [_pick(vendor, ['city']), _pick(vendor, ['pincode'])]
+          .where((s) => s.isNotEmpty)
+          .join(' - '),
+      _pick(vendor, ['state']).isNotEmpty
+          ? _pick(vendor, ['state'])
+          : (po.vendorState ?? ''),
+    ].where((s) => s.isNotEmpty).join('\n');
     final venGst = _pick(vendor, ['gstin', 'gst_number', 'gst_no', 'tax_id']);
     final venPhone = _pick(vendor, ['phone']);
     final currency = _pick(business, ['currency_code']).isEmpty
@@ -65,15 +73,18 @@ class PoPdf {
                 style: style ?? small,
                 textAlign: right ? pw.TextAlign.right : pw.TextAlign.left));
 
-    pw.Widget totalRow(String l, int v, {bool strong = false}) =>
-        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
-          pw.SizedBox(
-              width: 140, child: pw.Text(l, style: strong ? bold : small)),
-          pw.SizedBox(
-              width: 80,
-              child: pw.Text(m(v),
-                  style: strong ? bold : small, textAlign: pw.TextAlign.right)),
-        ]);
+    pw.Widget totalRow(String l, int v, {bool strong = false}) => pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.end,
+            children: [
+              pw.SizedBox(
+                  width: 140,
+                  child: pw.Text(l, style: strong ? bold : small)),
+              pw.SizedBox(
+                  width: 80,
+                  child: pw.Text(m(v),
+                      style: strong ? bold : small,
+                      textAlign: pw.TextAlign.right)),
+            ]);
 
     doc.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
@@ -94,8 +105,8 @@ class PoPdf {
               ])),
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
             pw.Text('PURCHASE ORDER',
-                style:
-                    pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+                style: pw.TextStyle(
+                    fontSize: 16, fontWeight: pw.FontWeight.bold)),
             pw.Text('No: ${po.poNumber}', style: bold),
             pw.Text('Date: ${d(po.poDate)}', style: small),
             if (po.deliveryDate != null)
@@ -103,7 +114,7 @@ class PoPdf {
             if ((po.reference ?? '').isNotEmpty)
               pw.Text('Ref: ${po.reference}', style: small),
             if (po.status == kPoDraft)
-              pw.Text('DRAFT - not released',
+              pw.Text('DRAFT – not released',
                   style: pw.TextStyle(
                       fontSize: 9,
                       color: PdfColors.red,
@@ -116,8 +127,7 @@ class PoPdf {
           pw.Expanded(
               child: pw.Container(
                   padding: const pw.EdgeInsets.all(6),
-                  decoration:
-                      pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
+                  decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
                   child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
@@ -135,8 +145,7 @@ class PoPdf {
           pw.Expanded(
               child: pw.Container(
                   padding: const pw.EdgeInsets.all(6),
-                  decoration:
-                      pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
+                  decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.5)),
                   child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
@@ -203,7 +212,7 @@ class PoPdf {
                       bundleItems[po.lines[i].productId] != null) ...[
                     'Bundle contains:',
                     for (final b in bundleItems[po.lines[i].productId]!)
-                      '   ${b.name}  ${q(b.qty * po.lines[i].quantity)} ${b.unit}'
+                      '  • ${b.name}  ${q(b.qty * po.lines[i].quantity)} ${b.unit}'
                           '${b.isFree ? '  (free)' : ''}',
                   ],
                 ].join('\n')),
@@ -319,7 +328,7 @@ class PoPdf {
 
     return [
       pw.SizedBox(height: 8),
-      pw.Text('GST summary - $note', style: bold),
+      pw.Text('GST summary – $note', style: bold),
       pw.SizedBox(height: 2),
       pw.Table(border: pw.TableBorder.all(width: 0.5), children: [
         pw.TableRow(

@@ -14,6 +14,7 @@ abstract class Vendor with _$Vendor {
     String? address,
     String? city,
     String? state,
+    String? pincode, // 2026-12-26: PIN code (column vendors.pincode)
     String? code,
     @JsonKey(name: 'is_active') @Default(true) bool? isActive,
     @Default(0) int outstanding,
@@ -33,6 +34,7 @@ extension VendorX on Vendor {
         'address': address,
         'city': city,
         'state': state,
+        'pincode': pincode, // R-31: new column must be here too
         'is_active': isActive,
         'code': code,
       };

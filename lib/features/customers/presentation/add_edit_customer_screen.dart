@@ -17,6 +17,10 @@ import '../../../core/config/country_tax_config.dart';
 import '../../master_codes/application/master_number_range_providers.dart';
 import '../../master_codes/data/master_number_range.dart';
 import '../../master_codes/presentation/master_code_field.dart';
+// 2026-12-26: address with State dropdown + PIN code, two fields per row
+import '../../../core/constants/indian_states.dart';
+import '../../../shared/widgets/responsive_fields.dart';
+import '../../../shared/widgets/state_field.dart';
 
 class AddEditCustomerScreen extends ConsumerStatefulWidget {
   final Customer? customer;
@@ -37,6 +41,7 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
   final _gstinCtrl = TextEditingController();
   final _creditCtrl = TextEditingController(text: '0.00');
   final _codeCtrl = TextEditingController();
+  final _pinCtrl = TextEditingController(); // 2026-12-26
   int _paymentTerms = 0;
   bool get _isEditing => widget.customer != null;
 
@@ -52,7 +57,10 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
     _emailCtrl.text = c.email ?? '';
     _addressCtrl.text = c.address ?? '';
     _cityCtrl.text = c.city ?? '';
-    _stateCtrl.text = c.state ?? '';
+    // [kept from before] _stateCtrl.text = c.state ?? '';
+    // saved state, or (old customers) the state from the GSTIN
+    _stateCtrl.text = c.state ?? stateFromGstin(c.gstin) ?? '';
+    _pinCtrl.text = c.pincode ?? '';
     _gstinCtrl.text = c.gstin ?? '';
     _creditCtrl.text = (c.creditLimit / 100).toStringAsFixed(2);
     _paymentTerms = c.paymentTerms;
@@ -69,7 +77,8 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
       _stateCtrl,
       _gstinCtrl,
       _creditCtrl,
-      _codeCtrl
+      _codeCtrl,
+      _pinCtrl
     ]) c.dispose();
     super.dispose();
   }
@@ -139,6 +148,7 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
           _addressCtrl.text.trim().isEmpty ? null : _addressCtrl.text.trim(),
       city: _cityCtrl.text.trim().isEmpty ? null : _cityCtrl.text.trim(),
       state: _stateCtrl.text.trim().isEmpty ? null : _stateCtrl.text.trim(),
+      pincode: _pinCtrl.text.trim().isEmpty ? null : _pinCtrl.text.trim(),
       gstin: _gstinCtrl.text.trim().isEmpty
           ? null
           : _gstinCtrl.text.trim().toUpperCase(),
@@ -162,6 +172,13 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
     if (mounted) Navigator.pop(context);
   }
 
+  // GSTIN typed → fill the State (only while the State is still empty)
+  void _onGstinChanged(String v) {
+    if (_stateCtrl.text.trim().isNotEmpty) return;
+    final st = stateFromGstin(v);
+    if (st != null) _stateCtrl.text = st;
+  }
+
   void _showError(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -176,6 +193,7 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
     final isSaving = ref.watch(saveCustomerNotifierProvider) is AsyncLoading;
     final biz = ref.watch(activeBusinessProvider).asData?.value;
     final taxConfig = CountryTaxRegistry.forCountry(biz?.countryCode);
+    final isIndia = biz?.countryCode == null || biz?.countryCode == 'IN';
 
     return Scaffold(
       appBar: CustomAppBar(
@@ -237,32 +255,57 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
             ],
           ),
           const SizedBox(height: 20),
-          if (biz != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: MasterCodeField(
+          // ↓↓ [kept from before] one field per row; address: street,
+          // city + state (free text) – old code at the end of this file
+          // ↑↑ [kept from before] end
+          // R-41: two fields per row on wide screens, one on phones
+          ResponsiveFields(children: [
+            if (biz != null)
+              MasterCodeField(
                 businessId: biz.id,
                 entityType: MasterEntityType.customer,
                 controller: _codeCtrl,
                 existingCode: widget.customer?.code,
               ),
-            ),
-          _f(_nameCtrl, 'Customer Name *',
-              validator: (v) => v!.trim().isEmpty ? 'Name required' : null),
-          _f(_phoneCtrl, 'Phone Number', type: TextInputType.phone),
-          _f(_emailCtrl, 'Email Address', type: TextInputType.emailAddress),
+            _f(_nameCtrl, 'Customer Name *',
+                validator: (v) => v!.trim().isEmpty ? 'Name required' : null),
+            _f(_phoneCtrl, 'Phone Number', type: TextInputType.phone),
+            _f(_emailCtrl, 'Email Address', type: TextInputType.emailAddress),
+          ]),
           const SizedBox(height: 20),
 
           //Address
           Text('Address (optional)', style: AppTextStyles.h3),
+          const SizedBox(height: 4),
+          Text(
+              'The State decides the GST on invoices: same state as your '
+              'business = CGST + SGST, other state = IGST.',
+              style: AppTextStyles.bodySmall
+                  .copyWith(color: AppColors.textSecondary)),
           const SizedBox(height: 12),
-          _f(_addressCtrl, 'Street / Building'),
-          Row(children: [
-            Expanded(child: _f(_cityCtrl, 'City')),
-            const SizedBox(width: 12),
-            Expanded(child: _f(_stateCtrl, 'State')),
-            const SizedBox(height: 20),
+          ResponsiveFields(children: [
+            FullWidthField(child: _f(_addressCtrl, 'Street / Building')),
+            _f(_cityCtrl, 'City'),
+            Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: StateField(controller: _stateCtrl, india: isIndia)),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: TextFormField(
+                  controller: _pinCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                      labelText: isIndia ? 'PIN code' : 'Postal code'),
+                  validator: (v) {
+                    final t = (v ?? '').trim();
+                    if (t.isEmpty || !isIndia) return null;
+                    return RegExp(r'^[1-9][0-9]{5}$').hasMatch(t)
+                        ? null
+                        : 'PIN code has 6 digits';
+                  }),
+            ),
           ]),
+          const SizedBox(height: 20),
           // Business details
           Text('Business Details (optional)', style: AppTextStyles.h3),
           const SizedBox(height: 12),
@@ -272,6 +315,7 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
             child: TextFormField(
               controller: _gstinCtrl,
               textCapitalization: TextCapitalization.characters,
+              onChanged: _onGstinChanged, // fills the State (2026-12-26)
               decoration: InputDecoration(
                   labelText: '${taxConfig.taxIdLabel} (optional)',
                   hintText: taxConfig.taxIdHint),
@@ -373,3 +417,32 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
               validator: validator,
               decoration: InputDecoration(labelText: label)));
 }
+
+// ↓↓ [kept from before] old basic + address section of build()
+//           if (biz != null)
+//             Padding(
+//               padding: const EdgeInsets.only(bottom: 12),
+//               child: MasterCodeField(
+//                 businessId: biz.id,
+//                 entityType: MasterEntityType.customer,
+//                 controller: _codeCtrl,
+//                 existingCode: widget.customer?.code,
+//               ),
+//             ),
+//           _f(_nameCtrl, 'Customer Name *',
+//               validator: (v) => v!.trim().isEmpty ? 'Name required' : null),
+//           _f(_phoneCtrl, 'Phone Number', type: TextInputType.phone),
+//           _f(_emailCtrl, 'Email Address', type: TextInputType.emailAddress),
+//           const SizedBox(height: 20),
+//
+//           //Address
+//           Text('Address (optional)', style: AppTextStyles.h3),
+//           const SizedBox(height: 12),
+//           _f(_addressCtrl, 'Street / Building'),
+//           Row(children: [
+//             Expanded(child: _f(_cityCtrl, 'City')),
+//             const SizedBox(width: 12),
+//             Expanded(child: _f(_stateCtrl, 'State')),
+//             const SizedBox(height: 20),
+//           ]),
+// ↑↑ [kept from before] end
