@@ -195,6 +195,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           .read(updateBusinessNotifierProvider.notifier)
           .update(_created!.copyWith(
             gstin: _selectedCountry.countryCode == 'IN' ? taxId : null,
+            taxNumber: _selectedCountry.countryCode == 'IN' ? null : taxId,
             phone: opt(_phoneCtrl),
             address: opt(_addressCtrl),
             city: opt(_cityCtrl),
@@ -349,19 +350,35 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     // AsyncLoading state = save is running (show spinner on button)
     //commented on 24.10.2026 to fix business creation
     // final isSaving = ref.watch(updateBusinessNotifierProvider) is AsyncLoading;
-
+    final hasBusiness = ref.watch(activeBusinessProvider).asData?.value != null;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Complete Business Profile'),
-        // automaticallyImplyLeading: false removes the back arrow
-        // User must use Save or Skip - cannot go back to signup
+        // title: const Text('Complete Business Profile'), // [kept from before]
+        title: Text(hasBusiness ? 'Add Business' : 'Complete Business Profile'),
         automaticallyImplyLeading: false,
+        // Back button only when there is a business to go back to
+        leading: hasBusiness
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Back',
+                onPressed: _saving
+                    ? null
+                    : () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(AppRoutes.dashboard);
+                        }
+                      },
+              )
+            : null,
         actions: [
-          // Skip button in AppBar top-right
-          TextButton(
-              onPressed: () => signOutWithAudit(ref),
-              child: const Text('Sign out',
-                  style: TextStyle(color: Colors.white))),
+          // Sign out is only needed when there is no way back
+          if (!hasBusiness)
+            TextButton(
+                onPressed: () => signOutWithAudit(ref),
+                child: const Text('Sign out',
+                    style: TextStyle(color: Colors.white))),
         ],
       ),
       body: SingleChildScrollView(

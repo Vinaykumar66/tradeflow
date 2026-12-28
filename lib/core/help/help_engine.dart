@@ -10,7 +10,8 @@ import 'help_topics_restaurant.dart';
 import 'help_topics_sales.dart';
 import 'help_words.dart';
 
-/// All topics the help chat knows.
+/// The topics built into the app. The database can add to them, change them
+/// and hide them (table help_topics).
 const List<HelpTopic> allHelpTopics = [
   ...salesHelpTopics,
   ...purchaseHelpTopics,
@@ -73,7 +74,12 @@ class HelpEngine {
   final Map<String, List<Set<String>>> _topicQuestions = {};
   final Map<String, double> _wordWeight = {};
   final Set<String> _knownWords = {};
-  final Set<String> _baseWords = helpSynonyms.values.toSet();
+  final Set<String> _baseWords = {};
+
+  // Built-in content together with the content of the database.
+  List<HelpTopic> _topics = allHelpTopics;
+  Map<String, String> _phrases = helpPhrases;
+  Map<String, String> _synonyms = helpSynonyms;
   final Map<String, HelpTopic> _byId = {};
   final Map<String, HelpTerm> _terms = {};
   double _unknownWeight = 1;
@@ -91,8 +97,45 @@ class HelpEngine {
     _lastTopic = null;
   }
 
+  /// Takes over topics and words from the database.
+  void updateContent(HelpContent content) {
+    final fromDatabase = {for (final t in content.topics) t.id: t};
+    final builtInIds = allHelpTopics.map((t) => t.id).toSet();
+
+    // New topics come first, the newest at the top: with equal scores the
+    // first one wins.
+    final newTopics =
+        content.topics.where((t) => !builtInIds.contains(t.id)).toList();
+    _topics = [
+      ...newTopics.reversed,
+      ...allHelpTopics
+          .where((t) => !content.hiddenTopicIds.contains(t.id))
+          .map((t) => fromDatabase[t.id] ?? t),
+    ];
+
+    // 'cash memo' is a phrase, 'wholesaler' a single word.
+    final newPhrases = <String, String>{};
+    final newSynonyms = <String, String>{};
+    content.words.forEach((text, means) {
+      final word = _plain(text);
+      if (word.contains(' ') || helpPhrases.containsKey(word)) {
+        newPhrases[word] = means;
+      } else {
+        newSynonyms[word] = means;
+      }
+    });
+    final hidden = content.hiddenWords.map(_plain).toSet();
+    _phrases = {...newPhrases, ...helpPhrases, ...newPhrases}
+      ..removeWhere((word, _) => hidden.contains(word));
+    _synonyms = {...helpSynonyms, ...newSynonyms}
+      ..removeWhere((word, _) => hidden.contains(word));
+
+    _prepare();
+  }
+
   /// The answer for one topic (used by the suggestion buttons).
-  HelpReply replyForTopic(HelpTopic topic) {
+  HelpReply replyForTopic(HelpTopic button) {
+    final topic = _byId[button.id] ?? button; // the newest version
     _lastTopic = topic;
     return _topicReply(topic, '');
   }
@@ -239,7 +282,7 @@ class HelpEngine {
   }
 
   HelpReply _explainTerm(HelpTerm term) {
-    final related = allHelpTopics
+    final related = _topics
         .where((t) => t.about.contains(term.key))
         .take(4)
         .toList();
@@ -504,7 +547,7 @@ class HelpEngine {
     }
 
     final matches = <_Match>[];
-    for (final topic in allHelpTopics) {
+    for (final topic in _topics) {
       // How much of the question does this topic cover?
       final topicWords = _topicWords[topic.id]!;
       var covered = 0.0;
@@ -545,7 +588,7 @@ class HelpEngine {
       matches.add(_Match(topic, score));
     }
     // Best first. With equal scores the topic listed first wins.
-    final order = {for (final (i, t) in allHelpTopics.indexed) t.id: i};
+    final order = {for (final (i, t) in _topics.indexed) t.id: i};
     matches.sort((a, b) {
       final byScore = b.score.compareTo(a.score);
       if (byScore != 0) return byScore;
@@ -555,6 +598,15 @@ class HelpEngine {
   }
 
   void _prepare() {
+    _topicWords.clear();
+    _topicQuestions.clear();
+    _wordWeight.clear();
+    _knownWords.clear();
+    _byId.clear();
+    _baseWords
+      ..clear()
+      ..addAll(_synonyms.values);
+
     for (final term in helpTerms) {
       _terms[term.key] = term;
       _knownWords.add(term.key);
@@ -562,7 +614,7 @@ class HelpEngine {
 
     // First collect the words exactly as written, so that spelling
     // correction knows them before any topic is read.
-    for (final topic in allHelpTopics) {
+    for (final topic in _topics) {
       _byId[topic.id] = topic;
       for (final line in [topic.title, ...topic.ask]) {
         _knownWords.addAll(_keyWords(line, fixTypos: false));
@@ -570,7 +622,7 @@ class HelpEngine {
     }
 
     final topicsWithWord = <String, int>{};
-    for (final topic in allHelpTopics) {
+    for (final topic in _topics) {
       final words = <String, double>{};
 
       // Words that appear only in the answer count a little.
@@ -600,7 +652,7 @@ class HelpEngine {
     }
 
     // Rare words ("tip") say more than common ones ("invoice").
-    final count = allHelpTopics.length;
+    final count = _topics.length;
     topicsWithWord.forEach((word, n) {
       _wordWeight[word] = log(1 + count / n);
     });
@@ -621,7 +673,7 @@ class HelpEngine {
   /// 'How do I remove a supplier?' -> {delete, vendor}
   Set<String> _keyWords(String text, {bool fixTypos = true}) {
     var line = _readSalesOrder(' ${_plain(text)} ');
-    helpPhrases.forEach((phrase, word) {
+    _phrases.forEach((phrase, word) {
       line = line.replaceAll(' $phrase ', ' $word ');
     });
 
@@ -646,19 +698,19 @@ class HelpEngine {
 
   /// Brings a word to its basic form: synonym, singular, spelling.
   String _sameWord(String word, bool fixTypos) {
-    final direct = helpSynonyms[word];
+    final direct = _synonyms[word];
     if (direct != null) return direct;
     if (_terms.containsKey(word) || _baseWords.contains(word)) return word;
 
     final stem = _stem(word);
-    final viaStem = helpSynonyms[stem];
+    final viaStem = _synonyms[stem];
     if (viaStem != null) return viaStem;
     if (!fixTypos || _knownWords.contains(stem)) return stem;
     if (_knownWords.contains(word)) return word;
 
     final fixed = _closestWord(word);
     if (fixed == null) return stem;
-    return helpSynonyms[fixed] ?? fixed;
+    return _synonyms[fixed] ?? fixed;
   }
 
   /// 'received' and 'receive' both become 'receiv'.
@@ -699,7 +751,7 @@ class HelpEngine {
     var bestDistance = allowed + 1;
     for (final known in [
       ..._knownWords,
-      ...helpSynonyms.keys,
+      ..._synonyms.keys,
       ...helpStopWords,
     ]) {
       if (known.length < 4 || known[0] != word[0]) continue;

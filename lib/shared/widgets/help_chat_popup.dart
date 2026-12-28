@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/help/help_content_repository.dart';
 import '../../core/help/help_engine.dart';
 import '../../core/help/help_question_repository.dart';
 import '../../core/help/help_topic.dart';
@@ -161,6 +162,11 @@ class _ChatBubble {
 class _HelpSession {
   String? userId;
   HelpEngine engine = HelpEngine();
+
+  final _content = HelpContentRepository();
+  bool _savedCopyLoaded = false;
+  bool _isRefreshing = false;
+  DateTime? _lastRefresh;
   List<_ChatBubble> messages = [];
 
   /// The last question the user typed, and what the chat answered.
@@ -176,6 +182,28 @@ class _HelpSession {
     if (messages.isNotEmpty && userId == newUserId) return;
     userId = newUserId;
     clear();
+  }
+
+  /// Gets new and changed topics from the database, at most once a minute.
+  Future<void> refreshTopics() async {
+    if (_isRefreshing) return;
+    final last = _lastRefresh;
+    if (last != null &&
+        DateTime.now().difference(last) < const Duration(minutes: 1)) {
+      return;
+    }
+    _isRefreshing = true;
+    if (!_savedCopyLoaded) {
+      final saved = await _content.loadSaved();
+      if (saved != null) engine.updateContent(saved);
+      _savedCopyLoaded = true;
+    }
+    final fresh = await _content.refresh();
+    if (fresh != null) {
+      engine.updateContent(fresh);
+      _lastRefresh = DateTime.now();
+    }
+    _isRefreshing = false;
   }
 
   void clear() {
@@ -234,6 +262,7 @@ class HelpChatViewState extends ConsumerState<HelpChatView> {
   void initState() {
     super.initState();
     _session.startFor(Supabase.instance.client.auth.currentUser?.id);
+    unawaited(_session.refreshTopics());
     _scrollToEnd();
   }
 
@@ -259,6 +288,7 @@ class HelpChatViewState extends ConsumerState<HelpChatView> {
   /// Answers a typed question. Without a real answer the question goes to
   /// the TradeFlow team, and the chat says so.
   Future<void> _answerTyped(String text) async {
+    unawaited(_session.refreshTopics()); // for the next question
     final replies = _findAnswers(text);
     _session.lastQuestion = text;
     _session.lastTopicId = replies.last.topicId;

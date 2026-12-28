@@ -36,6 +36,24 @@ class HelpTopic {
     this.next = const [],
     this.limited = false,
   });
+
+  /// A row of the table help_topics.
+  factory HelpTopic.fromRow(Map<String, dynamic> row) {
+    List<String> list(String column) =>
+        (row[column] as List<dynamic>? ?? const []).map((v) => '$v').toList();
+    return HelpTopic(
+      id: row['id'] as String,
+      title: row['title'] as String,
+      about: list('about'),
+      ask: list('ask'),
+      answer: row['answer'] as String,
+      steps: list('steps'),
+      tip: row['tip'] as String? ?? '',
+      open: row['open_tab'] as String? ?? '',
+      next: list('next_ids'),
+      limited: row['is_workaround'] == true,
+    );
+  }
 }
 
 /// A word of the app with its meaning.
@@ -73,5 +91,25 @@ class HelpReply {
     this.found = true,
     this.direct = true,
     this.topicId = '',
+  });
+}
+
+/// Topics and words that came from the database.
+class HelpContent {
+  /// New or changed topics.
+  final List<HelpTopic> topics;
+
+  /// Topics you switched off with is_active = false.
+  final Set<String> hiddenTopicIds;
+
+  /// 'wholesaler' -> 'vendor'
+  final Map<String, String> words;
+  final Set<String> hiddenWords;
+
+  const HelpContent({
+    this.topics = const [],
+    this.hiddenTopicIds = const {},
+    this.words = const {},
+    this.hiddenWords = const {},
   });
 }

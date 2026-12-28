@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.tradeflow" // ← CHANGE to your package name
+    namespace = "com.tradeflow.tradeflow" // ← CHANGE to your package name
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -22,7 +22,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.tradeflow" // ← same package name
+        applicationId = "com.tradeflow.tradeflow" // ← same package name
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
