@@ -20,6 +20,7 @@ import '../../../core/utils/upi_qr_builder.dart';
 import '../../../core/utils/fiscal_calendar.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/permission_providers.dart';
+import 'widgets/business_edit_dialogs.dart';
 
 class BusinessSettingsScreen extends ConsumerStatefulWidget {
   const BusinessSettingsScreen({super.key});
@@ -137,9 +138,46 @@ class _BusinessSettingsScreenState
         .update(biz.copyWith(upiId: result.isEmpty ? null : result));
   }
 
+  /// Saves the changed business and shows whether it worked.
+  Future<void> _saveBusiness(Business changed) async {
+    await ref.read(updateBusinessNotifierProvider.notifier).update(changed);
+    if (!mounted) return;
+    // update() keeps errors in its state instead of throwing them
+    final result = ref.read(updateBusinessNotifierProvider);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            result.hasError ? 'Could not save: ${result.error}' : 'Saved'),
+        backgroundColor: result.hasError ? Colors.red : null));
+  }
+
+  Future<void> _editAddress(Business biz) async {
+    final changed = await showEditAddressDialog(context, biz);
+    if (changed != null) await _saveBusiness(changed);
+  }
+
+  Future<void> _editTaxId(Business biz, String label) async {
+    final changed = await showEditTaxIdDialog(context, biz, label);
+    if (changed != null) await _saveBusiness(changed);
+  }
+
+  /// Address in one text: street, city, state, PIN, country
+  String _addressText(Business? biz) {
+    if (biz == null) return 'Not set';
+    final parts = [biz.address, biz.city, biz.state, biz.pincode]
+        .map((p) => (p ?? '').trim())
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'Not set';
+    final country = (biz.country ?? '').trim();
+    if (country.isNotEmpty) parts.add(country);
+    return parts.join(', ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final biz = ref.watch(activeBusinessProvider).asData?.value;
+    // Keeps the save result (and its error) available after saving
+    ref.listen(updateBusinessNotifierProvider, (_, __) {});
     final taxCfg = CountryTaxRegistry.forCountry(biz?.countryCode);
     // Only owner and admin may change the business or add a new one (D-28).
     // A waiter/cashier who reaches this screen (old link, typed route) sees
@@ -166,7 +204,9 @@ class _BusinessSettingsScreenState
           IconButton(
               icon: const Icon(Icons.add_business_rounded),
               tooltip: 'Add Business',
-              onPressed: () => context.go(AppRoutes.onboarding)),
+              // onPressed: () => context.go(AppRoutes.onboarding)), // [kept from before]
+              // push (not go) keeps this screen underneath, so Back returns here
+              onPressed: () => context.push(AppRoutes.onboarding)),
         ],
       ),
       body: ListView(
@@ -200,15 +240,47 @@ class _BusinessSettingsScreenState
                                       Text('Add Logo',
                                           style: TextStyle(color: Colors.grey)),
                                     ])))),
+          // ── Address (request 2026-12-28) ──────────────────────────────────
+          const SizedBox(height: 24),
+          Text('Address', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          ListTile(
+            leading: const Icon(Icons.location_on_outlined),
+            title: const Text('Business address'),
+            subtitle: Text(_addressText(biz)),
+            trailing: const Icon(Icons.edit_outlined),
+            onTap: biz == null ? null : () => _editAddress(biz),
+          ),
+          if (biz != null &&
+              biz.countryCode == 'IN' &&
+              (biz.state ?? '').trim().isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                  'Add the state: it decides between CGST+SGST and IGST '
+                  'on invoices.',
+                  style: TextStyle(fontSize: 12, color: Colors.orange)),
+            ),
           const SizedBox(height: 24),
           Text('Tax Identification',
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
           ListTile(
             title: Text(taxCfg.taxIdLabel),
-            subtitle: Text(biz?.gstin ?? 'Not set'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.taxCodes),
+            // ↓↓ [kept from before] opened the Tax codes screen
+            // subtitle: Text(biz?.gstin ?? 'Not set'),
+            // trailing: const Icon(Icons.chevron_right),
+            // onTap: () => context.push(AppRoutes.taxCodes),
+            // ↑↑ end
+            // India: gstin column, other countries: tax_number
+            subtitle: Text((biz?.countryCode == 'IN'
+                    ? biz?.gstin
+                    : biz?.taxNumber) ??
+                'Not set'),
+            trailing: const Icon(Icons.edit_outlined),
+            onTap: biz == null
+                ? null
+                : () => _editTaxId(biz, taxCfg.taxIdLabel),
           ),
           // ── Fiscal year (request 2026-12-21): drives document numbering
           // (Admin → Number Ranges, {FY} in numbers, yearly reset) and reports

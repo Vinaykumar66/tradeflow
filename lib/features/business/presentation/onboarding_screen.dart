@@ -25,11 +25,15 @@ import '../../../core/router/app_router.dart'; // AppRoutes.dashboard constant
 import '../../../core/theme/app_colors.dart'; // AppColors constants
 import '../../../core/theme/app_text_styles.dart'; // AppTextStyles constants
 import '../../../core/utils/country_data.dart'; // CountryData, kSupportedCountries
+import '../../../core/utils/business_field_rules.dart'; // tax number / PIN checks
 // import '../../auth/application/auth_providers.dart'; // activeBusinessIdProvider
+import '../application/active_business_selector.dart'; // switch to the new business
 import '../application/business_providers.dart'; // userBusinessListProvider, updateBusinessNotifierProvider
 import '../../../shared/models/business.dart';
 import '../../../shared/utils/session_actions.dart';
 import '../../../shared/models/business_type.dart';
+import '../../../shared/widgets/responsive_fields.dart';
+import '../../../shared/widgets/state_field.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -116,25 +120,34 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // _validateTaxId validates the tax ID format per country
   // Returns null if valid (or empty since it is optional)
   // Returns an error string if the format is wrong
+  // The rules are shared with Business Settings (business_field_rules.dart)
   String? _validateTaxId(String? v) {
-    // Empty is always allowed - tax ID is optional
-    if (v == null || v.trim().isEmpty) return null;
-
-    if (_selectedCountry.countryCode == 'IN') {
-      // India GSTIN: exactly 15 chars in specific format
-      // Format: 2 digits (state) + 5 uppercase letters + 4 digits + 1 letter + 1 alphanumeric + Z + 1 alphanumeric
-      if (v.trim().length != 15) {
-        return 'GSTIN must be exactly 15 characters';
-      }
-      // Regex validates the exact GSTIN format
-      if (!RegExp(r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$')
-          .hasMatch(v.trim())) {
-        return 'Invalid GSTIN format. Example: 29AAAAA0000A1Z5';
-      }
-    }
-    // Other countries: no strict format validation, any text is accepted
-    return null;
+    final country = _selectedCountry.countryCode;
+    return checkTaxId(country, v) ??
+        checkTaxIdMatchesState(country, v, _stateCtrl.text);
   }
+
+  // ↓↓ [kept from before]
+  // String? _validateTaxId(String? v) {
+  //   // Empty is always allowed - tax ID is optional
+  //   if (v == null || v.trim().isEmpty) return null;
+  //
+  //   if (_selectedCountry.countryCode == 'IN') {
+  //     // India GSTIN: exactly 15 chars in specific format
+  //     // Format: 2 digits (state) + 5 uppercase letters + 4 digits + 1 letter + 1 alphanumeric + Z + 1 alphanumeric
+  //     if (v.trim().length != 15) {
+  //       return 'GSTIN must be exactly 15 characters';
+  //     }
+  //     // Regex validates the exact GSTIN format
+  //     if (!RegExp(r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$')
+  //         .hasMatch(v.trim())) {
+  //       return 'Invalid GSTIN format. Example: 29AAAAA0000A1Z5';
+  //     }
+  //   }
+  //   // Other countries: no strict format validation, any text is accepted
+  //   return null;
+  // }
+  // ↑↑ end
 
   // Future<void> ensureBusinessForCurrentUser(Ref ref) async {
   //   final user = supabase.auth.currentUser;
@@ -173,6 +186,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return;
     }
 
+    // Read before creating: is this an additional business?
+    final isAdditional = ref.read(activeBusinessProvider).asData?.value != null;
+
     setState(() => _saving = true);
     try {
       // 1. Create the business and the owner membership. Only the first time.
@@ -183,11 +199,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           businessName: _nameCtrl.text.trim());
 
       // 2. Fill in the profile with the same fields as before
-      final taxId = _taxIdCtrl.text.trim().isEmpty
-          ? null
-          : _selectedCountry.countryCode == 'IN'
-              ? _taxIdCtrl.text.trim().toUpperCase()
-              : _taxIdCtrl.text.trim();
+      final country = _selectedCountry.countryCode;
+      final taxId = cleanTaxId(country, _taxIdCtrl.text);
+      // [kept from before]
+      // final taxId = _taxIdCtrl.text.trim().isEmpty
+      //     ? null
+      //     : _selectedCountry.countryCode == 'IN'
+      //         ? _taxIdCtrl.text.trim().toUpperCase()
+      //         : _taxIdCtrl.text.trim();
       String? opt(TextEditingController c) =>
           c.text.trim().isEmpty ? null : c.text.trim();
 
@@ -195,11 +214,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           .read(updateBusinessNotifierProvider.notifier)
           .update(_created!.copyWith(
             gstin: _selectedCountry.countryCode == 'IN' ? taxId : null,
+            // Other countries: TRN / VAT number goes to tax_number
             taxNumber: _selectedCountry.countryCode == 'IN' ? null : taxId,
             phone: opt(_phoneCtrl),
             address: opt(_addressCtrl),
             city: opt(_cityCtrl),
-            state: opt(_stateCtrl),
+            // state: opt(_stateCtrl), // [kept from before]
+            // no state typed: take it from the GSTIN
+            state: cleanState(country, _stateCtrl.text) ??
+                stateOfTaxId(country, taxId),
             pincode: opt(_pincodeCtrl),
             country: _selectedCountry.countryName,
             currencyCode: _selectedCountry.currencyCode,
@@ -213,6 +236,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       // update() swallows errors into its state (AsyncValue.guard), so check it
       final st = ref.read(updateBusinessNotifierProvider);
       if (st.hasError) throw st.error!;
+
+      // Additional business: make the new one the active business
+      if (isAdditional) {
+        await ref
+            .read(activeBusinessSelectorProvider.notifier)
+            .select(_created!.id);
+        if (!mounted) return;
+      }
 
       // Last, so the gate doesn't remove this screen before the update has run
       ref.invalidate(activeBusinessProvider);
@@ -350,11 +381,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     // AsyncLoading state = save is running (show spinner on button)
     //commented on 24.10.2026 to fix business creation
     // final isSaving = ref.watch(updateBusinessNotifierProvider) is AsyncLoading;
+
+    // Keeps the save result (and its error) available after saving
+    ref.listen(updateBusinessNotifierProvider, (_, __) {});
+
+    // true  = the user already has a business and is adding another one
+    // false = first business after signup (screen stays as before)
     final hasBusiness = ref.watch(activeBusinessProvider).asData?.value != null;
+
     return Scaffold(
       appBar: AppBar(
         // title: const Text('Complete Business Profile'), // [kept from before]
         title: Text(hasBusiness ? 'Add Business' : 'Complete Business Profile'),
+        // automaticallyImplyLeading: false removes the back arrow
+        // User must use Save or Skip - cannot go back to signup
         automaticallyImplyLeading: false,
         // Back button only when there is a business to go back to
         leading: hasBusiness
@@ -367,6 +407,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         if (context.canPop()) {
                           context.pop();
                         } else {
+                          // e.g. browser refresh on this page
                           context.go(AppRoutes.dashboard);
                         }
                       },
@@ -500,6 +541,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 decoration: InputDecoration(
                   labelText: _taxIdLabel, // GSTIN / TRN / VAT Reg No
                   hintText: _taxIdHint, // example value
+                  errorMaxLines: 3,
                   prefixIcon: const Icon(Icons.receipt_long_outlined),
                 ),
               ),
@@ -533,71 +575,110 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
               const SizedBox(height: 16),
 
-              // ── CITY + STATE ROW ──────────────────────────────────────────
-              // Two fields side by side using Row + Expanded
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // City field - takes half the row
-                  Expanded(
-                    child: TextFormField(
-                      controller: _cityCtrl,
-                      textCapitalization:
-                          TextCapitalization.words, // Title Case
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'City',
-                        hintText: 'Bengaluru',
-                      ),
-                    ),
+              // ── CITY, STATE, PIN ──────────────────────────────────────────
+              // Two per row on wide screens, one per row on phones (R-41)
+              ResponsiveFields(gap: 16, children: [
+                TextFormField(
+                  controller: _cityCtrl,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'City',
+                    hintText: 'Bengaluru',
                   ),
-                  const SizedBox(width: 12), // gap between the two fields
-                  // State/Province field - takes other half
-                  Expanded(
-                    child: TextFormField(
-                      controller: _stateCtrl,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        // Label adapts to country: 'State' for India, 'Province' etc.
-                        labelText: _selectedCountry.countryCode == 'AE' ||
-                                _selectedCountry.countryCode == 'SA'
-                            ? 'Emirate / Region' // UAE and Saudi use Emirate
-                            : 'State / Province', // everyone else
-                        hintText: _selectedCountry.countryCode == 'IN'
-                            ? 'Karnataka' // India hint
-                            : _selectedCountry.countryCode == 'AE'
-                                ? 'Dubai' // UAE hint
-                                : 'State', // fallback hint
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // ── PINCODE ROW ───────────────────────────────────────────────
-              // Full width for pincode (simpler layout on smaller screens)
-              TextFormField(
-                controller: _pincodeCtrl,
-                keyboardType: TextInputType.number, // numeric keyboard
-                textInputAction:
-                    TextInputAction.done, // 'Done' button on keyboard
-                decoration: InputDecoration(
-                  // Label adapts to country
-                  labelText: switch (_selectedCountry.countryCode) {
-                    'IN' => 'PIN Code (optional)', // India uses PIN code
-                    'AE' => 'P.O. Box (optional)', // UAE uses P.O. Box
-                    'NG' => 'Postal Code (optional)',
-                    _ => 'ZIP / Postal Code (optional)',
-                  },
-                  hintText: _selectedCountry.countryCode == 'IN'
-                      ? '400001' // India: 6-digit PIN
-                      : '00000', // generic hint
-                  prefixIcon: const Icon(Icons.markunread_mailbox_outlined),
                 ),
-              ),
+                // India: type to search the state list (R-46)
+                StateField(
+                  controller: _stateCtrl,
+                  india: _selectedCountry.countryCode == 'IN',
+                  label: stateLabel(_selectedCountry.countryCode),
+                ),
+                TextFormField(
+                  controller: _pincodeCtrl,
+                  keyboardType: _selectedCountry.countryCode == 'IN'
+                      ? TextInputType.number
+                      : TextInputType.text,
+                  textInputAction: TextInputAction.done,
+                  validator: (v) =>
+                      checkPostalCode(_selectedCountry.countryCode, v),
+                  decoration: InputDecoration(
+                    labelText:
+                        '${postalCodeLabel(_selectedCountry.countryCode)} (optional)',
+                    hintText:
+                        _selectedCountry.countryCode == 'IN' ? '400001' : null,
+                    prefixIcon: const Icon(Icons.markunread_mailbox_outlined),
+                  ),
+                ),
+              ]),
               const SizedBox(height: 32),
+
+              // ↓↓ [kept from before] old city / state / PIN fields
+              // // ── CITY + STATE ROW ──────────────────────────────────────────
+              // // Two fields side by side using Row + Expanded
+              // Row(
+              //   crossAxisAlignment: CrossAxisAlignment.start,
+              //   children: [
+              //     // City field - takes half the row
+              //     Expanded(
+              //       child: TextFormField(
+              //         controller: _cityCtrl,
+              //         textCapitalization:
+              //             TextCapitalization.words, // Title Case
+              //         textInputAction: TextInputAction.next,
+              //         decoration: const InputDecoration(
+              //           labelText: 'City',
+              //           hintText: 'Bengaluru',
+              //         ),
+              //       ),
+              //     ),
+              //     const SizedBox(width: 12), // gap between the two fields
+              //     // State/Province field - takes other half
+              //     Expanded(
+              //       child: TextFormField(
+              //         controller: _stateCtrl,
+              //         textCapitalization: TextCapitalization.words,
+              //         textInputAction: TextInputAction.next,
+              //         decoration: InputDecoration(
+              //           // Label adapts to country: 'State' for India, 'Province' etc.
+              //           labelText: _selectedCountry.countryCode == 'AE' ||
+              //                   _selectedCountry.countryCode == 'SA'
+              //               ? 'Emirate / Region' // UAE and Saudi use Emirate
+              //               : 'State / Province', // everyone else
+              //           hintText: _selectedCountry.countryCode == 'IN'
+              //               ? 'Karnataka' // India hint
+              //               : _selectedCountry.countryCode == 'AE'
+              //                   ? 'Dubai' // UAE hint
+              //                   : 'State', // fallback hint
+              //         ),
+              //       ),
+              //     ),
+              //   ],
+              // ),
+              // const SizedBox(height: 16),
+              //
+              // // ── PINCODE ROW ───────────────────────────────────────────────
+              // // Full width for pincode (simpler layout on smaller screens)
+              // TextFormField(
+              //   controller: _pincodeCtrl,
+              //   keyboardType: TextInputType.number, // numeric keyboard
+              //   textInputAction:
+              //       TextInputAction.done, // 'Done' button on keyboard
+              //   decoration: InputDecoration(
+              //     // Label adapts to country
+              //     labelText: switch (_selectedCountry.countryCode) {
+              //       'IN' => 'PIN Code (optional)', // India uses PIN code
+              //       'AE' => 'P.O. Box (optional)', // UAE uses P.O. Box
+              //       'NG' => 'Postal Code (optional)',
+              //       _ => 'ZIP / Postal Code (optional)',
+              //     },
+              //     hintText: _selectedCountry.countryCode == 'IN'
+              //         ? '400001' // India: 6-digit PIN
+              //         : '00000', // generic hint
+              //     prefixIcon: const Icon(Icons.markunread_mailbox_outlined),
+              //   ),
+              // ),
+              // const SizedBox(height: 32),
+              // ↑↑ end
 
               // ── CURRENCY SUMMARY CARD ─────────────────────────────────────
               // Shows the user what they are committing to before saving
