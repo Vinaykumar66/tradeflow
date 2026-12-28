@@ -1,4 +1,4 @@
-// Edit dialogs opened from Business Settings: address and tax number.
+// Edit dialogs opened from Business Settings: name, address and tax number.
 // Each returns the changed Business, or null when the user cancels.
 // Business Settings does the saving.
 
@@ -8,6 +8,10 @@ import '../../../../core/utils/business_field_rules.dart';
 import '../../../../shared/models/business.dart';
 import '../../../../shared/widgets/responsive_fields.dart';
 import '../../../../shared/widgets/state_field.dart';
+
+Future<Business?> showEditNameDialog(BuildContext context, Business biz) =>
+    showDialog<Business>(
+        context: context, builder: (_) => _EditNameDialog(biz: biz));
 
 Future<Business?> showEditAddressDialog(BuildContext context, Business biz) =>
     showDialog<Business>(
@@ -23,6 +27,60 @@ Future<Business?> showEditTaxIdDialog(
 String? _textOrNull(TextEditingController c) {
   final t = c.text.trim();
   return t.isEmpty ? null : t;
+}
+
+// ── NAME ─────────────────────────────────────────────────────────────────────
+class _EditNameDialog extends StatefulWidget {
+  final Business biz;
+  const _EditNameDialog({required this.biz});
+  @override
+  State<_EditNameDialog> createState() => _EditNameDialogState();
+}
+
+class _EditNameDialogState extends State<_EditNameDialog> {
+  late final _ctrl = TextEditingController(text: widget.biz.name);
+  String? _error;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _ctrl.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = 'Enter your business name');
+      return;
+    }
+    Navigator.pop(context, widget.biz.copyWith(name: name));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Business name'),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        onSubmitted: (_) => _save(),
+        decoration: InputDecoration(
+          helperText: 'Use the name on your tax registration',
+          errorText: _error,
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel')),
+        ElevatedButton(
+            style: ElevatedButton.styleFrom(minimumSize: const Size(64, 40)),
+            onPressed: _save,
+            child: const Text('Save')),
+      ],
+    );
+  }
 }
 
 // ── ADDRESS ──────────────────────────────────────────────────────────────────

@@ -26,6 +26,7 @@ import '../../../core/theme/app_colors.dart'; // AppColors constants
 import '../../../core/theme/app_text_styles.dart'; // AppTextStyles constants
 import '../../../core/utils/country_data.dart'; // CountryData, kSupportedCountries
 import '../../../core/utils/business_field_rules.dart'; // tax number / PIN checks
+import '../../../core/utils/fiscal_calendar.dart'; // usual fiscal year per country
 // import '../../auth/application/auth_providers.dart'; // activeBusinessIdProvider
 import '../application/active_business_selector.dart'; // switch to the new business
 import '../application/business_providers.dart'; // userBusinessListProvider, updateBusinessNotifierProvider
@@ -80,6 +81,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // Starts as India (first in kSupportedCountries) so fields pre-populate
   CountryData _selectedCountry = kSupportedCountries.first;
   String _businessType = 'retail';
+
+  // Month the fiscal year starts in (1-12). Required; India starts with April.
+  late int _fiscalStartMonth = _usualFiscalStart(_selectedCountry.countryCode);
+
+  static const _months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  int _usualFiscalStart(String countryCode) => countryCode == 'IN'
+      ? 4
+      : FiscalCalendar.suggestedStartMonth(countryCode);
 
   @override
   void dispose() {
@@ -232,6 +245,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             defaultTaxRate: _selectedCountry.defaultTaxRate,
             useLakhFormat: _selectedCountry.useLakhFormat,
             businessType: _businessType,
+            fiscalYearStartMonth: _fiscalStartMonth,
           ));
       // update() swallows errors into its state (AsyncValue.guard), so check it
       final st = ref.read(updateBusinessNotifierProvider);
@@ -517,10 +531,40 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     //   - _taxIdLabel and _taxIdHint for the tax field below
                     //   - helperText showing the currency and tax rate
                     if (selected != null) {
-                      setState(() => _selectedCountry = selected);
+                      // setState(() => _selectedCountry = selected); // [kept from before]
+                      setState(() {
+                        _selectedCountry = selected;
+                        // each country has its own usual fiscal year
+                        _fiscalStartMonth =
+                            _usualFiscalStart(selected.countryCode);
+                      });
                     }
                   },
                 ),
+              ),
+              const SizedBox(height: 20),
+
+              // ── FISCAL YEAR (required) ────────────────────────────────────
+              // Used for document numbers and yearly reports
+              DropdownButtonFormField<int>(
+                // new key per country, so the usual month is shown again
+                key: ValueKey('fiscal-${_selectedCountry.countryCode}'),
+                initialValue: _fiscalStartMonth,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Fiscal year starts in *',
+                  helperText: 'Used for document numbers and yearly reports',
+                  prefixIcon: Icon(Icons.calendar_month_outlined),
+                ),
+                items: [
+                  for (var m = 1; m <= 12; m++)
+                    DropdownMenuItem(value: m, child: Text(_months[m - 1])),
+                ],
+                validator: (m) =>
+                    m == null ? 'Choose when your fiscal year starts' : null,
+                onChanged: (m) {
+                  if (m != null) setState(() => _fiscalStartMonth = m);
+                },
               ),
               const SizedBox(height: 20),
 

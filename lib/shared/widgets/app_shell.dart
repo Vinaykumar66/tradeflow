@@ -25,7 +25,7 @@ import '../utils/helper.dart';
 // Web always uses drawer regardless of this setting
 final navLayoutProvider = StateProvider<bool?>((ref) => null);
 final sidebarExpandedProvider = StateProvider<bool>((ref) => false);
-const kUseNewNav = false;
+const kUseNewNav = true;
 // false = bottom tabs (default mobile)
 // true  = side drawer
 

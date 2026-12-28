@@ -150,6 +150,14 @@ class _BusinessSettingsScreenState
         backgroundColor: result.hasError ? Colors.red : null));
   }
 
+  Future<void> _editName(Business biz) async {
+    final changed = await showEditNameDialog(context, biz);
+    if (changed == null || changed.name == biz.name) return;
+    await _saveBusiness(changed);
+    // the Switch Business list shows the name too
+    if (mounted) ref.invalidate(userBusinessListProvider);
+  }
+
   Future<void> _editAddress(Business biz) async {
     final changed = await showEditAddressDialog(context, biz);
     if (changed != null) await _saveBusiness(changed);
@@ -212,6 +220,15 @@ class _BusinessSettingsScreenState
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Text('Business name', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          ListTile(
+            leading: const Icon(Icons.storefront_outlined),
+            title: Text(biz?.name ?? ''),
+            trailing: const Icon(Icons.edit_outlined),
+            onTap: biz == null ? null : () => _editName(biz),
+          ),
+          const SizedBox(height: 24),
           Text('Business Logo', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
           StorageGuard(
@@ -357,9 +374,22 @@ class _BusinessSettingsScreenState
               title: const Text('E-invoicing (IRN)'),
               subtitle: const Text('Requires a GSP account to go live'),
               value: biz?.einvoiceEnabled ?? false,
-              onChanged: (v) => ref
-                  .read(updateBusinessNotifierProvider.notifier)
-                  .update(biz!.copyWith(ewayBillEnabled: v))),
+              // ↓↓ [kept from before] bug: this turned on the e-way bill
+              // onChanged: (v) => ref
+              //     .read(updateBusinessNotifierProvider.notifier)
+              //     .update(biz!.copyWith(ewayBillEnabled: v))),
+              // ↑↑ end
+              onChanged: biz == null
+                  ? null
+                  : (v) => _saveBusiness(biz.copyWith(einvoiceEnabled: v))),
+          // Own switch; until now the E-invoicing switch controlled this
+          SwitchListTile(
+              title: const Text('E-way bill'),
+              subtitle: const Text('Requires a GSP account to go live'),
+              value: biz?.ewayBillEnabled ?? false,
+              onChanged: biz == null
+                  ? null
+                  : (v) => _saveBusiness(biz.copyWith(ewayBillEnabled: v))),
           if (biz?.ewayBillEnabled == true)
             ListTile(
               title: const Text('E-way Bill Threshold'),
