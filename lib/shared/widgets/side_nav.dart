@@ -7,6 +7,9 @@ class NavEntry {
   final String? path; // null = a group header with no page of its own
   final List<NavEntry> children;
   final int badge; // 0 = none
+  final bool restaurantOnly; // hotels / restaurants only
+  final bool ownerAdminOnly; // search pages inside Settings
+  final String? reportKey; // report group that needs its own switch (R-40)
   const NavEntry({
     required this.label,
     required this.icon,
@@ -16,17 +19,27 @@ class NavEntry {
     this.children = const [],
     this.section = 'MAIN',
     this.badge = 0,
+    this.restaurantOnly = false,
+    this.ownerAdminOnly = false,
+    this.reportKey,
   }) : activeIcon = activeIcon ?? icon;
 
-  NavEntry withChildren(List<NavEntry> c) => NavEntry(
+  // NavEntry withChildren(List<NavEntry> c) => NavEntry( ... ) // [kept from before]
+  NavEntry withChildren(List<NavEntry> c) => _copy(children: c);
+  NavEntry withSection(String s) => _copy(section: s);
+
+  NavEntry _copy({List<NavEntry>? children, String? section}) => NavEntry(
       label: label,
       icon: icon,
       activeIcon: activeIcon,
       path: path,
       screenKey: screenKey,
-      children: c,
-      section: section,
-      badge: badge);
+      children: children ?? this.children,
+      section: section ?? this.section,
+      badge: badge,
+      restaurantOnly: restaurantOnly,
+      ownerAdminOnly: ownerAdminOnly,
+      reportKey: reportKey);
 }
 
 List<NavEntry> navLeaves(List<NavEntry> entries) => [
@@ -100,10 +113,15 @@ Future<void> showPageSearch(BuildContext context, List<NavEntry> entries,
   if (picked != null) onGo(picked);
 }
 
+// Menu widths: open, and icons only
+const kSideNavWidth = 264.0;
+const kSideNavRailWidth = 72.0;
+
 String _initial(String s) => s.trim().isEmpty ? '?' : s.trim()[0].toUpperCase();
 
 class SideNav extends StatefulWidget {
   final List<NavEntry> entries;
+  final List<NavEntry> searchEntries; // tabs + other pages
   final String location, bizName, subtitle, userName, userSubtitle;
   final String? bizLogoUrl;
   final bool collapsed;
@@ -113,6 +131,7 @@ class SideNav extends StatefulWidget {
   const SideNav(
       {super.key,
       required this.entries,
+      required this.searchEntries,
       required this.location,
       required this.collapsed,
       required this.onToggleCollapse,
@@ -266,7 +285,7 @@ class _SideNavState extends State<SideNav> {
   Widget _full(BuildContext context) {
     final inDrawer = widget.onToggleCollapse == null;
     return Container(
-        width: inDrawer ? double.infinity : 264,
+        width: inDrawer ? double.infinity : kSideNavWidth,
         decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             border: inDrawer
@@ -305,18 +324,19 @@ class _SideNavState extends State<SideNav> {
                                             fontSize: 11, color: Colors.grey)),
                                   ])),
                             ])))),
-                if (!inDrawer)
-                  IconButton(
-                      icon: const Icon(Icons.chevron_left),
-                      tooltip: 'Collapse',
-                      onPressed: widget.onToggleCollapse),
+                // [kept from before] now the dark arrow on the edge (nav_shell.dart)
+                // if (!inDrawer)
+                //   IconButton(
+                //       icon: const Icon(Icons.chevron_left),
+                //       tooltip: 'Collapse',
+                //       onPressed: widget.onToggleCollapse),
               ])),
           Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
               child: InkWell(
                   borderRadius: BorderRadius.circular(10),
-                  onTap: () =>
-                      showPageSearch(context, widget.entries, widget.onGo),
+                  onTap: () => showPageSearch(
+                      context, widget.searchEntries, widget.onGo),
                   child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 10),
@@ -331,7 +351,7 @@ class _SideNavState extends State<SideNav> {
                                 style: TextStyle(
                                     color: Colors.grey, fontSize: 13))),
                         if (!inDrawer)
-                          const Text('Ctrl K',
+                          const Text('',
                               style:
                                   TextStyle(color: Colors.grey, fontSize: 10)),
                       ])))),
@@ -435,7 +455,7 @@ class _SideNavState extends State<SideNav> {
   Widget _rail(BuildContext context) {
     final secs = _sections.values.toList();
     return Container(
-        width: 72,
+        width: kSideNavRailWidth,
         decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             border: Border(right: BorderSide(color: Colors.grey.shade300))),
@@ -443,15 +463,17 @@ class _SideNavState extends State<SideNav> {
             child: Column(children: [
           const SizedBox(height: 12),
           InkWell(onTap: widget.onHeaderTap, child: _logo(40)),
-          IconButton(
-              icon: const Icon(Icons.chevron_right),
-              tooltip: 'Expand',
-              onPressed: widget.onToggleCollapse),
+          // [kept from before] now the dark arrow on the edge (nav_shell.dart)
+          // IconButton(
+          //     icon: const Icon(Icons.chevron_right),
+          //     tooltip: 'Expand',
+          //     onPressed: widget.onToggleCollapse),
+          const SizedBox(height: 8),
           IconButton(
               icon: const Icon(Icons.search),
               tooltip: 'Search pages',
               onPressed: () =>
-                  showPageSearch(context, widget.entries, widget.onGo)),
+                  showPageSearch(context, widget.searchEntries, widget.onGo)),
           Expanded(
               child: ListView(
                   padding: const EdgeInsets.symmetric(vertical: 4),

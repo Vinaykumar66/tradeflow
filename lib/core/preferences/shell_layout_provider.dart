@@ -48,6 +48,35 @@ class NavCollapsedNotifier extends Notifier<bool> {
 final navCollapsedProvider =
     NotifierProvider<NavCollapsedNotifier, bool>(NavCollapsedNotifier.new);
 
+/// The user's own tab order (tab paths), saved on this device.
+/// Empty = standard order.
+class NavOrderNotifier extends Notifier<List<String>> {
+  static const _key = 'nav_tab_order';
+  @override
+  List<String> build() {
+    _load();
+    return const [];
+  }
+
+  Future<void> _load() async {
+    final saved = (await SharedPreferences.getInstance()).getStringList(_key);
+    if (saved != null) state = saved;
+  }
+
+  Future<void> save(List<String> order) async {
+    state = order;
+    await (await SharedPreferences.getInstance()).setStringList(_key, order);
+  }
+
+  Future<void> reset() async {
+    state = const [];
+    await (await SharedPreferences.getInstance()).remove(_key);
+  }
+}
+
+final navOrderProvider =
+    NotifierProvider<NavOrderNotifier, List<String>>(NavOrderNotifier.new);
+
 // import 'package:flutter_riverpod/flutter_riverpod.dart';
 // import 'package:shared_preferences/shared_preferences.dart';
 

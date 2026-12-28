@@ -116,31 +116,31 @@ class AppShell extends ConsumerWidget {
               role == 'admin' ||
               perms == null ||
               perms.canView(key));
-      return NavShell(
-        entries: entries,
-        location: GoRouterState.of(context).uri.path,
-        bizName: biz?.name ?? 'TradeFlow',
-        bizLogoUrl: biz?.logoUrl,
-        subtitle: role.isEmpty
-            ? 'TradeFlow'
-            : role[0].toUpperCase() + role.substring(1),
-        userName: user?.name ?? '',
-        userSubtitle: user?.email ?? '',
-        onGo: (p) => context.go(p),
-        onBusinessTap: () => _showBusinessPicker(context, ref),
-        onProfile: () => context.push(AppRoutes.profile),
-        // onHelp: () => Navigator.push(
-        //     context, MaterialPageRoute(builder: (_) => const HelpChatScreen())),
-        onHelp: () => showHelpChat(context),
-        onLogout: () async {
-          if (await onWillPop(context, 'Logging out',
-                  'Are you sure you want to log out?') ==
-              true) {
-            await signOutWithAudit(ref);
-          }
-        },
-        child: child,
-      );
+      // return NavShell(
+      //   entries: entries,
+      //   location: GoRouterState.of(context).uri.path,
+      //   bizName: biz?.name ?? 'TradeFlow',
+      //   bizLogoUrl: biz?.logoUrl,
+      //   subtitle: role.isEmpty
+      //       ? 'TradeFlow'
+      //       : role[0].toUpperCase() + role.substring(1),
+      //   userName: user?.name ?? '',
+      //   userSubtitle: user?.email ?? '',
+      //   onGo: (p) => context.go(p),
+      //   onBusinessTap: () => _showBusinessPicker(context, ref),
+      //   onProfile: () => context.push(AppRoutes.profile),
+      //   // onHelp: () => Navigator.push(
+      //   //     context, MaterialPageRoute(builder: (_) => const HelpChatScreen())),
+      //   onHelp: () => showHelpChat(context),
+      //   onLogout: () async {
+      //     if (await onWillPop(context, 'Logging out',
+      //             'Are you sure you want to log out?') ==
+      //         true) {
+      //       await signOutWithAudit(ref);
+      //     }
+      //   },
+      //   child: child,
+      // );
     }
     final bizName =
         ref.watch(activeBusinessProvider).asData?.value?.name ?? 'TradeFlow';

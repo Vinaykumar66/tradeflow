@@ -9,6 +9,7 @@ import 'package:tradeflow/shared/models/business.dart'; // isRestaurant
 import 'package:tradeflow/shared/utils/session_actions.dart';
 import 'package:tradeflow/shared/widgets/help_chat_popup.dart';
 import 'package:tradeflow/shared/widgets/nav_entries.dart';
+import 'package:tradeflow/shared/widgets/nav_tabs_provider.dart';
 import 'package:tradeflow/shared/widgets/nav_shell.dart';
 import 'package:tradeflow/shared/widgets/side_nav.dart';
 import '../../core/constants/permission_keys.dart';
@@ -25,7 +26,7 @@ import '../utils/helper.dart';
 // Web always uses drawer regardless of this setting
 final navLayoutProvider = StateProvider<bool?>((ref) => null);
 final sidebarExpandedProvider = StateProvider<bool>((ref) => false);
-const kUseNewNav = true;
+const kUseNewNav = false;
 // false = bottom tabs (default mobile)
 // true  = side drawer
 
@@ -101,93 +102,107 @@ class DashboardGate extends ConsumerWidget {
   }
 }
 
-const _allTabs = [
-  _Tab(
-      path: AppRoutes.dashboard,
-      label: 'Home',
-      screenKey: AppScreenKeys.dashboard,
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded),
-  // Hotels: waiters take orders here. Own switch in Permission Settings:
-  // TABLES & KOT → View (old settings follow Invoices → Create).
-
-  _Tab(
-      path: AppRoutes.catalog,
-      label: 'Catalog',
-      screenKey: AppScreenKeys.catalog,
-      icon: Icons.category_outlined,
-      activeIcon: Icons.category_rounded),
-  _Tab(
-      path: AppRoutes.inventory,
-      label: 'Inventory',
-      screenKey: AppScreenKeys.inventory,
-      icon: Icons.inventory_2_outlined,
-      activeIcon: Icons.inventory_2_rounded),
-  _Tab(
-      path: AppRoutes.customers,
-      label: 'Customers',
-      screenKey: AppScreenKeys.customers,
-      icon: Icons.people_outline,
-      activeIcon: Icons.people_rounded),
-  _Tab(
-      path: AppRoutes.vendors,
-      label: 'Vendors',
-      screenKey: AppScreenKeys.vendors,
-      icon: Icons.storefront_outlined,
-      activeIcon: Icons.storefront_rounded),
-  _Tab(
-      path: AppRoutes.invoices,
-      label: 'Invoices',
-      screenKey: AppScreenKeys.invoices,
-      icon: Icons.receipt_outlined,
-      activeIcon: Icons.receipt_rounded),
-  _Tab(
-      path: AppRoutes.salesOrders,
-      label: 'Sales Orders',
-      screenKey: AppScreenKeys.salesOrders,
-      icon: Icons.shopping_bag_outlined,
-      activeIcon: Icons.shopping_bag),
-  _Tab(
-      path: AppRoutes.kot,
-      label: 'Tables & KOT',
-      // screenKey: AppScreenKeys.invoices,
-      // action: PermissionAction.create,
-      screenKey: AppScreenKeys.kot,
-      restaurantOnly: true,
-      icon: Icons.table_restaurant_outlined,
-      activeIcon: Icons.table_restaurant),
-  _Tab(
-      path: AppRoutes.reports,
-      label: 'Reports',
-      screenKey: AppScreenKeys.reports,
-      icon: Icons.bar_chart_outlined,
-      activeIcon: Icons.bar_chart_rounded),
-  _Tab(
-      path: AppRoutes.purchases,
-      label: 'Purchases',
-      screenKey: AppScreenKeys.purchases,
-      icon: Icons.local_shipping_outlined,
-      activeIcon: Icons.local_shipping),
-  // Purchase Orders (D-42): own switch in Permission Settings
-  _Tab(
-      path: AppRoutes.purchaseOrders,
-      label: 'Purchase Orders',
-      screenKey: AppScreenKeys.purchaseOrders,
-      icon: Icons.assignment_outlined,
-      activeIcon: Icons.assignment),
-  _Tab(
-      path: AppRoutes.goodsReceipts,
-      label: 'Goods Receipt',
-      screenKey: AppScreenKeys.goodsReceipts,
-      icon: Icons.move_to_inbox_outlined,
-      activeIcon: Icons.move_to_inbox),
-  _Tab(
-      path: AppRoutes.admin,
-      label: 'Settings',
-      screenKey: AppScreenKeys.admin,
-      icon: Icons.settings_outlined,
-      activeIcon: Icons.settings_rounded),
+// Tabs of the old shell and firstAllowedTabPath: same list as the new menu
+final List<_Tab> _allTabs = [
+  for (final e in kNavEntries)
+    _Tab(
+        path: e.path!,
+        label: e.label,
+        screenKey: e.screenKey,
+        icon: e.icon,
+        activeIcon: e.activeIcon,
+        restaurantOnly: e.restaurantOnly),
 ];
+
+// ↓↓ [kept from before] own list, now in nav_entries.dart
+// const _allTabs = [
+//   _Tab(
+//       path: AppRoutes.dashboard,
+//       label: 'Home',
+//       screenKey: AppScreenKeys.dashboard,
+//       icon: Icons.home_outlined,
+//       activeIcon: Icons.home_rounded),
+//   // Hotels: waiters take orders here. Own switch in Permission Settings:
+//   // TABLES & KOT → View (old settings follow Invoices → Create).
+//
+//   _Tab(
+//       path: AppRoutes.catalog,
+//       label: 'Catalog',
+//       screenKey: AppScreenKeys.catalog,
+//       icon: Icons.category_outlined,
+//       activeIcon: Icons.category_rounded),
+//   _Tab(
+//       path: AppRoutes.inventory,
+//       label: 'Inventory',
+//       screenKey: AppScreenKeys.inventory,
+//       icon: Icons.inventory_2_outlined,
+//       activeIcon: Icons.inventory_2_rounded),
+//   _Tab(
+//       path: AppRoutes.customers,
+//       label: 'Customers',
+//       screenKey: AppScreenKeys.customers,
+//       icon: Icons.people_outline,
+//       activeIcon: Icons.people_rounded),
+//   _Tab(
+//       path: AppRoutes.vendors,
+//       label: 'Vendors',
+//       screenKey: AppScreenKeys.vendors,
+//       icon: Icons.storefront_outlined,
+//       activeIcon: Icons.storefront_rounded),
+//   _Tab(
+//       path: AppRoutes.invoices,
+//       label: 'Invoices',
+//       screenKey: AppScreenKeys.invoices,
+//       icon: Icons.receipt_outlined,
+//       activeIcon: Icons.receipt_rounded),
+//   _Tab(
+//       path: AppRoutes.salesOrders,
+//       label: 'Sales Orders',
+//       screenKey: AppScreenKeys.salesOrders,
+//       icon: Icons.shopping_bag_outlined,
+//       activeIcon: Icons.shopping_bag),
+//   _Tab(
+//       path: AppRoutes.kot,
+//       label: 'Tables & KOT',
+//       // screenKey: AppScreenKeys.invoices,
+//       // action: PermissionAction.create,
+//       screenKey: AppScreenKeys.kot,
+//       restaurantOnly: true,
+//       icon: Icons.table_restaurant_outlined,
+//       activeIcon: Icons.table_restaurant),
+//   _Tab(
+//       path: AppRoutes.reports,
+//       label: 'Reports',
+//       screenKey: AppScreenKeys.reports,
+//       icon: Icons.bar_chart_outlined,
+//       activeIcon: Icons.bar_chart_rounded),
+//   _Tab(
+//       path: AppRoutes.purchases,
+//       label: 'Purchases',
+//       screenKey: AppScreenKeys.purchases,
+//       icon: Icons.local_shipping_outlined,
+//       activeIcon: Icons.local_shipping),
+//   // Purchase Orders (D-42): own switch in Permission Settings
+//   _Tab(
+//       path: AppRoutes.purchaseOrders,
+//       label: 'Purchase Orders',
+//       screenKey: AppScreenKeys.purchaseOrders,
+//       icon: Icons.assignment_outlined,
+//       activeIcon: Icons.assignment),
+//   _Tab(
+//       path: AppRoutes.goodsReceipts,
+//       label: 'Goods Receipt',
+//       screenKey: AppScreenKeys.goodsReceipts,
+//       icon: Icons.move_to_inbox_outlined,
+//       activeIcon: Icons.move_to_inbox),
+//   _Tab(
+//       path: AppRoutes.admin,
+//       label: 'Settings',
+//       screenKey: AppScreenKeys.admin,
+//       icon: Icons.settings_outlined,
+//       activeIcon: Icons.settings_rounded),
+// ];
+// ↑↑ end
 
 // ── APP SHELL ─────────────────────────────────────────────────────────────────
 class AppShell extends ConsumerWidget {
@@ -201,17 +216,22 @@ class AppShell extends ConsumerWidget {
       final user = ref.watch(currentAppUserProvider).asData?.value;
       final role =
           ref.watch(currentMemberProvider).asData?.value?.roleValue ?? '';
-      final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
-      // Same rule as your old shell: owners see everything, and while permissions load (or have no rows) show all
-      final entries = filterNav(
-          kNavEntries,
-          (key) =>
-              role == 'owner' ||
-              role == 'admin' ||
-              perms == null ||
-              perms.canView(key));
+      // Tabs this user may see, in their own order (nav_tabs_provider.dart)
+      final entries = ref.watch(visibleTabsProvider);
+      // ↓↓ [kept from before] showed every tab while permissions were loading
+      // final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
+      // // Same rule as your old shell: owners see everything, and while permissions load (or have no rows) show all
+      // final entries = filterNav(
+      //     kNavEntries,
+      //     (key) =>
+      //         role == 'owner' ||
+      //         role == 'admin' ||
+      //         perms == null ||
+      //         perms.canView(key));
+      // ↑↑ end
       return NavShell(
         entries: entries,
+        searchEntries: ref.watch(searchPagesProvider),
         location: GoRouterState.of(context).uri.path,
         bizName: biz?.name ?? 'TradeFlow',
         bizLogoUrl: biz?.logoUrl,
@@ -220,7 +240,12 @@ class AppShell extends ConsumerWidget {
             : role[0].toUpperCase() + role.substring(1),
         userName: user?.name ?? '',
         userSubtitle: user?.email ?? '',
-        onGo: (p) => context.go(p),
+        // onGo: (p) => context.go(p), // [kept from before]
+        // Tabs replace the page; other pages found by search open on top,
+        // so Back returns to where the user was
+        onGo: (p) => kNavEntries.any((e) => e.path == p)
+            ? context.go(p)
+            : context.push(p),
         onBusinessTap: () => _showBusinessPicker(context, ref),
         onProfile: () => context.push(AppRoutes.profile),
         onHelp: () => showHelpChat(context),

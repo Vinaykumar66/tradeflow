@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tradeflow/shared/utils/appbar_helper.dart';
+import '../../../core/preferences/shell_layout_provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/supabase_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../features/auth/application/auth_providers.dart';
 import '../../../features/business/application/business_providers.dart';
 import '../../../shared/utils/session_actions.dart';
+import '../../../shared/widgets/rearrange_tabs_dialog.dart';
+import '../../../shared/widgets/responsive_fields.dart';
 import '../application/profile_providers.dart';
 
 String _initials(ProfileData p) {
@@ -40,6 +43,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(profileProvider);
     final biz = ref.watch(activeBusinessProvider).asData?.value;
+    final menuStyle = ref.watch(shellLayoutProvider);
 
     return Scaffold(
       appBar: const CustomAppBar(title: 'Profile', showBackButton: true),
@@ -100,6 +104,42 @@ class ProfileScreen extends ConsumerWidget {
                 subtitle: const Text('Enter an invite code'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(AppRoutes.joinBusiness)),
+            // ── Display (request 2026-12-28), saved on this device ──────────
+            const Divider(height: 32),
+            _section(context, 'Display'),
+            const SizedBox(height: 8),
+            ResponsiveFields(children: [
+              DropdownButtonFormField<ShellLayoutMode>(
+                // new key when it changes elsewhere (app bar button)
+                key: ValueKey(menuStyle),
+                initialValue: menuStyle,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                    labelText: 'Menu style',
+                    helperText: 'Automatic: side menu on web and wide '
+                        'screens, bottom tabs on phones',
+                    helperMaxLines: 2),
+                items: const [
+                  DropdownMenuItem(
+                      value: ShellLayoutMode.auto, child: Text('Automatic')),
+                  DropdownMenuItem(
+                      value: ShellLayoutMode.sidebar, child: Text('Side menu')),
+                  DropdownMenuItem(
+                      value: ShellLayoutMode.bottomTabs,
+                      child: Text('Bottom tabs')),
+                ],
+                onChanged: (m) {
+                  if (m != null) ref.read(shellLayoutProvider.notifier).set(m);
+                },
+              ),
+              ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.swap_vert),
+                  title: const Text('Rearrange tabs'),
+                  subtitle: const Text('Drag the tabs into your own order'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showRearrangeTabsDialog(context)),
+            ]),
             if (p.canChangePassword) ...[
               const Divider(height: 32),
               _section(context, 'Security'),
