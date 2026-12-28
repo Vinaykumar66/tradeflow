@@ -57,6 +57,13 @@ class HelpReply {
   /// false = the chat did not understand the question.
   final bool found;
 
+  /// false = no real answer, only suggestions. The question is then sent
+  /// to the TradeFlow team.
+  final bool direct;
+
+  /// The topic or word this answer came from. Empty for small talk.
+  final String topicId;
+
   const HelpReply({
     required this.text,
     this.steps = const [],
@@ -64,5 +71,7 @@ class HelpReply {
     this.open = '',
     this.suggestions = const [],
     this.found = true,
+    this.direct = true,
+    this.topicId = '',
   });
 }

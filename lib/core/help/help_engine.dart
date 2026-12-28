@@ -192,6 +192,8 @@ class HelpEngine {
             '${term.name} ${term.meaning} '
             'One of these may get you there:',
         suggestions: near.isEmpty ? starters : near,
+        direct: false,
+        topicId: term.key,
       );
     }
     return _notUnderstood();
@@ -209,6 +211,7 @@ class HelpEngine {
       tip: topic.tip,
       open: topic.open,
       suggestions: suggestions.take(3).toList(),
+      topicId: topic.id,
     );
   }
 
@@ -219,6 +222,7 @@ class HelpEngine {
           'meant, tell me what you see on the screen, or try one of these.',
       open: topic.open,
       suggestions: others,
+      topicId: topic.id,
     );
   }
 
@@ -243,6 +247,7 @@ class HelpEngine {
     return HelpReply(
       text: '${term.name} ${term.meaning} What would you like to do?',
       suggestions: related,
+      topicId: term.key,
     );
   }
 
@@ -258,6 +263,7 @@ class HelpEngine {
       ]),
       suggestions: starters.take(3).toList(),
       found: false,
+      direct: false,
     );
   }
 

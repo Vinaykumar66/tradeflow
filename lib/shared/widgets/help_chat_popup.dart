@@ -2,13 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/help/help_engine.dart';
+import '../../core/help/help_question_repository.dart';
 import '../../core/help/help_topic.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../features/business/application/business_providers.dart';
 
 // =====================================================================
 // Opening and closing the pop-up
@@ -160,6 +163,15 @@ class _HelpSession {
   HelpEngine engine = HelpEngine();
   List<_ChatBubble> messages = [];
 
+  /// The last question the user typed, and what the chat answered.
+  String lastQuestion = '';
+  String lastTopicId = '';
+  bool lastHadAnswer = false;
+  bool lastSendFailed = false;
+
+  /// Questions already sent, so the button does not show again.
+  final Set<String> sentQuestions = {};
+
   void startFor(String? newUserId) {
     if (messages.isNotEmpty && userId == newUserId) return;
     userId = newUserId;
@@ -168,6 +180,11 @@ class _HelpSession {
 
   void clear() {
     engine.reset();
+    lastQuestion = '';
+    lastTopicId = '';
+    lastHadAnswer = false;
+    lastSendFailed = false;
+    sentQuestions.clear();
     messages = [
       _ChatBubble(
         'Hi! What are you working on? Ask me in your own words, '
@@ -181,7 +198,7 @@ class _HelpSession {
 
 final _session = _HelpSession();
 
-class HelpChatView extends StatefulWidget {
+class HelpChatView extends ConsumerStatefulWidget {
   /// Title bar with "New chat" and "Close". Off on the full Help page.
   final bool showHeader;
   final VoidCallback? onClose;
@@ -201,14 +218,15 @@ class HelpChatView extends StatefulWidget {
   });
 
   @override
-  State<HelpChatView> createState() => HelpChatViewState();
+  ConsumerState<HelpChatView> createState() => HelpChatViewState();
 }
 
-class HelpChatViewState extends State<HelpChatView> {
+class HelpChatViewState extends ConsumerState<HelpChatView> {
   final _inputCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
   final _inputFocus = FocusNode();
   bool _isTyping = false;
+  bool _isSending = false;
 
   List<_ChatBubble> get _messages => _session.messages;
 
@@ -231,11 +249,74 @@ class HelpChatViewState extends State<HelpChatView> {
 
   void _send() {
     final text = _inputCtrl.text.trim();
-    if (text.isEmpty || _isTyping) return;
+    if (text.isEmpty || _isTyping || _isSending) return;
     _inputCtrl.clear();
     _inputFocus.requestFocus();
-    _showAnswer(text, _findAnswers(text));
+    // _showAnswer(text, _findAnswers(text)); // [kept from before]
+    _answerTyped(text);
   }
+
+  /// Answers a typed question. Without a real answer the question goes to
+  /// the TradeFlow team, and the chat says so.
+  Future<void> _answerTyped(String text) async {
+    final replies = _findAnswers(text);
+    _session.lastQuestion = text;
+    _session.lastTopicId = replies.last.topicId;
+    _session.lastHadAnswer = replies.any((r) => r.direct);
+    _session.lastSendFailed = false;
+    await _showAnswer(text, replies);
+
+    // Very short texts like "asdf" are not worth sending.
+    if (!_session.lastHadAnswer && text.length >= 8) {
+      await _sendToTeam();
+    }
+  }
+
+  /// Saves the last typed question in the database for review.
+  Future<void> _sendToTeam() async {
+    final question = _session.lastQuestion;
+    if (!mounted || _isSending || question.isEmpty) return;
+    if (_session.sentQuestions.contains(question)) return;
+
+    final messages = _messages;
+    final businessId = ref.read(activeBusinessProvider).asData?.value?.id;
+    setState(() => _isSending = true);
+    final result = await const HelpQuestionRepository().send(
+      question: question,
+      chatHadAnswer: _session.lastHadAnswer,
+      topicShown: _session.lastTopicId,
+      businessId: businessId,
+    );
+
+    _session.lastSendFailed = result != HelpSendResult.saved;
+    final String text;
+    switch (result) {
+      case HelpSendResult.saved:
+        _session.sentQuestions.add(question);
+        text = 'I\'ve sent your question "$question" to the TradeFlow team, '
+            'so an answer can be added here.';
+      case HelpSendResult.dailyLimit:
+        text = 'You\'ve sent a lot of questions today. '
+            'Please send this one again tomorrow.';
+      case HelpSendResult.failed:
+        text = 'I couldn\'t send your question to the TradeFlow team. '
+            'Please check your connection and try again.';
+    }
+    // Keep the suggestion buttons of the answer above.
+    final before = messages.isEmpty ? null : messages.last.reply;
+    messages.add(_ChatBubble(text, false,
+        reply: HelpReply(
+            text: text, suggestions: before?.suggestions ?? const [])));
+    if (!mounted) return;
+    setState(() => _isSending = false);
+    _scrollToEnd();
+  }
+
+  /// Show "send my question" after every answer to a typed question.
+  bool get _canSendQuestion =>
+      _session.lastQuestion.isNotEmpty &&
+      (_session.lastTopicId.isNotEmpty || _session.lastSendFailed) &&
+      !_session.sentQuestions.contains(_session.lastQuestion);
 
   /// A suggestion button was tapped.
   void _askTopic(HelpTopic topic) {
@@ -281,7 +362,7 @@ class HelpChatViewState extends State<HelpChatView> {
   }
 
   void startNewChat() {
-    if (_isTyping) return;
+    if (_isTyping || _isSending) return;
     setState(_session.clear);
   }
 
@@ -446,6 +527,14 @@ class HelpChatViewState extends State<HelpChatView> {
                         label: Text(topic.title),
                         onPressed: () => _askTopic(topic)),
                 ])),
+          if (isLast && !m.isUser && !_isTyping && _canSendQuestion)
+            TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(64, 40)),
+                icon: const Icon(Icons.outgoing_mail, size: 16),
+                label: Text(_session.lastSendFailed
+                    ? 'Send my question again'
+                    : 'Not what you asked? Send us your question'),
+                onPressed: _isSending ? null : _sendToTeam),
         ]);
   }
 
