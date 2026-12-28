@@ -19,8 +19,12 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "9.0.1" apply false
-    id("org.jetbrains.kotlin.android") version "2.3.20" apply false
+    // [kept from before] id("com.android.application") version "9.0.1" apply false
+    // [kept from before] id("org.jetbrains.kotlin.android") version "2.3.20" apply false
+    // 2026-12-27: versions that go with Flutter 3.35.7 (D-66). AGP 9 / Kotlin 2.3
+    // came from Flutter 3.44 and don't work with the 3.35 Flutter Gradle plugin.
+    id("com.android.application") version "8.9.1" apply false
+    id("org.jetbrains.kotlin.android") version "2.1.0" apply false
 }
 
 include(":app")

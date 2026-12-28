@@ -2,4 +2,6 @@
 import 'dart:typed_data';
 
 /// Returns false: not running in a browser.
-Future<bool> downloadInBrowser(Uint8List bytes, String fileName) async => false;
+Future<bool> downloadInBrowser(Uint8List bytes, String fileName,
+        {String mimeType = 'text/csv;charset=utf-8'}) async =>
+    false;

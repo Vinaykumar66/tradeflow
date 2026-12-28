@@ -1,3 +1,7 @@
+// android/build.gradle.kts – ROOT build file (2026-12-28, Flutter 3.35 template).
+// No plugins { } block here: the Flutter plugin is applied only in
+// android/app/build.gradle.kts. Applying it here too gives
+// "Cannot add task 'generateLockfiles' as a task with that name already exists".
 allprojects {
     repositories {
         google()

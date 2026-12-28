@@ -57,10 +57,24 @@ class CsvExportService {
     final bytes = _bytes(rows);
     final name =
         fileName.toLowerCase().endsWith('.csv') ? fileName : '$fileName.csv';
+    return saveBytes(
+        bytes: bytes, fileName: name, mimeType: 'text/csv;charset=utf-8');
+  }
 
+  /// Saves any file (CSV, Excel …) the same way on every platform:
+  ///  • Web: browser download
+  ///  • Windows / macOS / Linux: Downloads/TradeFlow/<fileName>
+  ///  • Android / iOS: share sheet (Save to Files / Drive …)
+  /// Used by exportAndShare and the change log Excel download.
+  /// Returns a short "where it went" text for a message.
+  static Future<String> saveBytes({
+    required Uint8List bytes,
+    required String fileName, // with extension, e.g. change_log.xlsx
+    required String mimeType,
+  }) async {
     if (kIsWeb) {
-      await downloadInBrowser(bytes, name);
-      return 'Downloaded $name';
+      await downloadInBrowser(bytes, fileName, mimeType: mimeType);
+      return 'Downloaded $fileName';
     }
     final desktop = defaultTargetPlatform == TargetPlatform.macOS ||
         defaultTargetPlatform == TargetPlatform.windows ||
@@ -70,14 +84,18 @@ class CsvExportService {
       if (downloads != null) {
         final dir = Directory('${downloads.path}/TradeFlow');
         await dir.create(recursive: true);
-        final file = File('${dir.path}/$name');
+        final file = File('${dir.path}/$fileName');
         await file.writeAsBytes(bytes);
         return 'Saved to ${file.path}';
       }
     }
     // phones (and a desktop without a Downloads folder): share sheet
-    await shareCsv(fileName: name, rows: rows);
-    return 'Choose where to save $name';
+    final tempDir = await getTemporaryDirectory();
+    final file = File('${tempDir.path}/$fileName');
+    await file.writeAsBytes(bytes);
+    await Share.shareXFiles([XFile(file.path, mimeType: mimeType)],
+        subject: fileName);
+    return 'Choose where to save $fileName';
   }
 
   // ↓↓ [kept from before] file_saver 0.4.0 version (Save dialog)

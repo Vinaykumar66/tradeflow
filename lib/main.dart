@@ -250,3 +250,6 @@ The result table should show a name and an email for every member, including the
 Stop the app and run it again (flutter run); a hot reload isn't enough.
 Log in as the waiter. You should see Home, Catalog, Invoices and Tables & KOT, and the Switch to Bottom Tabs button should work.
 */
+
+//alias pf='./.fvm/flutter_sdk/bin/flutter'
+//alias pd='./.fvm/flutter_sdk/bin/dart'

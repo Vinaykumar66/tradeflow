@@ -1,13 +1,16 @@
 import 'dart:typed_data';
 
-import 'package:file_saver/file_saver.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+// [kept from before] import 'package:file_saver/file_saver.dart';
+// [kept from before] import 'package:flutter/foundation.dart' show kIsWeb;
+// 2026-12-26: file_saver removed (needs Dart 3.11+, G-51) – same saving
+// as the CSV download (CsvExportService.saveBytes).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tradeflow/features/admin/application/change_log_providers.dart';
 import 'package:tradeflow/features/admin/data/change_log_format.dart';
 import 'package:tradeflow/features/admin/data/change_log_repository.dart';
 import 'package:tradeflow/features/business/application/business_providers.dart';
+import 'package:tradeflow/features/reports/data/csv_export_service.dart';
 import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import 'package:tradeflow/shared/widgets/responsive_fields.dart';
 
@@ -172,13 +175,16 @@ class _ChangeLogPageState extends ConsumerState<_ChangeLogPage> {
           filter: filter,
           changedBy: widget.setup.members[filter.actorUid] ?? 'Everyone',
         ));
-        final saved = await _saveFile(bytes);
+        // [kept from before] final saved = await _saveFile(bytes);
+        final where = await _saveFile(bytes);
         final limitNote = entries.length >= ChangeLogRepository.maxExportEntries
             ? ' Only the newest ${entries.length} entries fit, pick a shorter period.'
             : '';
-        message = saved
-            ? 'Excel file saved (${entries.length} entries).$limitNote'
-            : 'Not saved (cancelled).';
+        // [kept from before]
+        // message = saved
+        //     ? 'Excel file saved (${entries.length} entries).$limitNote'
+        //     : 'Not saved (cancelled).';
+        message = '$where (${entries.length} entries).$limitNote';
       }
     } catch (error) {
       message = 'Download failed: $error';
@@ -189,28 +195,43 @@ class _ChangeLogPageState extends ConsumerState<_ChangeLogPage> {
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Same way as the CSV download (D-64): the browser downloads it,
-  /// phones and desktop show the system Save dialog.
-  Future<bool> _saveFile(Uint8List bytes) async {
+  /// Same way as the CSV download (D-64): browser download on web,
+  /// Downloads/TradeFlow on desktop, share sheet on phones.
+  /// Returns where the file went, for the message.
+  Future<String> _saveFile(Uint8List bytes) {
     final today = DateTime.now().toIso8601String().substring(0, 10);
-    final name = 'change_log_$today';
-    if (kIsWeb) {
-      await FileSaver.instance.saveFile(
-        name: name,
-        bytes: bytes,
-        fileExtension: 'xlsx',
-        mimeType: MimeType.microsoftExcel,
-      );
-      return true;
-    }
-    final path = await FileSaver.instance.saveAs(
-      name: name,
+    return CsvExportService.saveBytes(
       bytes: bytes,
-      fileExtension: 'xlsx',
-      mimeType: MimeType.microsoftExcel,
+      fileName: 'change_log_$today.xlsx',
+      mimeType:
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    return path != null && path.isNotEmpty;
   }
+
+  // ↓↓ [kept from before] file_saver version
+  // /// Same way as the CSV download (D-64): the browser downloads it,
+  // /// phones and desktop show the system Save dialog.
+  // Future<bool> _saveFile(Uint8List bytes) async {
+  // final today = DateTime.now().toIso8601String().substring(0, 10);
+  // final name = 'change_log_$today';
+  // if (kIsWeb) {
+  // await FileSaver.instance.saveFile(
+  // name: name,
+  // bytes: bytes,
+  // fileExtension: 'xlsx',
+  // mimeType: MimeType.microsoftExcel,
+  // );
+  // return true;
+  // }
+  // final path = await FileSaver.instance.saveAs(
+  // name: name,
+  // bytes: bytes,
+  // fileExtension: 'xlsx',
+  // mimeType: MimeType.microsoftExcel,
+  // );
+  // return path != null && path.isNotEmpty;
+  // }
+  // ↑↑ [kept from before] end
 
   @override
   Widget build(BuildContext context) {

@@ -5,9 +5,10 @@ import 'dart:js_interop';
 import 'dart:typed_data';
 import 'package:web/web.dart' as web;
 
-Future<bool> downloadInBrowser(Uint8List bytes, String fileName) async {
-  final blob = web.Blob(
-      [bytes.toJS].toJS, web.BlobPropertyBag(type: 'text/csv;charset=utf-8'));
+/// mimeType: CSV by default; the change log passes the Excel type.
+Future<bool> downloadInBrowser(Uint8List bytes, String fileName,
+    {String mimeType = 'text/csv;charset=utf-8'}) async {
+  final blob = web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mimeType));
   final url = web.URL.createObjectURL(blob);
   final a = web.HTMLAnchorElement()
     ..href = url
