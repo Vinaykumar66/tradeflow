@@ -498,8 +498,8 @@ class _DrawerLayout extends ConsumerWidget {
                       }
                     }),
                 IconButton(
-                  icon: const Icon(Icons.help_outline),
-                  tooltip: 'Help',
+                  icon: const Icon(Icons.auto_awesome),
+                  tooltip: 'Assistant',
                   onPressed: () => showHelpChat(context),
                   // Navigator.push(
                   //     context,

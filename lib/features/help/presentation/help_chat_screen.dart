@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tradeflow/shared/utils/appbar_helper.dart';
 import 'package:tradeflow/shared/widgets/help_chat_popup.dart';
 
 /// Help as a full page. The chat itself is in help_chat_popup.dart, so the
@@ -17,7 +18,7 @@ class _HelpChatScreenState extends State<HelpChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Help'), actions: [
+      appBar: CustomAppBar(title: 'Assistant', actions: [
         IconButton(
           tooltip: 'New chat',
           icon: const Icon(Icons.refresh),

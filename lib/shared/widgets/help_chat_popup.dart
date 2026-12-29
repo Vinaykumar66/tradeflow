@@ -509,7 +509,7 @@ class HelpChatViewState extends ConsumerState<HelpChatView> {
         padding: const EdgeInsets.only(left: 16, right: 4),
         child: Row(children: [
           const Expanded(
-              child: Text('Help',
+              child: Text('Assistant',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -540,8 +540,7 @@ class HelpChatViewState extends ConsumerState<HelpChatView> {
         children: [
           Container(
               margin: const EdgeInsets.symmetric(vertical: 4),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               constraints: BoxConstraints(maxWidth: maxWidth),
               decoration: BoxDecoration(
                   color: m.isUser ? AppColors.primary : Colors.grey.shade200,

@@ -401,7 +401,7 @@ class _SideNavState extends State<SideNav> {
                     e.children.isEmpty ? _tile(e) : _group(e),
                 ],
               ])),
-          Divider(height: 1, color: _navLine),
+          // Divider(height: 1, color: _navLine),
           Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
               child: Row(children: [

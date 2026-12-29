@@ -6,10 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tradeflow/core/preferences/shell_layout_provider.dart';
 import 'package:tradeflow/core/theme/app_colors.dart';
+import 'package:tradeflow/features/business/application/business_providers.dart';
 import 'side_nav.dart';
 import 'side_menu_layout.dart';
 
-const kNewNavBarColor = Color(0xFF00695C);
+const kNewNavBarColor = AppColors.primaryDark;
 
 class NavShell extends ConsumerWidget {
   final Widget child;
@@ -74,7 +75,8 @@ class NavShell extends ConsumerWidget {
             onHeaderTap: onBusinessTap,
             onProfile: onProfile,
             onLogout: onLogout);
-
+    final businesses = ref.watch(userBusinessListProvider).asData?.value ?? [];
+    final canSwitchBusiness = businesses.length > 1;
     final actions = <Widget>[
       // The side menu has its own search; bottom tabs need it up here
       if (!useSide)
@@ -82,15 +84,20 @@ class NavShell extends ConsumerWidget {
             icon: const Icon(Icons.search),
             tooltip: 'Search pages',
             onPressed: () => showPageSearch(context, searchEntries, onGo)),
+      if (!useSide && canSwitchBusiness)
+        IconButton(
+            icon: const Icon(Icons.switch_access_shortcut),
+            tooltip: 'Switch business',
+            onPressed: onBusinessTap),
       LayoutSwitchButton(side: useSide),
-      IconButton(
-          icon: const Icon(Icons.help_outline),
-          tooltip: 'Help',
-          onPressed: onHelp),
       IconButton(
           icon: const Icon(Icons.account_circle_outlined),
           tooltip: 'My profile',
           onPressed: onProfile),
+      IconButton(
+          icon: const Icon(Icons.auto_awesome),
+          tooltip: 'Assistant',
+          onPressed: onHelp),
     ];
 
     final Widget body;
