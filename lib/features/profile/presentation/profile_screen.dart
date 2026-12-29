@@ -44,6 +44,7 @@ class ProfileScreen extends ConsumerWidget {
     final profileAsync = ref.watch(profileProvider);
     final biz = ref.watch(activeBusinessProvider).asData?.value;
     final menuStyle = ref.watch(shellLayoutProvider);
+    final useNewNav = ref.watch(useNewNavProvider);
 
     return Scaffold(
       appBar: const CustomAppBar(title: 'Profile', showBackButton: true),
@@ -109,6 +110,32 @@ class ProfileScreen extends ConsumerWidget {
             _section(context, 'Display'),
             const SizedBox(height: 8),
             ResponsiveFields(children: [
+              // DropdownButtonFormField<bool>(
+              //   key: ValueKey('design-$useNewNav'),
+              //   initialValue: useNewNav,
+              //   isExpanded: true,
+              //   decoration: const InputDecoration(
+              //       labelText: 'Design',
+              //       helperText: 'New: page search and collapsible menu'),
+              //   items: const [
+              //     DropdownMenuItem(value: true, child: Text('New')),
+              //     DropdownMenuItem(value: false, child: Text('Classic')),
+              //   ],
+              //   onChanged: (v) {
+              //     if (v != null) ref.read(useNewNavProvider.notifier).set(v);
+              //   },
+              // ),
+
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('New design'),
+                subtitle: Text(useNewNav
+                    ? 'On: page search and collapsible menu'
+                    : 'Off: classic look'),
+                value: useNewNav,
+                onChanged: (v) => ref.read(useNewNavProvider.notifier).set(v),
+              ),
+
               DropdownButtonFormField<ShellLayoutMode>(
                 // new key when it changes elsewhere (app bar button)
                 key: ValueKey(menuStyle),
@@ -119,14 +146,25 @@ class ProfileScreen extends ConsumerWidget {
                     helperText: 'Automatic: side menu on web and wide '
                         'screens, bottom tabs on phones',
                     helperMaxLines: 2),
-                items: const [
-                  DropdownMenuItem(
-                      value: ShellLayoutMode.auto, child: Text('Automatic')),
-                  DropdownMenuItem(
-                      value: ShellLayoutMode.sidebar, child: Text('Side menu')),
-                  DropdownMenuItem(
-                      value: ShellLayoutMode.bottomTabs,
-                      child: Text('Bottom tabs')),
+                items:
+                    // const [
+                    //   DropdownMenuItem(
+                    //       value: ShellLayoutMode.auto, child: Text('Automatic')),
+                    //   DropdownMenuItem(
+                    //       value: ShellLayoutMode.sidebar, child: Text('Side menu')),
+                    //   DropdownMenuItem(
+                    //       value: ShellLayoutMode.bottomTabs,
+                    //       child: Text('Bottom tabs')),
+                    // ],
+                    [
+                  for (final m in ShellLayoutMode.values)
+                    DropdownMenuItem(
+                        value: m,
+                        child: Text(switch (m) {
+                          ShellLayoutMode.auto => 'Automatic',
+                          ShellLayoutMode.sidebar => 'Side menu',
+                          ShellLayoutMode.bottomTabs => 'Bottom tabs',
+                        })),
                 ],
                 onChanged: (m) {
                   if (m != null) ref.read(shellLayoutProvider.notifier).set(m);

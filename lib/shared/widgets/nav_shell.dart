@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tradeflow/core/preferences/shell_layout_provider.dart';
 import 'package:tradeflow/core/theme/app_colors.dart';
 import 'side_nav.dart';
+import 'side_menu_layout.dart';
+
+const kNewNavBarColor = Color(0xFF00695C);
 
 class NavShell extends ConsumerWidget {
   final Widget child;
@@ -94,33 +97,69 @@ class NavShell extends ConsumerWidget {
     if (useSide && wide) {
       // Persistent side menu: expanded or collapsed (images 2 and 1)
       body = Scaffold(
-          body: Stack(fit: StackFit.expand, children: [
-        Row(children: [
-        side(
+          body: SideMenuLayout(
+        collapsed: collapsed,
+        onToggle: () => ref.read(navCollapsedProvider.notifier).toggle(),
+        menu: side(
             collapsed: collapsed,
             go: onGo,
             onToggle: () => ref.read(navCollapsedProvider.notifier).toggle()),
-        Expanded(
-            child: Scaffold(
-                appBar: AppBar(
-                    automaticallyImplyLeading: false,
-                    title: Text(bizName),
-                    actions: actions),
-                body: child)),
-        ]),
-        // Dark arrow on the line between the menu and the page.
-        // 18 = half the arrow (12) + its invisible tap area (6)
-        Positioned(
-            left: (collapsed ? kSideNavRailWidth : kSideNavWidth) - 18,
-            top: MediaQuery.paddingOf(context).top + 22,
-            child: _CollapseHandle(
-                collapsed: collapsed,
-                onTap: () => ref.read(navCollapsedProvider.notifier).toggle())),
-      ]));
+        page: Scaffold(
+            appBar: AppBar(
+                backgroundColor: kNewNavBarColor,
+                automaticallyImplyLeading: false,
+                title: Text(bizName),
+                actions: actions),
+            body: child),
+        arrow: _CollapseHandle(
+            collapsed: collapsed,
+            onTap: () => ref.read(navCollapsedProvider.notifier).toggle()),
+      ));
+      //old
+      //   body =
+      //   Scaffold(
+      //       body: Stack(fit: StackFit.expand, children: [
+      //     Row(children: [
+      //       side(
+      //           collapsed: collapsed,
+      //           go: onGo,
+      //           onToggle: () => ref.read(navCollapsedProvider.notifier).toggle()),
+      //       Expanded(
+      //           child: Scaffold(
+      //               appBar: AppBar(
+      //                 backgroundColor: AppColors.primaryDark,
+      //                 // iconTheme: IconThemeData(color: AppColors.primary),
+      //                 automaticallyImplyLeading: false,
+      //                 title: Text(
+      //                   bizName,
+      //                   style: TextStyle(color: AppColors.background),
+      //                 ),
+      //                 actions: actions,
+      //                 iconTheme: IconThemeData(color: AppColors.background),
+      //               ),
+      //               body: child)),
+      //     ]),
+      //     // Dark arrow on the line between the menu and the page.
+      //     // 18 = half the arrow (12) + its invisible tap area (6)
+      //     Positioned(
+      //         left: (collapsed ? kSideNavRailWidth : kSideNavWidth) - 18,
+      //         top: MediaQuery.paddingOf(context).top + 22,
+      //         child: _CollapseHandle(
+      //             collapsed: collapsed,
+      //             onTap: () => ref.read(navCollapsedProvider.notifier).toggle())),
+      //   ]));
     } else if (useSide) {
       // Narrow screen: menu icon at the top left opens the drawer
       body = Scaffold(
-          appBar: AppBar(title: Text(bizName), actions: actions),
+          appBar: AppBar(
+            backgroundColor: AppColors.background,
+            title: Text(
+              bizName,
+              style: TextStyle(color: AppColors.primaryDark),
+            ),
+            actions: actions,
+            iconTheme: IconThemeData(color: AppColors.primaryDark),
+          ),
           drawer: Drawer(
               child: Builder(
                   builder: (ctx) => side(
@@ -137,7 +176,15 @@ class NavShell extends ConsumerWidget {
           .indexWhere((e) => navLeaves([e]).any((l) => l.path == active));
       if (sel < 0) sel = 0;
       body = Scaffold(
-        appBar: AppBar(title: Text(bizName), actions: actions),
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          title: Text(
+            bizName,
+            style: TextStyle(color: AppColors.primaryDark),
+          ),
+          actions: actions,
+          iconTheme: IconThemeData(color: AppColors.primaryDark),
+        ),
         body: child,
         bottomNavigationBar: entries.length < 2
             ? null
@@ -195,12 +242,17 @@ class _CollapseHandle extends StatelessWidget {
                       width: 24,
                       height: 26,
                       decoration: BoxDecoration(
-                          color: const Color(0xFF45484D),
-                          borderRadius: BorderRadius.circular(5)),
+                          boxShadow: const [
+                            BoxShadow(color: Colors.black38, blurRadius: 4)
+                          ],
+                          color:
+                              AppColors.background, //const Color(0xFF45484D),
+                          borderRadius: BorderRadius.circular(20)),
                       child: Icon(
                           collapsed ? Icons.chevron_right : Icons.chevron_left,
                           size: 20,
-                          color: Colors.white))))));
+                          color: AppColors.primaryDark // Colors.white
+                          ))))));
 }
 
 class ScrollableBottomNav extends StatelessWidget {
@@ -231,8 +283,8 @@ class ScrollableBottomNav extends StatelessWidget {
               top: false,
               // The bar can also be dragged with a mouse (web, desktop)
               child: ScrollConfiguration(
-                  behavior: ScrollConfiguration.of(context).copyWith(
-                      dragDevices: PointerDeviceKind.values.toSet()),
+                  behavior: ScrollConfiguration.of(context)
+                      .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
                   child: LayoutBuilder(
                       builder: (context, box) => SingleChildScrollView(
                           scrollDirection: Axis.horizontal,

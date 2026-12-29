@@ -48,6 +48,31 @@ class NavCollapsedNotifier extends Notifier<bool> {
 final navCollapsedProvider =
     NotifierProvider<NavCollapsedNotifier, bool>(NavCollapsedNotifier.new);
 
+/// Navigation design: true = new menu, false = classic look.
+/// Chosen in Profile → Display (was kUseNewNav in app_shell.dart).
+class NewNavNotifier extends Notifier<bool> {
+  static const _key = 'use_new_nav';
+  @override
+  bool build() {
+    _load();
+    // return true;
+    return false;
+  }
+
+  Future<void> _load() async {
+    // state = (await SharedPreferences.getInstance()).getBool(_key) ?? true;
+    state = (await SharedPreferences.getInstance()).getBool(_key) ?? false;
+  }
+
+  Future<void> set(bool useNew) async {
+    state = useNew;
+    await (await SharedPreferences.getInstance()).setBool(_key, useNew);
+  }
+}
+
+final useNewNavProvider =
+    NotifierProvider<NewNavNotifier, bool>(NewNavNotifier.new);
+
 /// The user's own tab order (tab paths), saved on this device.
 /// Empty = standard order.
 class NavOrderNotifier extends Notifier<List<String>> {

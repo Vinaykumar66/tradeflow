@@ -13,6 +13,7 @@ import 'package:tradeflow/shared/widgets/nav_tabs_provider.dart';
 import 'package:tradeflow/shared/widgets/nav_shell.dart';
 import 'package:tradeflow/shared/widgets/side_nav.dart';
 import '../../core/constants/permission_keys.dart';
+import '../../core/preferences/shell_layout_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/auth/application/auth_providers.dart';
@@ -24,9 +25,10 @@ import '../utils/helper.dart';
 // ── NAVIGATION LAYOUT PREFERENCE ─────────────────────────────────────────────
 // Remembers whether user prefers drawer or bottom tabs on mobile
 // Web always uses drawer regardless of this setting
+// Not used any more: both designs read shellLayoutProvider (Profile → Display)
 final navLayoutProvider = StateProvider<bool?>((ref) => null);
 final sidebarExpandedProvider = StateProvider<bool>((ref) => false);
-const kUseNewNav = false;
+// const kUseNewNav = true; // [kept from before] now Profile → Display → Design
 // false = bottom tabs (default mobile)
 // true  = side drawer
 
@@ -211,7 +213,8 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (kUseNewNav) {
+    // if (kUseNewNav) { // [kept from before]
+    if (ref.watch(useNewNavProvider)) {
       final biz = ref.watch(activeBusinessProvider).asData?.value;
       final user = ref.watch(currentAppUserProvider).asData?.value;
       final role =
@@ -263,8 +266,14 @@ class AppShell extends ConsumerWidget {
     }
     final bizName =
         ref.watch(activeBusinessProvider).asData?.value?.name ?? 'TradeFlow';
-    final perms = ref.watch(currentRolePermissionsProvider).asData?.value;
-    final useDrawer = ref.watch(navLayoutProvider);
+    // final perms = ref.watch(currentRolePermissionsProvider).asData?.value; // [kept from before]
+    // final useDrawer = ref.watch(navLayoutProvider); // [kept from before]
+    // Menu style from Profile → Display; null = automatic
+    final bool? useDrawer = switch (ref.watch(shellLayoutProvider)) {
+      ShellLayoutMode.sidebar => true,
+      ShellLayoutMode.bottomTabs => false,
+      ShellLayoutMode.auto => null,
+    };
     final screenWidth = MediaQuery.sizeOf(context).width;
 
     // Web or wide screen always uses drawer layout
@@ -278,31 +287,45 @@ class AppShell extends ConsumerWidget {
     //   if (perms == null) return true;
     //   return perms.canView(tab.screenKey);
     // }).toList();
-    // Owner/admin: every tab. Other roles: only what Permission Settings
-    // allows. A role with no saved settings gets the starter set
-    // (Dashboard + Invoices), never everything (a waiter saw Admin before).
-    final memberAsync = ref.watch(currentMemberProvider);
-    final role = memberAsync.asData?.value?.roleValue;
-    final effPerms = effectivePermissions(
-        perms, ref.watch(activeBusinessProvider).asData?.value?.id, role);
-    final isRestaurantBiz =
-        ref.watch(activeBusinessProvider).asData?.value?.isRestaurant ?? false;
-    final visibleTabs = _allTabs.where((tab) {
-      // ↓↓ [kept from before] old code, replaced below – safe to delete later
-      // [kept from before] if (perms == null) return true;
-      // [kept from before] return perms.canView(tab.screenKey);
-      // ↑↑ [kept from before] end
-      if (tab.restaurantOnly && !isRestaurantBiz) return false;
-      if (isFullAccessRole(role)) return true;
-      if (tab.action == PermissionAction.create && effPerms != null) {
-        return effPerms.canCreate(tab.screenKey);
-      }
-      // still loading: only the dashboard, so nothing private flashes up
-      if (role == null || effPerms == null) {
-        return tab.screenKey == AppScreenKeys.dashboard;
-      }
-      return effPerms.canView(tab.screenKey);
-    }).toList();
+    // Same tabs, permissions and own order as the new menu
+    final visibleTabs = [
+      for (final e in ref.watch(visibleTabsProvider))
+        _Tab(
+            path: e.path!,
+            label: e.label,
+            screenKey: e.screenKey,
+            icon: e.icon,
+            activeIcon: e.activeIcon,
+            restaurantOnly: e.restaurantOnly),
+    ];
+
+    // ↓↓ [kept from before] own permission filter, now nav_tabs_provider.dart
+    // // Owner/admin: every tab. Other roles: only what Permission Settings
+    // // allows. A role with no saved settings gets the starter set
+    // // (Dashboard + Invoices), never everything (a waiter saw Admin before).
+    // final memberAsync = ref.watch(currentMemberProvider);
+    // final role = memberAsync.asData?.value?.roleValue;
+    // final effPerms = effectivePermissions(
+    //     perms, ref.watch(activeBusinessProvider).asData?.value?.id, role);
+    // final isRestaurantBiz =
+    //     ref.watch(activeBusinessProvider).asData?.value?.isRestaurant ?? false;
+    // final visibleTabs = _allTabs.where((tab) {
+    //   // ↓↓ [kept from before] old code, replaced below – safe to delete later
+    //   // [kept from before] if (perms == null) return true;
+    //   // [kept from before] return perms.canView(tab.screenKey);
+    //   // ↑↑ [kept from before] end
+    //   if (tab.restaurantOnly && !isRestaurantBiz) return false;
+    //   if (isFullAccessRole(role)) return true;
+    //   if (tab.action == PermissionAction.create && effPerms != null) {
+    //     return effPerms.canCreate(tab.screenKey);
+    //   }
+    //   // still loading: only the dashboard, so nothing private flashes up
+    //   if (role == null || effPerms == null) {
+    //     return tab.screenKey == AppScreenKeys.dashboard;
+    //   }
+    //   return effPerms.canView(tab.screenKey);
+    // }).toList();
+    // ↑↑ end
 
     // Safe selected index
     final location = GoRouterState.of(context).matchedLocation;
@@ -452,8 +475,9 @@ class _DrawerLayout extends ConsumerWidget {
                   // Bottom tabs need at least 2 tabs to be useful
                   onPressed: visibleTabs.length < 2
                       ? null
-                      : () =>
-                          ref.read(navLayoutProvider.notifier).state = false,
+                      : () => ref
+                          .read(shellLayoutProvider.notifier)
+                          .set(ShellLayoutMode.bottomTabs),
                 ),
                 IconButton(
                     // icon: const Icon(Icons.switch_access_shortcut),
@@ -683,11 +707,12 @@ class _DrawerLayout extends ConsumerWidget {
                 IconButton(
                   icon: const Icon(Icons.tab_outlined),
                   tooltip: 'Switch to Bottom Tabs',
-                  onPressed: () =>
-                      ref.read(navLayoutProvider.notifier).state = false,
+                  onPressed: () => ref
+                      .read(shellLayoutProvider.notifier)
+                      .set(ShellLayoutMode.bottomTabs),
                 ),
                 IconButton(
-                    icon: const Icon(Icons.switch_access_shortcut),
+                    icon: const Icon(Icons.alt_route_outlined),
                     tooltip: 'Switch Business account',
                     onPressed: () => _showBusinessPicker(context, ref)),
                 IconButton(
@@ -825,10 +850,12 @@ class _BottomTabLayout extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.view_sidebar_outlined),
             tooltip: 'Switch to Side Drawer',
-            onPressed: () => ref.read(navLayoutProvider.notifier).state = true,
+            onPressed: () => ref
+                .read(shellLayoutProvider.notifier)
+                .set(ShellLayoutMode.sidebar),
           ),
           IconButton(
-              icon: const Icon(Icons.switch_access_shortcut),
+              icon: const Icon(Icons.alt_route_outlined),
               tooltip: 'Switch Business account',
               onPressed: () => _showBusinessPicker(context, ref)),
           IconButton(
